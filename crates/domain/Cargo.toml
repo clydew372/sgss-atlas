@@ -1,0 +1,16 @@
+[package]
+name = "sgss-domain"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Domain types shared by the SGSS Atlas API and extraction pipeline"
+
+[dependencies]
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

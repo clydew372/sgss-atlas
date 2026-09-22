@@ -1,0 +1,71 @@
+# SGSS Atlas
+
+Interactive web map + data browser for the Pokémon Sacred Gold & Storm Silver ROM hacks (CSCE 3420 semester project). Backend: Rust + Axum + PostgreSQL. Frontend: TypeScript browser. Rust extraction pipeline reads ROMs at `/mnt/data12/games/roms`.
+
+**Durable knowledge: `docs/knowledge/`. Read [`docs/knowledge/index.md`](docs/knowledge/index.md) before anything beyond a one-line edit.** Decisions there binding — cite, don't re-decide. `docs/knowledge/log.md`: running history.
+
+## Layout
+
+|Path|Contents|
+|---|---|
+|`crates/api`|Axum HTTP service, serves `dist/` in same container|
+|`crates/domain`|Shared domain types|
+|`crates/extract`|ROM → dataset pipeline|
+|`crates/bench`|Prototype harness for hot-path decisions|
+|`src/`, `index.html`|Vite + React frontend|
+|`scripts/`|OKF validator, benchmark attester, baseline writer|
+|`migrations/`|SQLx migrations|
+|`docs/knowledge/`|OKF knowledge bundle|
+
+## Verification commands
+
+Run row for change type; full gate before every commit.
+
+|Change type|Commands|
+|---|---|
+|Any commit|`.githooks/pre-commit` (identical to CI job)|
+|Rust, any|`cargo fmt --all -- --check` && `cargo clippy --workspace --all-targets --all-features` && `cargo test --workspace`|
+|TypeScript, any|`bun run format:check` && `bun run lint` && `bun run typecheck`|
+|Knowledge bundle|`bun run validate:okf`|
+|Response encoding path|`bun run attest:bench`|
+|Frontend behavior|`bun run build` then `cargo run -p sgss-api`, open `http://127.0.0.1:8080` and exercise the screen|
+|Pipeline behavior|`cargo run -p sgss-extract -- "/mnt/data12/games/roms/Pokemon - Sacred Gold.nds"`|
+
+Everything at once: `bun run gate && bun run attest:bench && cargo fmt --all --
+--check && cargo clippy --workspace --all-targets --all-features && cargo test
+--workspace`.
+
+## Running it
+
+```sh
+createdb sgss_atlas                                     # once
+export DATABASE_URL="postgres://$USER@localhost/sgss_atlas"
+bun install && bun run build                            # build the frontend
+cargo run -p sgss-api                                   # http://127.0.0.1:8080
+bun run dev                                             # or: vite on :5173, /api proxied
+```
+
+`SGSS_BIND` overrides the listen address; `SGSS_STATIC_DIR` the asset root.
+
+## Conventions that differ from the default
+
+- **Rates: integer basis points, never floats.** `1000` = 10.00%. Float arithmetic = lint error in Rust; keep it that way, don't convert at the edge.
+- **Every extracted datum carries provenance.** A value that cannot name its ROM offset or source document is unfinished.
+- **No `unwrap`, `expect`, `panic`, indexing, unchecked arithmetic in Rust.** Return `Result` or make invalid state unrepresentable.
+- **One transaction per request.** Thread-safe interfaces transactional: valid state before + after every call.
+- **New public API: record both entitlement factors** — bottleneck likelihood, blast radius. See [`docs/knowledge/architecture/interface-information-budget.md`](docs/knowledge/architecture/interface-information-budget.md).
+- **Suppressions: individual + justified.** `#[expect]` with reason in Rust; row in `docs/knowledge/suppressions/` for any lint-table change.
+
+## Human gates
+
+Stop and ask before: destructive filesystem/DB operations; promoting a concept from `draft` to `stable`; accepting residual risk at a release; merging or deploying; any GitHub posting or repository creation. Agents propose, human approves.
+
+## Commits
+
+Follow `~/MEGA/claude/CONTRIBUTING.md`: ≤50-char imperative summary, body explaining why/how/effects, one logical change per commit. Commit only after the gate passes + human approval.
+
+## Session hygiene
+
+Start sessions with repo as working directory (`omp --cwd ~/projects/sgss-atlas`). Project-scoped artifacts — `.omp/agents`, `.omp/skills`, `.omp/rules`, `.omp/config.yml`, this file — are discovered relative to the session's working directory; a session started one level up silently runs without them.
+
+Long sessions drift. At each iteration boundary run `.omp/commands/sweep.md`; compare practice against `docs/knowledge/workflow/`; fix whichever is wrong.

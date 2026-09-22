@@ -1,0 +1,20 @@
+---
+type: Workflow Decision
+title: Allocation counts gate, timing informs
+description: The benchmark gate is the exact allocation count; wall-clock timing only informs and rejects gross regressions.
+tags: [workflow, decision]
+status: draft
+generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-22T00:00:00Z }
+---
+
+## Winner
+
+The deterministic metric gates: the chosen `into_buffer` encoding path attests 0 allocations over 200 calls, while the naive `per_record` path costs 51,400 (`scripts/baseline/bench-encode.json`). Wall-clock timing informs and may reject only a gross regression (more than 25% over the baseline median).
+
+## How the loser's purpose survives
+
+Timing's purpose (catching slowdowns a user would feel) survives as the coarse secondary check, because on this machine the noise floor produced a 43us outlier against a 32us typical median — timing could never carry the gate alone. In the observed case timing was blind to a deliberate allocation regression that the count caught.
+
+## Enforced where
+
+`scripts/bench-attest.ts` against `scripts/baseline/bench-encode.json`, with the attestation recorded in `docs/knowledge/computations/bench-encode-attestation.md`.

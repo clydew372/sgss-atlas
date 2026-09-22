@@ -1,0 +1,23 @@
+[package]
+name = "sgss-bench"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Prototype harness for SGSS Atlas response-encoding decisions"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+# Counting allocator: makes the allocation metric exact and noise-free, so the
+# benchmark gate does not depend on machine timing.
+stats_alloc = "0.1"
+
+[[bench]]
+name = "encode"
+harness = false

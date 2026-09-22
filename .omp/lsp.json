@@ -1,0 +1,25 @@
+{
+  "servers": {
+    "rust-analyzer": {
+      "settings": {
+        "rust-analyzer": {
+          "checkOnSave": true,
+          "check": {
+            "command": "clippy",
+            "extraArgs": ["--all-targets", "--all-features"]
+          },
+          "cargo": {
+            "allFeatures": true
+          }
+        }
+      },
+      "capabilities": {
+        "flycheck": true,
+        "ssr": true,
+        "expandMacro": true,
+        "runnables": true,
+        "relatedTests": true
+      }
+    }
+  }
+}

@@ -1,0 +1,239 @@
+//! HTTP API for SGSS Atlas.
+//!
+//! Phase 0 scaffold: the router exposes liveness, readiness, and identity so
+//! the verification loop and the non-bypassable gate have a real surface to
+//! exercise. Domain routes are Phase 1 work.
+
+use std::env;
+use std::net::SocketAddr;
+use std::path::PathBuf;
+
+use anyhow::Context as _;
+use axum::extract::State;
+use axum::http::StatusCode;
+use axum::routing::get;
+use axum::{Json, Router};
+use sgss_domain::VersionInfo;
+use sqlx::PgPool;
+use sqlx::postgres::PgPoolOptions;
+use tokio::net::TcpListener;
+use tower_http::services::{ServeDir, ServeFile};
+use tower_http::trace::TraceLayer;
+use tracing::info;
+use tracing_subscriber::EnvFilter;
+use tracing_subscriber::layer::SubscriberExt as _;
+use tracing_subscriber::util::SubscriberInitExt as _;
+
+/// Static asset root used when `SGSS_STATIC_DIR` is unset. This is where
+/// `vite build` writes, per `vite.config.ts`.
+pub const DEFAULT_STATIC_DIR: &str = "dist";
+
+/// Shared state handed to every handler.
+#[derive(Debug, Clone)]
+pub struct AppState {
+    /// Connection pool to PostgreSQL. `None` when the process runs without a
+    /// configured database, which keeps the liveness path usable in tests.
+    pub pool: Option<PgPool>,
+}
+
+/// Build the application router.
+///
+/// `static_dir` is served as a fallback so a single container can host the
+/// built frontend beside the API.
+pub fn router(state: AppState, static_dir: &PathBuf) -> Router {
+    let api = Router::new()
+        .route("/api/health", get(health))
+        .route("/api/version", get(version))
+        .route("/api/ready", get(ready))
+        .with_state(state);
+
+    let index = static_dir.join("index.html");
+    api.fallback_service(ServeDir::new(static_dir).fallback(ServeFile::new(index)))
+        .layer(TraceLayer::new_for_http())
+}
+
+/// Liveness: the process is up and serving.
+async fn health() -> (StatusCode, Json<serde_json::Value>) {
+    (StatusCode::OK, Json(serde_json::json!({ "status": "ok" })))
+}
+
+/// Identity: which binary answered.
+async fn version() -> Json<VersionInfo> {
+    Json(VersionInfo::current())
+}
+
+/// Readiness: dependencies are reachable.
+async fn ready(State(state): State<AppState>) -> (StatusCode, Json<serde_json::Value>) {
+    let Some(pool) = state.pool.as_ref() else {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(serde_json::json!({ "status": "unconfigured", "database": "absent" })),
+        );
+    };
+
+    match sqlx::query_scalar::<_, i32>("SELECT 1")
+        .fetch_one(pool)
+        .await
+    {
+        Ok(_) => (
+            StatusCode::OK,
+            Json(serde_json::json!({ "status": "ok", "database": "reachable" })),
+        ),
+        Err(error) => {
+            info!(%error, "readiness probe failed");
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                Json(serde_json::json!({ "status": "degraded", "database": "unreachable" })),
+            )
+        }
+    }
+}
+
+/// Bind address from `SGSS_BIND`, defaulting to loopback on port 8080.
+fn bind_addr() -> anyhow::Result<SocketAddr> {
+    let raw = env::var("SGSS_BIND").unwrap_or_else(|_| "127.0.0.1:8080".to_owned());
+    raw.parse()
+        .with_context(|| format!("SGSS_BIND is not a socket address: {raw}"))
+}
+
+/// Static asset root from `SGSS_STATIC_DIR`, defaulting to `./dist`, which is
+/// where `vite build` writes (see `vite.config.ts`).
+fn static_dir() -> PathBuf {
+    env::var("SGSS_STATIC_DIR").map_or_else(|_| PathBuf::from(DEFAULT_STATIC_DIR), PathBuf::from)
+}
+
+/// Connect when `DATABASE_URL` is set; otherwise run without a database.
+async fn connect() -> anyhow::Result<Option<PgPool>> {
+    let Ok(url) = env::var("DATABASE_URL") else {
+        info!("DATABASE_URL unset; starting without a database");
+        return Ok(None);
+    };
+
+    let pool = PgPoolOptions::new()
+        .max_connections(8)
+        .acquire_timeout(std::time::Duration::from_secs(5))
+        .connect(&url)
+        .await
+        .context("connecting to PostgreSQL")?;
+
+    Ok(Some(pool))
+}
+
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    tracing_subscriber::registry()
+        .with(EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")))
+        .with(tracing_subscriber::fmt::layer().json())
+        .init();
+
+    let addr = bind_addr()?;
+    let state = AppState {
+        pool: connect().await?,
+    };
+    let app = router(state, &static_dir());
+
+    let listener = TcpListener::bind(addr)
+        .await
+        .with_context(|| format!("binding {addr}"))?;
+    info!(%addr, "listening");
+
+    axum::serve(listener, app)
+        .with_graceful_shutdown(shutdown_signal())
+        .await
+        .context("serving")?;
+
+    Ok(())
+}
+
+/// Resolve when the process receives SIGINT or SIGTERM.
+async fn shutdown_signal() {
+    let ctrl_c = async {
+        if let Err(error) = tokio::signal::ctrl_c().await {
+            info!(%error, "SIGINT handler failed");
+        }
+    };
+
+    #[cfg(unix)]
+    let terminate = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut stream) => {
+                stream.recv().await;
+            }
+            Err(error) => info!(%error, "SIGTERM handler failed"),
+        }
+    };
+
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+
+    tokio::select! {
+        () = ctrl_c => {},
+        () = terminate => {},
+    }
+
+    info!("shutdown signal received");
+}
+
+#[cfg(test)]
+mod tests {
+    //! Identity route checks, through the router `main` serves.
+
+    use std::collections::BTreeSet;
+    use std::path::PathBuf;
+
+    use axum::body::Body;
+    use axum::http::{Request, StatusCode};
+    use serde_json::Value;
+    use tower::ServiceExt as _;
+
+    use super::{AppState, DEFAULT_STATIC_DIR, router};
+
+    /// Cap on a response body the test will read. The identity payload is a
+    /// few dozen bytes.
+    const BODY_LIMIT_BYTES: usize = 65_536;
+
+    /// Send one GET through a router built the way `main` builds it, and read
+    /// the status and the parsed body. The body is `None` when it was not JSON
+    /// within the cap, or when the request never reached a handler.
+    async fn get(path: &str) -> (StatusCode, Option<Value>) {
+        let app = router(AppState { pool: None }, &PathBuf::from(DEFAULT_STATIC_DIR));
+        let request = Request::builder().uri(path).body(Body::empty()).ok();
+        let response = match request {
+            Some(request) => app.oneshot(request).await.ok(),
+            None => None,
+        };
+        let Some(response) = response else {
+            return (StatusCode::INTERNAL_SERVER_ERROR, None);
+        };
+
+        let status = response.status();
+        let body = axum::body::to_bytes(response.into_body(), BODY_LIMIT_BYTES)
+            .await
+            .ok()
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok());
+
+        (status, body)
+    }
+
+    /// AC-1 and AC-2: the identity route answers 200 with a JSON object whose
+    /// key set is exactly `{version, commit}`, and both values are strings.
+    #[tokio::test]
+    async fn version_route_answers_200_with_the_identity_payload() {
+        let (status, body) = get("/api/version").await;
+        assert_eq!(status, StatusCode::OK, "body was {body:?}");
+
+        let keys: Option<BTreeSet<&str>> = body
+            .as_ref()
+            .and_then(Value::as_object)
+            .map(|object| object.keys().map(String::as_str).collect());
+        let expected = BTreeSet::from(["version", "commit"]);
+        assert_eq!(keys, Some(expected), "payload was {body:?}");
+
+        let values: [Option<&str>; 2] = ["version", "commit"].map(|key| {
+            body.as_ref()
+                .and_then(|body| body.get(key))
+                .and_then(Value::as_str)
+        });
+        assert!(values.iter().all(Option::is_some), "payload was {body:?}");
+    }
+}

@@ -1,0 +1,7 @@
+# Stable-channel options only: a nightly-only key makes `cargo fmt --check`
+# warn on every run, which the gate treats as noise.
+edition = "2024"
+max_width = 100
+use_field_init_shorthand = true
+use_try_shorthand = true
+newline_style = "Unix"
