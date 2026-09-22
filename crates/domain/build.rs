@@ -52,7 +52,14 @@ fn announce_inputs(git_dir: &Path) {
     if let Ok(text) = std::fs::read_to_string(git_dir.join("HEAD"))
         && let Some(reference) = text.strip_prefix("ref: ")
     {
-        watch(&git_dir.join(reference.trim()));
+        // Declared unconditionally, including while the branch is unborn and
+        // the file does not exist yet. Skipping it here would leave cargo with
+        // no input covering the first commit, so the recorded value would stay
+        // stale forever after a repository's initial commit.
+        emit(&format!(
+            "cargo::rerun-if-changed={}",
+            git_dir.join(reference.trim()).display()
+        ));
     }
 }
 

@@ -30,6 +30,7 @@ Run row for change type; full gate before every commit.
 |Response encoding path|`bun run attest:bench`|
 |Frontend behavior|`bun run build` then `cargo run -p sgss-api`, open `http://127.0.0.1:8080` and exercise the screen|
 |Pipeline behavior|`cargo run -p sgss-extract -- "/mnt/data12/games/roms/Pokemon - Sacred Gold.nds"`|
+|Build identity|`cargo build -p sgss-api` then confirm `/api/version`'s `commit` equals `git rev-parse HEAD`; before a deploy, confirm it is not the `unknown` sentinel|
 
 Everything at once: `bun run gate && bun run attest:bench && cargo fmt --all --
 --check && cargo clippy --workspace --all-targets --all-features && cargo test

@@ -2,6 +2,7 @@
 
 ## 2026-09-22
 
+* **Bugfix**: The first commit did not appear in `/api/version` — the endpoint still reported the `"unknown"` sentinel after `ab89a47` existed. Root cause: `crates/domain/build.rs` declared the resolved ref (`../../.git/refs/heads/main`) as a cargo input only when that file already existed. On an unborn branch it does not exist, so cargo never learned of any input covering the first commit and never re-ran the build script; the recorded value stayed stale. Classed Data. The ref is now declared unconditionally, including while absent. Verified: the built binary reports `ab89a4748cf8a508e016cb074c85554969824ef5`, equal to `git rev-parse HEAD`. No unit test is kept — the behaviour lives in a cargo build-script interaction that `cargo test` cannot exercise; the regression guard is the build-identity row in `AGENTS.md`.
 * **Creation**: Established the knowledge bundle and its [System Concept](system-concept.md).
 * **Creation**: Recorded the [Reference Audit](audits/reference-audit.md) covering all eight reference corpora.
 * **Creation**: Recorded the [Workflow Decision](decisions/) set resolving every conflict in the register.
