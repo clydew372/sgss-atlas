@@ -7,28 +7,28 @@ status: draft
 generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-22T00:00:00Z }
 sources:
   - id: req
-    resource: file:///home/clydew372/MEGA/software-requirements/SUMMARY.md
+    resource: "scope: authoring-workstation corpus digest; outside this repository at /home/clydew372/MEGA/software-requirements/SUMMARY.md"
     title: Software Requirements corpus (Wiegers and Beatty digest)
   - id: arch
-    resource: file:///home/clydew372/MEGA/software-architecture/SUMMARY.md
+    resource: "scope: authoring-workstation corpus digest; outside this repository at /home/clydew372/MEGA/software-architecture/SUMMARY.md"
     title: Software Architecture corpus (Richards and Ford digest)
   - id: construction
-    resource: file:///home/clydew372/MEGA/code-complete/SUMMARY.md
+    resource: "scope: authoring-workstation corpus digest; outside this repository at /home/clydew372/MEGA/code-complete/SUMMARY.md"
     title: Code Complete corpus
   - id: testing
-    resource: file:///home/clydew372/MEGA/software-testing/SUMMARY.md
+    resource: "scope: authoring-workstation corpus digest; outside this repository at /home/clydew372/MEGA/software-testing/SUMMARY.md"
     title: Software Testing corpus (Beizer-derived)
   - id: refactoring
-    resource: file:///home/clydew372/MEGA/refactoring/SUMMARY.md
+    resource: "scope: authoring-workstation corpus digest; outside this repository at /home/clydew372/MEGA/refactoring/SUMMARY.md"
     title: Refactoring corpus (Fowler digest)
   - id: uiux
-    resource: file:///mnt/data12/library/books/design
+    resource: "scope: authoring-workstation book library; outside this repository at /mnt/data12/library/books/design"
     title: Interface design books (Norman, Tidwell, Krug)
   - id: performance
-    resource: "file:///mnt/data12/library/books/reference/Fedor%20G.%20Pikus%20-%20The%20art%20of%20writing%20efficient%20programs.pdf"
+    resource: "scope: authoring-workstation book library; outside this repository at /mnt/data12/library/books/reference/Fedor G. Pikus - The art of writing efficient programs.pdf"
     title: "The Art of Writing Efficient Programs, Chapter 12, pp.394-424"
   - id: commits
-    resource: file:///home/clydew372/MEGA/claude/CONTRIBUTING.md
+    resource: "scope: authoring-workstation harness checkout; outside this repository at /home/clydew372/MEGA/claude/CONTRIBUTING.md"
     title: Commit and pull-request contract
 ---
 

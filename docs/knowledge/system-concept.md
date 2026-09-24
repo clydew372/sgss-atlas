@@ -7,19 +7,19 @@ status: draft
 generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-22T00:00:00Z }
 sources:
   - id: system-concept-block
-    resource: file:///home/clydew372/projects/prompt.txt
+    resource: "scope: Phase 0 prompt on the authoring workstation; outside this repository at /home/clydew372/projects/prompt.txt"
     title: Phase 0 system concept block and objective
     author: human:clydew372
   - id: course-spec
-    resource: file:///home/clydew372/Documents/CSCE3420_Team_Project.docx
+    resource: "scope: course document on the authoring workstation; outside this repository at /home/clydew372/Documents/CSCE3420_Team_Project.docx"
     title: CSCE 3420 Team Project specification and grading rubrics
     author: human:SayedKhushalShah
   - id: hack-docs
-    resource: "file:///mnt/data12/games/roms/Sacred%20Gold%20%26%20Storm%20Silver%20V1.05/Documents/Pokemon%20Locations.pdf"
+    resource: "scope: the hack's shipped document set in the local ROM library; outside this repository at /mnt/data12/games/roms/Sacred Gold & Storm Silver V1.05/Documents/Pokemon Locations.pdf"
     title: Sacred Gold & Storm Silver Pokémon Locations
     author: human:Drayano
   - id: rom-source
-    resource: file:///mnt/data12/projects/pokemon-source/hgss/pokemon_gs
+    resource: "scope: decompilation checkout used as the structural reference; outside this repository at /mnt/data12/projects/pokemon-source/hgss/pokemon_gs"
     title: HeartGold/SoulSilver decompilation used as the structural reference for ROM parsing
     author: process:pokeheartgold
 ---

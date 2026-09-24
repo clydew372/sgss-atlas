@@ -7,7 +7,7 @@ status: draft
 generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-22T00:00:00Z }
 sources:
   - id: okf-spec
-    resource: file:///home/clydew372/projects/refs/open-knowledge-format/SPEC.md
+    resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md
     title: Open Knowledge Format v0.2 specification
 ---
 
@@ -16,6 +16,31 @@ sources:
 `docs/knowledge/`, committed with the repository. The bundle root
 `index.md` declares `okf_version: "0.2"`. Harness artifacts are linked from
 concepts, never given frontmatter.
+
+# Resource forms
+
+`resource`, `sources[].resource`, and body links take one of OKF §6.2's forms.
+The validator resolves the two that name a file in this repository and fails
+when the file is missing:
+
+* **absolute URL** — reachable by anyone, for example the specification above.
+  Not fetched: validation is offline and deterministic.
+* **bundle-relative path**, beginning with `/` — a concept or an asset in this
+  repository. Checked.
+* **relative path**, resolved against the citing concept. Checked.
+
+A source this repository cannot contain gets a **scope descriptor** instead,
+written `scope: <what it is>; outside this repository at <path>`. §5.1 allows a
+descriptor for an artifact a consumer cannot follow, which is every corpus in
+the [reference audit](../audits/reference-audit.md): a copyrighted book, a
+course document, the hack's own documents, and the ROM library are deliberately
+not mirrored here, and the descriptor keeps the path a human needs to find
+them.
+
+`file://` is **rejected**, not resolved. It names a file on the machine running
+the validator, so a bundle citing one passes on the author's workstation and
+fails on every other machine — the mistake surfaces in CI, where it cannot be
+diagnosed, instead of at the point it was made.
 
 # Type vocabulary
 

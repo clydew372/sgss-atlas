@@ -2,6 +2,16 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-09-22 — CI: the knowledge gate ran off machine-local paths
+
+* `scripts/okf-validate.ts` resolved `file://` resources against the local
+  filesystem, so the bundle's fourteen out-of-repo citations passed on the
+  authoring workstation and failed on the runner. `file://` is now rejected as
+  a target form, and a source this repository cannot contain is cited by a
+  `scope:` descriptor, which is what OKF §5.1 provides for an artifact a
+  consumer cannot follow. The accepted forms and the reason are recorded in the
+  bundle's policy concept.
+
 ## 2026-09-22 — R-01: service identity endpoint
 
 * `GET /api/version` reports `{version, commit}`: the crate version of the

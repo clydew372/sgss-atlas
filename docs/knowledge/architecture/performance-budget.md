@@ -9,7 +9,7 @@ metric: p95 response latency for the area-detail endpoint, and allocations per r
 threshold: p95 <= 150 ms end-to-end on the deployment target; 0 heap allocations per response beyond the first call on a reused buffer
 sources:
   - id: pikus-ch12
-    resource: "file:///mnt/data12/library/books/reference/Fedor%20G.%20Pikus%20-%20The%20art%20of%20writing%20efficient%20programs.pdf"
+    resource: "scope: authoring-workstation book library; outside this repository at /mnt/data12/library/books/reference/Fedor G. Pikus - The art of writing efficient programs.pdf"
     title: "The Art of Writing Efficient Programs, Chapter 12: Design for Performance, pp.394-424"
 ---
 

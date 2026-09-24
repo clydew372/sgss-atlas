@@ -167,22 +167,41 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** Resolve a bundle-relative, relative, or `file://` link target. */
-function resolveTarget(fromFile: string, target: string): string | undefined {
-  const withoutAnchor = target.split("#")[0];
-  if (withoutAnchor === undefined || withoutAnchor.length === 0) {
-    return undefined;
+/** Guidance appended to a target that is not in an accepted form. */
+const ACCEPTED_FORMS =
+  "OKF §6.2 accepts an absolute URL, a bundle-relative path, or a relative path; a source outside this repository is a scope: descriptor";
+
+/** What a link or resource target turned out to be. */
+type Target =
+  | { readonly kind: "path"; readonly path: string }
+  | { readonly kind: "external" }
+  | { readonly kind: "unsupported" };
+
+/**
+ * Classify a link or resource target.
+ *
+ * A path is the repository's to check, so the validator requires it to exist.
+ * An external form names something the repository does not hold — an absolute
+ * URL, or a `scope:` descriptor for an artifact a consumer cannot follow (§5.1)
+ * — and is not checked here.
+ *
+ * `file://` is unsupported rather than resolved. It names a file on the machine
+ * running the validator, so the same bundle passes on the author's workstation
+ * and fails on every other one; the failure must surface where the mistake is
+ * made, not in CI.
+ */
+function classifyTarget(fromFile: string, target: string): Target {
+  const withoutAnchor = target.split("#")[0] ?? "";
+  if (/^file:/i.test(withoutAnchor)) {
+    return { kind: "unsupported" };
   }
-  if (withoutAnchor.startsWith("file://")) {
-    return decodeURIComponent(withoutAnchor.slice("file://".length));
-  }
-  if (/^[a-z][a-z0-9+.-]*:/i.test(withoutAnchor)) {
-    return undefined;
+  if (withoutAnchor.length === 0 || /^[a-z][a-z0-9+.-]*:/i.test(withoutAnchor)) {
+    return { kind: "external" };
   }
   if (withoutAnchor.startsWith("/")) {
-    return resolve(BUNDLE_ROOT, `.${withoutAnchor}`);
+    return { kind: "path", path: resolve(BUNDLE_ROOT, `.${withoutAnchor}`) };
   }
-  return resolve(dirname(fromFile), withoutAnchor);
+  return { kind: "path", path: resolve(dirname(fromFile), withoutAnchor) };
 }
 
 /** Validate one concept document. */
@@ -283,11 +302,13 @@ function validateIndex(file: string, text: string, out: Violation[]): void {
   }
 
   for (const link of links) {
-    const target = resolveTarget(file, link);
-    if (target === undefined) {
-      continue;
-    }
-    if (!existsSync(target)) {
+    const classified = classifyTarget(file, link);
+    if (classified.kind === "unsupported") {
+      out.push({
+        file,
+        message: `index entry is not an accepted form: ${link}; ${ACCEPTED_FORMS}`,
+      });
+    } else if (classified.kind === "path" && !existsSync(classified.path)) {
       out.push({ file, message: `index entry points at a missing path: ${link}` });
     }
   }
@@ -359,11 +380,13 @@ function validateLinks(file: string, text: string, out: Violation[]): void {
     if (target === undefined) {
       continue;
     }
-    const resolved = resolveTarget(file, target);
-    if (resolved === undefined) {
-      continue;
-    }
-    if (!existsSync(resolved)) {
+    const classified = classifyTarget(file, target);
+    if (classified.kind === "unsupported") {
+      out.push({
+        file,
+        message: `link target is not an accepted form: ${target}; ${ACCEPTED_FORMS}`,
+      });
+    } else if (classified.kind === "path" && !existsSync(classified.path)) {
       out.push({ file, message: `link target does not resolve: ${target}` });
     }
   }
@@ -405,11 +428,13 @@ function validateLinks(file: string, text: string, out: Violation[]): void {
   }
 
   for (const target of resources) {
-    const resolved = resolveTarget(file, target);
-    if (resolved === undefined) {
-      continue;
-    }
-    if (!existsSync(resolved)) {
+    const classified = classifyTarget(file, target);
+    if (classified.kind === "unsupported") {
+      out.push({
+        file,
+        message: `resource is not an accepted form: ${target}; ${ACCEPTED_FORMS}`,
+      });
+    } else if (classified.kind === "path" && !existsSync(classified.path)) {
       out.push({ file, message: `resource does not resolve: ${target}` });
     }
   }
