@@ -3,17 +3,14 @@
  *
  * Two checks per strategy, in order of strength:
  *
- * 1. `allocations` — exact. Allocation counts are deterministic and
- *    machine-independent, so the gate enforces them directly. A strategy may
- *    not allocate more than its baseline; allocating less is an improvement
- *    and passes.
+ * 1. `allocations` — exact counts. A strategy may not allocate more than its
+ *    baseline; lower counts pass.
  * 2. `median_ns` — within the baseline's threshold. Wall-clock timing on an
  *    unpinned machine has a noise floor, so this only rejects a gross
- *    regression. Regressions below the threshold are indistinguishable from
- *    machine state and are left to review.
+ *    regression. Smaller regressions may be hidden by timing noise and are
+ *    left to review.
  *
- * Deterministic, no model involved. Exit code 0 means attested, 1 means a
- * measurement regressed or could not be read.
+ * Exit code 0 means attested; a regression or unreadable measurement fails.
  */
 
 import { readFileSync } from "node:fs";
@@ -23,7 +20,6 @@ import { ShapeError, bestMedians } from "./bench-measure";
 /** Path to the committed baseline, relative to the repository root. */
 const BASELINE_PATH = "scripts/baseline/bench-encode.json";
 
-/** The committed baseline. */
 interface Baseline {
   readonly benchmark: string;
   readonly threshold_percent: number;
@@ -66,7 +62,6 @@ function asBaseline(source: unknown): Baseline {
   };
 }
 
-/** Compare measurements against the baseline and report. */
 function main(): number {
   const baseline = asBaseline(JSON.parse(readFileSync(BASELINE_PATH, "utf8")) as unknown);
   const { best, allocations } = bestMedians();

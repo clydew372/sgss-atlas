@@ -52,10 +52,8 @@ fn announce_inputs(git_dir: &Path) {
     if let Ok(text) = std::fs::read_to_string(git_dir.join("HEAD"))
         && let Some(reference) = text.strip_prefix("ref: ")
     {
-        // Declared unconditionally, including while the branch is unborn and
-        // the file does not exist yet. Skipping it here would leave cargo with
-        // no input covering the first commit, so the recorded value would stay
-        // stale forever after a repository's initial commit.
+        // Watch the branch ref even before it exists so Cargo notices the
+        // first commit on an unborn branch.
         emit(&format!(
             "cargo::rerun-if-changed={}",
             git_dir.join(reference.trim()).display()
@@ -63,7 +61,7 @@ fn announce_inputs(git_dir: &Path) {
     }
 }
 
-/// Declare one file cargo must watch. A path that does not exist is skipped, so
+/// Declare one file Cargo must watch. A path that does not exist is skipped, so
 /// an unborn branch does not force a rebuild on every invocation.
 fn watch(path: &Path) {
     if path.exists() {
@@ -71,8 +69,7 @@ fn watch(path: &Path) {
     }
 }
 
-/// Write one cargo directive. A build script that cannot report is not a build
-/// failure: the library reports its sentinel instead.
+/// Write a Cargo directive without failing the build on an output error.
 fn emit(directive: &str) {
     let _ = writeln!(std::io::stdout(), "{directive}");
 }

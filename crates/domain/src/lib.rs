@@ -1,9 +1,7 @@
 //! Domain types shared by the SGSS Atlas API and extraction pipeline.
 //!
-//! Phase 0 scaffold. This crate carries service identity: the version of the
-//! running binary, and the git commit it was built from. Domain modelling
-//! (areas, encounters, items) is Phase 1 work driven by the confirmed
-//! requirements concept.
+//! Service identity types: the version and build-time git commit reported by
+//! the API.
 
 use serde::Serialize;
 use serde::ser::Serializer;
@@ -27,18 +25,16 @@ const BUILD_COMMIT: Option<&str> = option_env!("SGSS_GIT_COMMIT");
 /// well-formed object name — is guarded by [`Commit::decode`] alone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum CommitSource {
-    /// A build-time value inside the accepted domain.
+    /// Validated lowercase hexadecimal object name captured at build time.
     ObjectName(&'static str),
-    /// No valid commit was available at build time.
+    /// No accepted object name was available when the binary was built.
     Absent,
 }
 
 /// The commit the running binary was built from.
 ///
-/// Either a validated 40-character lowercase hexadecimal object name, echoed
-/// unchanged, or [`UNKNOWN_COMMIT`]. The whole complement of the accepted
-/// domain — absent, empty, wrong length, wrong case, wrong alphabet — maps to
-/// that one value, so no input lacks a defined answer.
+/// Reports a validated 40-character lowercase hexadecimal object name unchanged.
+/// Missing or malformed values are reported as [`UNKNOWN_COMMIT`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Commit(CommitSource);
 
@@ -70,7 +66,7 @@ impl Serialize for Commit {
     }
 }
 
-/// True for exactly 40 lowercase hexadecimal characters.
+/// Check the exact lowercase hexadecimal format accepted for a commit.
 fn is_object_name(candidate: &str) -> bool {
     candidate.len() == OBJECT_NAME_LENGTH
         && candidate
@@ -109,81 +105,67 @@ mod tests {
 
     use super::{Commit, UNKNOWN_COMMIT, VERSION, VersionInfo};
 
-    /// Interior point of the decision table: 40 lowercase hexadecimal
-    /// characters.
+    /// Valid 40-character lowercase hexadecimal object name.
     const OBJECT_NAME: &str = "4f3a1c2b9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a";
 
-    /// Off-point by length: 39 characters.
+    /// One character below the required length.
     const SHORT: &str = "4f3a1c2b9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4";
 
-    /// Off-point by length: 41 characters.
+    /// One character above the required length.
     const LONG: &str = "4f3a1c2b9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4ab";
 
-    /// On-point by length, off-point by case: one uppercase hexadecimal digit.
+    /// Correct length, but one hexadecimal digit is uppercase.
     const MIXED_CASE: &str = "4F3a1c2b9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a";
 
-    /// On-point by length and case, off-point by alphabet: one non-hex
-    /// character.
+    /// Correct length and case, but one character is not hexadecimal.
     const NON_HEX: &str = "4f3a1c2b9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4z";
 
-    /// Interior point: an accepted value is echoed unchanged, and it differs
-    /// from the sentinel, so an implementation returning one constant fails
-    /// here or in the rejection rows.
+    /// Distinguish accepted metadata from the missing-metadata sentinel.
     #[test]
     fn accepted_object_name_is_echoed_unchanged() {
         assert_eq!(Commit::decode(Some(OBJECT_NAME)).as_str(), OBJECT_NAME);
         assert_ne!(Commit::decode(Some(OBJECT_NAME)).as_str(), UNKNOWN_COMMIT);
     }
 
-    /// Absent metadata is reported, never guessed.
     #[test]
     fn absent_metadata_reports_the_sentinel() {
         assert_eq!(Commit::decode(None).as_str(), UNKNOWN_COMMIT);
     }
 
-    /// Empty is absent, not a value.
     #[test]
     fn empty_metadata_reports_the_sentinel() {
         assert_eq!(Commit::decode(Some("")).as_str(), UNKNOWN_COMMIT);
     }
 
-    /// Length is part of the format: a 39-character value is rejected. Catches
-    /// a length comparison that accepts a short value.
     #[test]
     fn short_metadata_reports_the_sentinel() {
         assert_eq!(Commit::decode(Some(SHORT)).as_str(), UNKNOWN_COMMIT);
     }
 
-    /// Length is part of the format: a 41-character value is rejected. Catches
-    /// a prefix-accepting or `>=` length comparison.
+    /// Reject a valid prefix followed by an extra character.
     #[test]
     fn long_metadata_reports_the_sentinel() {
         assert_eq!(Commit::decode(Some(LONG)).as_str(), UNKNOWN_COMMIT);
     }
 
-    /// Case is part of the format: a 40-character mixed-case value is rejected.
-    /// Catches an alphabet check that accepts uppercase hexadecimal.
     #[test]
     fn mixed_case_metadata_reports_the_sentinel() {
         assert_eq!(Commit::decode(Some(MIXED_CASE)).as_str(), UNKNOWN_COMMIT);
     }
 
-    /// Alphabet is part of the format: a 40-character non-hex value is
-    /// rejected. Catches a check that accepts any ASCII alphanumeric.
+    /// Reject alphanumeric characters outside the hexadecimal alphabet.
     #[test]
     fn non_hex_metadata_reports_the_sentinel() {
         assert_eq!(Commit::decode(Some(NON_HEX)).as_str(), UNKNOWN_COMMIT);
     }
 
-    /// Domain closure: two different rejected inputs produce the same value,
-    /// so the complement of the accepted domain is reported as one sentinel.
+    /// Different validation failures share the same sentinel.
     #[test]
     fn rejected_inputs_share_one_value() {
         assert_eq!(Commit::decode(Some(SHORT)), Commit::decode(Some(NON_HEX)));
     }
 
-    /// Interior point through the response body: the payload carries the
-    /// decoded commit as that string, not as a debug rendering of the type.
+    /// Serialize the commit as a string, not its internal enum representation.
     #[test]
     fn payload_reports_the_commit_unchanged() {
         let payload = serde_json::to_value(VersionInfo {
@@ -198,8 +180,7 @@ mod tests {
         );
     }
 
-    /// Interface: the key set is exactly `{version, commit}`, so adding a
-    /// field to the payload is a deliberate change rather than an accident.
+    /// Keep additions to the public response schema deliberate.
     #[test]
     fn payload_has_exactly_the_version_and_commit_keys() {
         let payload = serde_json::to_value(VersionInfo::current()).unwrap_or(Value::Null);

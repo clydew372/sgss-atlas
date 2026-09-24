@@ -1,8 +1,4 @@
-//! NDS ROM image plumbing for the SGSS extraction pipeline.
-//!
-//! Phase 0 scaffold. This crate currently exposes only the fixed header fields
-//! that identify a ROM, which is the minimum needed to prove the pipeline has
-//! a real, testable entry point. Table and archive parsing is Phase 1 work.
+//! Read identifying NDS ROM header fields for the SGSS extraction pipeline.
 
 use thiserror::Error;
 
@@ -24,7 +20,7 @@ pub enum RomHeaderError {
         /// Length of the image that was supplied.
         actual: usize,
     },
-    /// The game code field is blank, which no retail or hacked image has.
+    /// The game code field is empty after padding and whitespace are trimmed.
     #[error("ROM header carries no game code")]
     MissingGameCode,
 }
@@ -32,13 +28,13 @@ pub enum RomHeaderError {
 /// The identifying fields at the start of an NDS ROM header.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RomHeader {
-    /// Game title as stored in the header, without NUL padding.
+    /// Game title decoded from the header, with trailing NULs and whitespace trimmed.
     pub title: String,
     /// Four-character game code, for example `IPKE`.
     pub game_code: String,
 }
 
-/// Decode a NUL-padded ASCII field.
+/// Decode an ASCII header field lossily, then trim trailing NULs and whitespace.
 fn ascii_field(bytes: &[u8]) -> String {
     let text = String::from_utf8_lossy(bytes);
     text.trim_end_matches('\0').trim_end().to_owned()

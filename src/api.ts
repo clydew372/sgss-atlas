@@ -1,8 +1,8 @@
 /**
  * Typed access to the SGSS Atlas HTTP API.
  *
- * Every response is narrowed from `unknown` rather than asserted, so a change
- * on the server surfaces as a handled error instead of a runtime type lie.
+ * Required response fields are checked at runtime so incompatible server
+ * responses become errors the caller can handle.
  */
 
 /** Identity of the service that answered. */
@@ -25,7 +25,6 @@ export class ApiError extends Error {
   }
 }
 
-/** Read a required string field from an unknown object. */
 function readString(source: unknown, key: string): string {
   if (typeof source !== "object" || source === null) {
     throw new ApiError(`expected an object, received ${typeof source}`);
@@ -37,7 +36,6 @@ function readString(source: unknown, key: string): string {
   return value;
 }
 
-/** Fetch JSON, failing on a non-2xx status. */
 async function fetchJson(path: string): Promise<unknown> {
   const response = await fetch(path, { headers: { accept: "application/json" } });
   if (!response.ok) {
@@ -55,7 +53,7 @@ export async function fetchVersion(): Promise<ServiceVersion> {
   };
 }
 
-/** Read readiness, which reports a degraded database as a non-2xx status. */
+/** Read the readiness body even on non-2xx responses, which describe database failures. */
 export async function fetchReadiness(): Promise<Readiness> {
   const response = await fetch("/api/ready", { headers: { accept: "application/json" } });
   const body: unknown = await response.json();

@@ -1,7 +1,7 @@
 //! Command-line entry point for the SGSS Atlas extraction pipeline.
 //!
 //! Usage: `sgss-extract <rom-image>`. Reports the ROM's identifying header
-//! fields. Table extraction is Phase 1 work.
+//! fields.
 
 use std::env;
 use std::fs;
@@ -14,7 +14,7 @@ use tracing_subscriber::EnvFilter;
 use tracing_subscriber::layer::SubscriberExt as _;
 use tracing_subscriber::util::SubscriberInitExt as _;
 
-/// Read the ROM path from the first positional argument.
+/// Return the first positional argument as the ROM image path.
 fn rom_path() -> anyhow::Result<String> {
     let mut args = env::args().skip(1);
     args.next().context("usage: sgss-extract <rom-image>")
@@ -39,7 +39,7 @@ fn main() -> ExitCode {
     }
 }
 
-/// Load the ROM and report its header fields.
+/// Parse and log the identifying header fields for a ROM image.
 fn inspect(path: &str) -> anyhow::Result<()> {
     let image = fs::read(path).with_context(|| format!("reading ROM image {path}"))?;
     let header = RomHeader::parse(&image)?;

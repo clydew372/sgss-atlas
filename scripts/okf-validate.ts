@@ -53,17 +53,15 @@ const VOCABULARY = [
 /** Frontmatter keys every concept must carry, per project rule. */
 const COMMON_REQUIRED = ["title", "description", "generated"] as const;
 
-/** Extra requirements per `type`. */
 interface TypeRule {
-  /** Frontmatter keys that must be present and non-empty. */
+  /** Frontmatter keys whose presence is required; values are not checked here. */
   readonly keys?: readonly string[];
   /** Section headings that must appear, at any level from `#` to `###`. */
   readonly headings?: readonly string[];
-  /** Literal body substrings that must appear. */
+  /** Body substrings that must appear after whitespace is removed. */
   readonly text?: readonly string[];
 }
 
-/** Per-type requirements. */
 const TYPE_RULES: Readonly<Record<string, TypeRule>> = {
   "Attested Computation": {
     keys: ["runtime", "executor", "attester", "stale_after"],
@@ -91,13 +89,11 @@ const TYPE_RULES: Readonly<Record<string, TypeRule>> = {
   },
 };
 
-/** One reported violation. */
 interface Violation {
   readonly file: string;
   readonly message: string;
 }
 
-/** Split a concept document into frontmatter text and body. */
 function splitFrontmatter(text: string): { frontmatter: string; body: string } | undefined {
   if (!text.startsWith("---\n")) {
     return undefined;
@@ -109,7 +105,6 @@ function splitFrontmatter(text: string): { frontmatter: string; body: string } |
   return { frontmatter: text.slice(4, end), body: text.slice(end + 4) };
 }
 
-/** Recursively list every markdown file under `root`. */
 function markdownFiles(root: string): string[] {
   const found: string[] = [];
   for (const entry of readdirSync(root, { withFileTypes: true })) {
@@ -123,7 +118,6 @@ function markdownFiles(root: string): string[] {
   return found.sort();
 }
 
-/** Read a nested value from parsed frontmatter. */
 function at(source: unknown, ...path: readonly string[]): unknown {
   let current: unknown = source;
   for (const key of path) {
@@ -143,7 +137,6 @@ function verifiedEntries(value: unknown): readonly unknown[] {
   return Array.isArray(value) ? value : [value];
 }
 
-/** True when a value is a non-empty string. */
 function isFilledText(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
@@ -162,7 +155,6 @@ function checkActor(entry: unknown, where: string, file: string, out: Violation[
   }
 }
 
-/** Escape a literal string for use inside a regular expression. */
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -171,7 +163,6 @@ function escapeRegExp(value: string): string {
 const ACCEPTED_FORMS =
   "OKF §6.2 accepts an absolute URL, a bundle-relative path, or a relative path; a source outside this repository is a scope: descriptor";
 
-/** What a link or resource target turned out to be. */
 type Target =
   | { readonly kind: "path"; readonly path: string }
   | { readonly kind: "external" }
@@ -185,10 +176,8 @@ type Target =
  * URL, or a `scope:` descriptor for an artifact a consumer cannot follow (§5.1)
  * — and is not checked here.
  *
- * `file://` is unsupported rather than resolved. It names a file on the machine
- * running the validator, so the same bundle passes on the author's workstation
- * and fails on every other one; the failure must surface where the mistake is
- * made, not in CI.
+ * Reject `file:` targets because they depend on the validator host and are not
+ * portable references.
  */
 function classifyTarget(fromFile: string, target: string): Target {
   const withoutAnchor = target.split("#")[0] ?? "";
@@ -204,7 +193,6 @@ function classifyTarget(fromFile: string, target: string): Target {
   return { kind: "path", path: resolve(dirname(fromFile), withoutAnchor) };
 }
 
-/** Validate one concept document. */
 function validateConcept(file: string, text: string, out: Violation[]): void {
   const split = splitFrontmatter(text);
   if (split === undefined) {
@@ -280,7 +268,6 @@ function validateConcept(file: string, text: string, out: Violation[]): void {
   }
 }
 
-/** Validate a directory `index.md`. */
 function validateIndex(file: string, text: string, out: Violation[]): void {
   const isRoot = normalize(file) === normalize(join(BUNDLE_ROOT, "index.md"));
   if (text.startsWith("---\n")) {
@@ -314,7 +301,6 @@ function validateIndex(file: string, text: string, out: Violation[]): void {
   }
 }
 
-/** Validate a `log.md`. */
 function validateLog(file: string, text: string, out: Violation[]): void {
   if (text.startsWith("---\n")) {
     out.push({ file, message: "log.md must not carry frontmatter" });

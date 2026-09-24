@@ -7,8 +7,7 @@
 //! Two metrics are reported per strategy:
 //!
 //! * `allocations` — how many allocations the strategy performs over a fixed
-//!   number of calls. This is exact and machine-independent, so it is the
-//!   metric the gate enforces.
+//!   number of calls. The gate rejects counts above the baseline.
 //! * `median_ns` / `p95_ns` — wall-clock timing. Reported as evidence for the
 //!   design decision; timing on an unpinned machine has a noise floor, so the
 //!   gate only rejects a gross regression here.
@@ -32,8 +31,7 @@ use stats_alloc::{INSTRUMENTED_SYSTEM, Region, StatsAlloc};
 #[global_allocator]
 static ALLOCATOR: &StatsAlloc<System> = &INSTRUMENTED_SYSTEM;
 
-/// Areas in the measured payload. Chosen to sit above the largest real area
-/// list so the measurement is not dominated by fixed overhead.
+/// Synthetic payload size, chosen to keep fixed overhead from dominating.
 const AREAS: usize = 256;
 
 /// Timed iterations per strategy, after the shared warm-up pass.
@@ -45,15 +43,16 @@ const WARMUP_ITERATIONS: usize = 50;
 /// One strategy's timing distribution, in nanoseconds.
 #[derive(Debug, Clone, Copy)]
 struct Samples {
-    /// 50th percentile.
+    /// Median elapsed time across the samples, in nanoseconds.
     median_ns: u128,
-    /// 95th percentile.
+    /// 95th-percentile elapsed time across the samples, in nanoseconds.
     p95_ns: u128,
-    /// Number of timed iterations.
+    /// Number of samples used to compute both percentiles.
     iterations: usize,
 }
 
-/// Nearest-rank percentile of an already sorted slice.
+/// Select the zero-based index `floor(len * percent / 100)`, capped at the last item.
+/// The input slice must already be sorted.
 fn percentile(sorted: &[u128], percent: usize) -> Option<u128> {
     let last = sorted.len().checked_sub(1)?;
     let index = sorted
@@ -64,7 +63,7 @@ fn percentile(sorted: &[u128], percent: usize) -> Option<u128> {
     sorted.get(index).copied()
 }
 
-/// Summarize raw nanosecond samples.
+/// Summarize elapsed-time samples as their median and 95th percentile.
 fn summarize(mut samples: Vec<u128>) -> Option<Samples> {
     samples.sort_unstable();
     Some(Samples {
@@ -74,7 +73,7 @@ fn summarize(mut samples: Vec<u128>) -> Option<Samples> {
     })
 }
 
-/// Time one closure `ITERATIONS` times.
+/// Measure one strategy over `ITERATIONS` calls and summarize its elapsed times.
 fn measure(mut body: impl FnMut()) -> Option<Samples> {
     let mut samples = Vec::with_capacity(ITERATIONS);
     for _ in 0..ITERATIONS {
@@ -86,7 +85,7 @@ fn measure(mut body: impl FnMut()) -> Option<Samples> {
     summarize(samples)
 }
 
-/// Count the allocations one closure performs over `ITERATIONS` calls.
+/// Count allocations made by one strategy over `ITERATIONS` calls.
 fn count_allocations(mut body: impl FnMut()) -> usize {
     let region = Region::new(&INSTRUMENTED_SYSTEM);
     for _ in 0..ITERATIONS {
@@ -104,7 +103,6 @@ fn warm(areas: &[Area], buffer: &mut Vec<u8>) {
     }
 }
 
-/// Measure all three strategies and print the receipt.
 #[expect(
     clippy::print_stdout,
     clippy::print_stderr,

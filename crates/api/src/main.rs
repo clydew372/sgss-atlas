@@ -1,8 +1,6 @@
 //! HTTP API for SGSS Atlas.
 //!
-//! Phase 0 scaffold: the router exposes liveness, readiness, and identity so
-//! the verification loop and the non-bypassable gate have a real surface to
-//! exercise. Domain routes are Phase 1 work.
+//! Routes for liveness, readiness, and binary identity, with static-asset fallback.
 
 use std::env;
 use std::net::SocketAddr;
@@ -31,8 +29,8 @@ pub const DEFAULT_STATIC_DIR: &str = "dist";
 /// Shared state handed to every handler.
 #[derive(Debug, Clone)]
 pub struct AppState {
-    /// Connection pool to PostgreSQL. `None` when the process runs without a
-    /// configured database, which keeps the liveness path usable in tests.
+    /// PostgreSQL pool, or `None` when no database is configured. Liveness
+    /// remains available without a database; readiness does not.
     pub pool: Option<PgPool>,
 }
 
@@ -52,17 +50,17 @@ pub fn router(state: AppState, static_dir: &PathBuf) -> Router {
         .layer(TraceLayer::new_for_http())
 }
 
-/// Liveness: the process is up and serving.
+/// Keep process liveness independent of configured dependencies.
 async fn health() -> (StatusCode, Json<serde_json::Value>) {
     (StatusCode::OK, Json(serde_json::json!({ "status": "ok" })))
 }
 
-/// Identity: which binary answered.
+/// Report the version and build commit of the running binary.
 async fn version() -> Json<VersionInfo> {
     Json(VersionInfo::current())
 }
 
-/// Readiness: dependencies are reachable.
+/// Report readiness only when the database answers a probe query.
 async fn ready(State(state): State<AppState>) -> (StatusCode, Json<serde_json::Value>) {
     let Some(pool) = state.pool.as_ref() else {
         return (
@@ -96,8 +94,7 @@ fn bind_addr() -> anyhow::Result<SocketAddr> {
         .with_context(|| format!("SGSS_BIND is not a socket address: {raw}"))
 }
 
-/// Static asset root from `SGSS_STATIC_DIR`, defaulting to `./dist`, which is
-/// where `vite build` writes (see `vite.config.ts`).
+/// Resolve the asset root from `SGSS_STATIC_DIR`, defaulting to Vite's output.
 fn static_dir() -> PathBuf {
     env::var("SGSS_STATIC_DIR").map_or_else(|_| PathBuf::from(DEFAULT_STATIC_DIR), PathBuf::from)
 }
@@ -145,7 +142,7 @@ async fn main() -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Resolve when the process receives SIGINT or SIGTERM.
+/// Wait for SIGINT or, on Unix, SIGTERM. Registration failure also ends the wait.
 async fn shutdown_signal() {
     let ctrl_c = async {
         if let Err(error) = tokio::signal::ctrl_c().await {
@@ -215,8 +212,7 @@ mod tests {
         (status, body)
     }
 
-    /// AC-1 and AC-2: the identity route answers 200 with a JSON object whose
-    /// key set is exactly `{version, commit}`, and both values are strings.
+    /// Check the public identity schema through the application router.
     #[tokio::test]
     async fn version_route_answers_200_with_the_identity_payload() {
         let (status, body) = get("/api/version").await;

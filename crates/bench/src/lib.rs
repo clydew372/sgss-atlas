@@ -1,7 +1,7 @@
 //! Prototype harness for the SGSS Atlas response-encoding decision.
 //!
-//! The map API answers with a list of areas, each carrying a fixed number of
-//! encounter slots. This crate holds the synthetic payload shape used to
+//! The prototype models a map response as areas with fixed encounter-slot counts.
+//! This crate holds the synthetic payload shape used to
 //! compare encoding strategies, so the choice can be made from measurements
 //! instead of intuition. See `docs/knowledge/decisions/` for the decision this
 //! prototype feeds.
@@ -27,7 +27,7 @@ pub struct Slot {
     pub rate_bp: u16,
 }
 
-/// One area as served to the map.
+/// One area in the synthetic map payload.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Area {
     /// Stable area identifier.
@@ -40,8 +40,7 @@ pub struct Area {
 
 /// Build a synthetic payload of `count` areas.
 ///
-/// The shape mirrors the served payload; the values are synthetic and carry no
-/// claim about real encounter data.
+/// The values are synthetic and carry no claim about real encounter data.
 #[must_use]
 pub fn synthetic_areas(count: usize) -> Vec<Area> {
     let mut areas = Vec::with_capacity(count);
@@ -86,9 +85,8 @@ pub fn encode_into_buffer(
     Ok(buffer.len())
 }
 
-/// Strategy C: serialize each area on its own and concatenate, the shape a
-/// per-record loop produces when it is written without thinking about
-/// allocation count.
+/// Strategy C: serialize each area separately, then concatenate, representing
+/// a per-record approach without a shared output buffer.
 ///
 /// # Errors
 /// Fails if any record cannot be serialized.

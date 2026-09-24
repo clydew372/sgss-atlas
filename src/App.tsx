@@ -2,13 +2,11 @@ import { useEffect, useState } from "react";
 
 import { ApiError, fetchReadiness, fetchVersion, type Readiness, type ServiceVersion } from "./api";
 
-/** What the status panel currently knows. */
 type StatusState =
   | { readonly kind: "loading" }
   | { readonly kind: "ready"; readonly version: ServiceVersion; readonly readiness: Readiness }
   | { readonly kind: "failed"; readonly message: string };
 
-/** Render the service status panel. */
 export function App(): React.JSX.Element {
   const [state, setState] = useState<StatusState>({ kind: "loading" });
 

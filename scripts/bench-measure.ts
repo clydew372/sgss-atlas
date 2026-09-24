@@ -9,7 +9,6 @@
 /** Timed runs; the minimum median across runs is compared. */
 export const RUNS = 3;
 
-/** One strategy's timing distribution as reported by the harness. */
 export interface StrategyTiming {
   readonly allocations: number;
   readonly median_ns: number;
@@ -17,7 +16,6 @@ export interface StrategyTiming {
   readonly iterations: number;
 }
 
-/** The harness receipt. */
 export interface Receipt {
   readonly benchmark: string;
   readonly areas: number;
@@ -29,7 +27,7 @@ export interface Receipt {
 /** Failure raised when a value does not have the expected shape. */
 export class ShapeError extends Error {}
 
-/** Read a number field, rejecting anything else. */
+/** Read a finite number field, rejecting missing or non-finite values. */
 function numberField(source: unknown, key: string): number {
   if (typeof source !== "object" || source === null) {
     throw new ShapeError(`expected an object where ${key} lives`);
@@ -79,7 +77,6 @@ export function asReceipt(source: unknown): Receipt {
   };
 }
 
-/** Run the benchmark once and return its receipt. */
 export function runBenchmark(): Receipt {
   const result = Bun.spawnSync(["cargo", "bench", "-q", "-p", "sgss-bench", "--bench", "encode"], {
     stdout: "pipe",
@@ -104,7 +101,7 @@ export function runBenchmark(): Receipt {
   return asReceipt(JSON.parse(last) as unknown);
 }
 
-/** Run the benchmark `RUNS` times and keep the best median per strategy. */
+/** Across `RUNS`, keep the lowest median and highest allocation count per strategy. */
 export function bestMedians(): {
   readonly receipt: Receipt;
   readonly best: Record<string, number>;
