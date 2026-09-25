@@ -1,8 +1,8 @@
 ---
 type: Workflow Decision
 title: Permanent tests over test volume
-description: The suite is permanent load — a test earns its place only by defending an observable contract, never by volume or coverage quotas.
-tags: [workflow, decision]
+description: A permanent test earns its place by defending an observable contract that a plausible change could break.
+tags: [workflow, decision, testing]
 status: draft
 generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-22T00:00:00Z }
 ---

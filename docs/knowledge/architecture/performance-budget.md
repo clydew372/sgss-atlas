@@ -1,12 +1,12 @@
 ---
 type: Performance Budget
 title: Performance Budget
-description: The metric, threshold, and measurement tier for each hot-path component.
+description: The metric, threshold, and evidence status for each measured hot path.
 tags: [architecture, performance, budget]
 status: draft
-generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-22T00:00:00Z }
-metric: p95 area-detail HTTP latency and area-list encoder allocations per response
-threshold: area-detail p95 <= 150 ms on the authoring workstation; deployment latency is unverified; area-list encoding 0 heap allocations after warm-up
+generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-09-24T00:00:00Z }
+metric: area-list encoding allocations and area-detail HTTP p95 latency
+threshold: area-list encoding 0 heap allocations after warm-up; area-detail p95 <= 150 ms under the documented local benchmark
 sources:
   - id: pikus-ch12
     resource: "scope: authoring-workstation book library; outside this repository at /mnt/data12/library/books/reference/Fedor G. Pikus - The art of writing efficient programs.pdf"
@@ -20,11 +20,9 @@ Everything else is cold and is designed for clarity.
 
 | Component | Metric | Threshold | Tier | Status |
 | --- | --- | --- | --- | --- |
-| Area list response encoding | Heap allocations per response, over 200 calls | 0 after warm-up | Micro-benchmark, attested | Measured |
-| Area list response encoding | Median encode time, 256 areas | <= 40 µs | Micro-benchmark, attested | Measured |
+| Area-list response encoding | Heap allocations per response, over 200 calls | 0 after warm-up | Micro-benchmark, attested | Measured |
+| Area-list response encoding | Median encode time, 256 areas | <= 40 µs | Micro-benchmark, attested | Measured |
 | Area-detail query | p95 end-to-end HTTP latency, including JSON parsing | <= 150 ms | `bun run bench:areas`, nearest-rank p95 after 10 warmups over 200 requests | 5.27 ms schema-v3 historical; 1.91 ms schema-v4 local; deployment unverified |
-| Encounter search | p95 end-to-end latency | <= 200 ms | End-to-end, attested | Not yet measurable |
-| Region map asset load | Transfer bytes for first paint | <= 400 kB compressed | End-to-end | Not yet measurable |
 
 # Rules
 
@@ -45,10 +43,7 @@ The encoding thresholds are enforced by
 [the encoding attestation](../computations/bench-encode-attestation.md) through
 `scripts/bench-attest.ts`, which runs in the gate. Area-detail p95 is measured
 and threshold-checked by the [area API attestation](../computations/bench-area-api-attestation.md)
-through `scripts/bench-area-api.ts`. Thresholds whose tier is "not yet
-measurable" are promoted to attested computations in the work item that first
-makes them measurable; until then they are recorded here so the design does not
-foreclose them.
+through `scripts/bench-area-api.ts`.
 
 For the area-detail measurement, set `SGSS_DATASET_ID`, `SGSS_HACK`, and
 `SGSS_AREA_ID` for a populated disposable dataset and run `bun run bench:areas`.

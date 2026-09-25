@@ -1,6 +1,12 @@
 # Computations
 
-* [Encoding Attestation](bench-encode-attestation.md) - the sanctioned way to produce the response-encoding numbers, and the check that they were produced that way.
+These concepts define reproducible procedures and their attesters; run them
+with the documented inputs rather than improvising values.
 
-* [Area Detail HTTP Attestation](bench-area-api-attestation.md) — the local
-  end-to-end p95 measurement and 150 ms threshold check for a populated area.
+# API performance
+
+* [Area Detail HTTP Attestation](bench-area-api-attestation.md) - local end-to-end p95 measurement for populated area detail; deployment latency is not established.
+
+# Encoding
+
+* [Encoding Attestation](bench-encode-attestation.md) - sanctioned response-encoding measurements and allocation-baseline check.

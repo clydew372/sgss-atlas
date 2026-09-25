@@ -1,3 +1,8 @@
 # Prototypes
 
-* [Response Encoding](response-encoding.md) - the measurement that settled how the area payload is assembled for a response.
+Prototype results document measurements that resolved design choices; use the
+linked attestation for current repeatable evidence.
+
+# Response construction
+
+* [Response Encoding](response-encoding.md) - measured comparison of area-payload encoding strategies.

@@ -1,4 +1,12 @@
 # Models
 
-* [Version Endpoint](version-endpoint.md) - the decision table and obligations behind the service identity endpoint, used as the Phase 0 end-to-end dry run.
-* [Area Encounters](area-encounters.md) - import lifecycle, API partitions, and browser transitions for R-02.
+Models make domain partitions, identities, and state transitions explicit
+before checks are selected.
+
+# Domain and lifecycle
+
+* [Area Encounters](area-encounters.md) - import state transitions, API partitions, and browser states for the dataset-scoped encounter contract.
+
+# Service identity
+
+* [Version Endpoint](version-endpoint.md) - decision table and obligations for `GET /api/version`.

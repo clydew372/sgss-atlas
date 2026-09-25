@@ -23,8 +23,8 @@ available at build time.
 
 A deployed build must be identifiable from outside. Without it, a bug report
 cannot be tied to a revision, and a stale deployment is indistinguishable from a
-current one. This is the smallest work item that exercises the whole loop, which
-is why it is the Phase 0 dry run.
+current one. R-01 was the initial service-contract slice; the current data
+vertical slice is specified in [R-02](r02-area-encounters.md).
 
 # Oracle
 

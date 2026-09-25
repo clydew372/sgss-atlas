@@ -1,10 +1,10 @@
 ---
 type: Prototype Result
 title: Response Encoding
-description: Measured comparison of three ways to assemble the area payload, which settled an expensive-to-reverse interface decision.
-tags: [prototype, performance, hot-path]
+description: Measured comparison of three ways to assemble the area-list payload; the result informed the response hot-path design.
+tags: [prototype, performance, encoding]
 status: draft
-generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-22T00:00:00Z }
+generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-24T00:00:00Z }
 sources:
   - id: harness
     resource: ../../../crates/bench/benches/encode.rs
@@ -66,7 +66,7 @@ endpoint and its signature determines whether callers can stream.
 # Testability
 
 The chosen strategy's invariant is enforced by
-[the encoding attestation](../computations/bench-encode-attestation.md): a
-deliberate one-allocation-per-call regression was introduced during Phase 0 and
-the attester failed, reporting `200 allocations exceeds baseline 0`, while the
-timing column reported the regression as `ok`.
+the encoding attestation: a deliberate one-allocation-per-call regression was
+introduced during the initial prototype validation and the attester failed,
+reporting `200 allocations exceeds baseline 0`, while the timing column reported
+the regression as `ok`.

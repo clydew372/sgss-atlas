@@ -1,3 +1,8 @@
 # Audits
 
-* [Reference audit](reference-audit.md) - Coverage matrix distilling the seven audited reference corpora (plus the commit contract) into claims kept, deleted as already harness-enforced, or deliberately omitted for SGSS Atlas.
+Audits record which external claims informed this project and whether each was
+adopted, already enforced elsewhere, or deliberately omitted.
+
+# Reference material
+
+* [Reference Corpus Audit](reference-audit.md) - seven audited reference corpora and one commit-contract source, mapped to project mechanisms or explicit omissions.

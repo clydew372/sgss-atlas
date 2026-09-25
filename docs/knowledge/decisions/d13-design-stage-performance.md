@@ -9,7 +9,7 @@ generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-22T00:00:00Z }
 
 ## Winner
 
-Design-stage performance wins: the encoding-path prototype showed that structure (encoding into a reused buffer) attests 0 allocations over 200 calls where the naive per-record path costs 51,400. That gap is bought by the shape of the design; micro-tuning after the fact cannot recover it.
+Design-stage performance wins: the response-encoding prototype for the area-list payload showed that structure (encoding into a reused buffer) attests 0 allocations over 200 calls where the naive per-record path costs 51,400. That gap is bought by the shape of the design; micro-tuning after the fact cannot recover it.
 
 ## How the loser's purpose survives
 

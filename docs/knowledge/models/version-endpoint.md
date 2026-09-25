@@ -1,14 +1,14 @@
 ---
 type: Model
 title: Version Endpoint
-description: The decision table and obligations behind the service identity endpoint, used as the Phase 0 end-to-end dry run.
-tags: [model, decision-table, dry-run]
+description: Decision table and obligations for `GET /api/version`.
+tags: [model, decision-table, service-identity]
 status: draft
-generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-22T00:00:00Z }
+generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-24T00:00:00Z }
 sources:
   - id: requirement
     resource: /requirements/r01-version-endpoint.md
-    title: R-01 Service identity endpoint
+    title: R-01 Service Identity Endpoint
 ---
 
 # Model
