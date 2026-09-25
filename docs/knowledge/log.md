@@ -1,5 +1,18 @@
 # SGSS Atlas — Update Log
 
+## 2026-09-24
+
+* **R-02 v4 runtime proof:** The complete v4 retail artifacts were regenerated and attested against producer revision `78072ffa13befceaa33db398ea54c5eac369ffa9`, imported/re-imported, and compared from producer JSON through PostgreSQL, HTTP, and Chromium. Malformed, genuine-v3, invalid-provenance, unprojected-v4, and forced-publication failures left the projected-state fingerprint unchanged. Browser state coverage includes delayed stale responses, empty tables, zero shares, retries, keyboard focus, and 320px overflow containment. The local v4 p95 is 1.91 ms; producer distribution/revision remains a clean-runner prerequisite. Detailed counts, identities, hashes, query evidence, and document disagreements are in the [R-02 changelog entry](../../CHANGELOG.md) and [area API attestation](computations/bench-area-api-attestation.md).
+* **Producer provenance limitation:** Domain review verified two semantic-origin mismatches in both retail v4 artifacts; schema conformance checks provenance coverage but not source-span truth. Atlas does not invent or rewrite origins. The affected area-region and unprojected item-acquisition families, concrete ROM spans, and producer-owned remediation boundary are recorded in the [ingestion architecture](architecture/dataset-ingestion-and-area-serving.md) and [R-02 changelog](../../CHANGELOG.md).
+* **Historical v3 R-02 checkpoint**: This first implementation was exercised
+  against schema-v3 JSON before the producer moved to v4. Its repeat-import,
+  failed-validation, rollback, API, browser, and 5.27 ms p95 results are
+  historical v3 evidence, not proof of the current v4 boundary. The two producer
+  `places` receipts reported document disagreements; Atlas kept ROM-derived
+  values and made no guide-agreement claim.
+
+* **Requirement recorded before implementation**: R-02 defines the area/encounter consumer boundary, producer-attested import, dataset-scoped persistence, HTTP errors and query intent, accessible browser states, provenance checks, repeat-import behavior, and measured detail-query budget. Added its lifecycle/domain/state model and the PostgreSQL/API architecture decision; all remain `draft`. No implementation or retail dataset counts are asserted by this entry.
+
 ## 2026-09-22
 
 * **Bugfix**: `gate` has been red on GitHub since the first push. Root cause: `scripts/okf-validate.ts` resolved a `file://` resource against the local filesystem, and fourteen citations in the [Reference Audit](audits/reference-audit.md), [System Concept](system-concept.md), [Bundle Policy](workflow/okf-policy.md), and [Performance Budget](architecture/performance-budget.md) named absolute paths that exist only on the authoring workstation. The check therefore asserted facts about one machine: green locally, fourteen `resource does not resolve` violations on the runner. Reproduced from the committed tree by making those paths absent, which yielded the runner's exact fourteen. Classed Architecture/environment — the rule assumed a machine, so the mistake could only surface where it could not be diagnosed. Fixed on both sides: `file://` is now rejected as a form rather than resolved, and every out-of-repo citation is a `scope:` descriptor (§5.1), with the format specification cited by its public URL. The convention and its reason are recorded under [Resource forms](workflow/okf-policy.md). Verified with `strace`: validation touches 138 paths under `docs/knowledge` and none under `/mnt/data12`, `/home/clydew372/MEGA`, `/home/clydew372/Documents`, or the spec checkout; and a re-introduced `file://` resource fails locally, naming the accepted forms.

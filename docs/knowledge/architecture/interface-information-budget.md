@@ -13,6 +13,10 @@ generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-22T00:00:00Z }
 interface most exposed to both directions of the information budget: the server
 answers, and the browser asks.
 
+Every dataset and area request names both `dataset_id` (from `GET /api/datasets`)
+and `hack`; the pair must identify the same imported dataset. No route silently
+chooses the newest dataset or merges facts across hack/version identities.
+
 # Serving side — minimum information
 
 The response promises only what the caller asked for:

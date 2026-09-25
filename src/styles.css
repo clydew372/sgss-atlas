@@ -6,12 +6,146 @@
 
 body {
   margin: 0;
-  padding: 2rem;
+  padding: clamp(0.75rem, 3vw, 2rem);
 }
 
 main {
   margin: 0 auto;
-  max-width: 48rem;
+  max-width: 76rem;
+}
+
+.site-header {
+  border-bottom: 1px solid currentColor;
+  margin-bottom: 2rem;
+  padding-bottom: 1rem;
+}
+
+.site-name {
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+}
+
+section {
+  border-bottom: 1px solid currentColor;
+  margin-block: 1.5rem;
+  padding-bottom: 1.5rem;
+}
+
+.controls {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+
+label {
+  display: grid;
+  font-weight: 650;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+select,
+button {
+  font: inherit;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.65rem;
+}
+
+select {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
+.feedback {
+  margin-top: 1rem;
+}
+
+.feedback [role="alert"] {
+  border-inline-start: 0.3rem solid currentColor;
+  padding-inline-start: 0.75rem;
+}
+
+.area-detail h3 span {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.source-disclosure {
+  margin-block: 0.75rem;
+}
+
+.source-disclosure summary {
+  cursor: pointer;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.source-disclosure pre {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  max-height: 18rem;
+  overflow: auto;
+  padding: 0.75rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.rate-note,
+.empty-state {
+  border-inline-start: 0.3rem solid currentColor;
+  padding-inline-start: 0.75rem;
+}
+
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  min-width: 58rem;
+  width: 100%;
+}
+
+caption {
+  font-weight: 700;
+  padding-block: 0.5rem;
+  text-align: left;
+}
+
+th,
+td {
+  border-bottom: 1px solid currentColor;
+  padding: 0.6rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  white-space: nowrap;
+}
+
+td .source-disclosure {
+  min-width: 11rem;
 }
 
 dl {
@@ -26,4 +160,16 @@ dt {
 
 dd {
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 22rem) {
+  body {
+    padding: 0.75rem;
+  }
+
+  dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

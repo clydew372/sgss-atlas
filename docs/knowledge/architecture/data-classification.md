@@ -17,21 +17,21 @@ owner, and a lifetime before the interface that carries it is written.
 
 | Datum | Class | Owner | Accessors | Lifetime |
 | --- | --- | --- | --- | --- |
-| ROM image bytes | Read-only | `sgss-extract` process | Parse stages, by borrowed slice | Process lifetime; never mutated |
-| Parsed area / encounter records | Exclusive, then read-only | Extraction run, then the database | Build phase mutates, publish phase borrows | Built once per extraction, then frozen |
-| PostgreSQL tables | Shared-for-write | The database | HTTP handlers via pooled connections | Persistent |
+| ROM image bytes | Read-only | `sgss-data` process | Producer parse stages, by borrowed slice | Producer process lifetime; Atlas never reads them |
+| Parsed area / encounter records | Exclusive, then read-only | Import command, then PostgreSQL | Producer parser builds typed values; one importer transaction publishes | One import; database rows persist |
+| Dataset, area, species/form, encounter, and provenance rows | Shared-for-write | PostgreSQL | Import command in one transaction; API handlers by pooled connection | Persistent per dataset identity |
 | Connection pool | Shared-for-write | The API process | Every handler, by clone of the pool handle | Process lifetime |
 | HTTP response body buffer | Exclusive | One request at a time | The owning request only | Request lifetime; reused, never shared |
 | Static frontend assets | Read-only | The API process | Every request, by path | Deploy lifetime |
 
 # Rules
 
-* The ROM image is read-only and borrowed. Nothing copies it whole; parse
-  stages take slices.
-* The extraction build phase is exclusive by construction: one writer, no
-  sharing, no synchronisation. Concurrency is introduced only at the publish
-  boundary, where a single transaction commits.
-* Shared-for-write is confined to the database and the connection pool. No
+* ROM bytes and all extraction stages belong to the sibling `sgss-data`
+  process; Atlas never opens a ROM image.
+* Atlas parses and attests producer output before opening the publication
+  transaction. The transaction replaces one dataset identity's slice and commits
+  once; PostgreSQL is read-only between imports.
+* Shared-for-write is confined to PostgreSQL and the connection pool. No
   in-process mutable global state is added; a new one requires an entry here
   first.
 * The response buffer is exclusive to one request. It is reused across requests

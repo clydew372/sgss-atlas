@@ -32,7 +32,7 @@ sources:
     title: Commit and pull-request contract
 ---
 
-Method: each row is a claim selected from one corpus audit as high-value for this project (solo developer plus LLM agents; Rust/Axum/PostgreSQL backend, TypeScript browser frontend, Rust ROM-extraction pipeline; course grade on functionality, UI, data integration, code organization, git history, testing, report, demo video). `DELETED` means the harness already enforces it — the claim is never restated in a project artifact. `KEPT` means it is adopted with a mechanism and path. `OMITTED` means deliberately not adopted, with the reason stated. Skills, rules, hooks, and agent definitions named below ride the harness discovery and TTSR engines, which are already enforced; the delta is the content, not the engine.
+Method: each row is a claim selected from one corpus audit as high-value for this project (solo developer plus LLM agents; Rust/Axum/PostgreSQL backend, TypeScript browser frontend, and the producer-owned ROM-extraction pipeline in sibling `sgss-data`; course grade on functionality, UI, data integration, code organization, git history, testing, report, demo video). `DELETED` means the harness already enforces it — the claim is never restated in a project artifact. `KEPT` means it is adopted with a mechanism and path. `OMITTED` means deliberately not adopted, with the reason stated. Skills, rules, hooks, and agent definitions named below ride the harness discovery and TTSR engines, which are already enforced; the delta is the content, not the engine.
 
 ## Requirements
 

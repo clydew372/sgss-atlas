@@ -81,7 +81,7 @@ what a course deployment collects. The dominant risks are:
 # Deliverable surfaces
 
 1. A deployed browser application.
-2. A reproducible extraction pipeline from ROM image to validated dataset.
+2. A reproducible ROM-to-dataset extraction pipeline owned by sibling `sgss-data`, consumed by Atlas after conformance attestation.
 3. An HTTP API and PostgreSQL schema.
 4. A test suite with attached verification evidence.
 5. The course documents: proposal report, final report, demo video,

@@ -2,6 +2,44 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-09-24 — R-02: schema-v4 completion
+
+* Verified against sgss-data checkout revision `78072ffa13befceaa33db398ea54c5eac369ffa9`. The two freshly regenerated, attested V1.05 retail documents contain 6,156 top-level records, 6,291 encounter slots, 20,265 provenance entries, and zero fallbacks each. SHA-256: Sacred Gold `3ccee350025e3ea0d9dc522d8d5565578a4b1b527c5564176e26df504b4d3c24`; Storm Silver `436ada4e080166b87b7b651b2c1ed8b0e0f6c51922bb7dd39bc93fac9ee99b6a`.
+* Imported both retail documents and repeated each in the existing disposable PostgreSQL cluster. Stable IDs: Sacred Gold `0680a1cf-a724-4c64-8fa2-b8b1141511dd`; Storm Silver `3899d473-8635-491a-aefd-5d6c84488d53`. Each projects 540 areas, 505 species/forms, 135 encounter tables, and 6,291 slots. The three pre-existing schema-v3 dataset identities remained alongside the four new schema-v4 identities.
+* Rejected malformed JSON, a genuine v3 document, invalid provenance, a v4 dangling area connection outside the Atlas projection, and a forced SQL publication failure. The publication failure rolled back; the aggregate fingerprint of datasets and projected rows was identical before and after all failures. Added a regression test for the unprojected dangling-area-connection case.
+* Compared all 540 area listings and details per hack to producer JSON, including area and slot provenance, absent tables, method/time groups, partial shares, names, and all 6,291 slots. Exercised error statuses and JSON bodies. The region plan used `areas_dataset_region_idx`; observed requests for 6-slot and 66-slot areas each executed one joined detail `SELECT`.
+* Rebuilt and exercised the browser against the running API at 1280px and 320px. Verified keyboard focus and source disclosures, dataset loading/empty/error-retry states, empty region results, absent versus empty encounter tables, an exact zero-rate slot, and a delayed stale detail response arriving after a newer area selection. At 320px the document stayed 320px wide and the 928px table scrolled inside its 296px container.
+* The populated schema-v4 Storm Silver zone-60 HTTP measurement was 1.91 ms p95 over 200 requests after 10 warmups, below the 150 ms workstation threshold. This is not a controlled comparison with the historical schema-v3 5.27 ms result and does not establish deployment latency.
+* Both current producer `places` receipts reported 122 blocks, 112 matched, 2,158 facts, 1,732 checked, 57 not checkable, and 423 disagreements. Atlas preserves producer ROM-derived values; it does not claim guide agreement.
+* Domain review identified producer-owned provenance limits not detected by structural attestation: each retail artifact's 13 postgame region values cite ARM9 headers rather than the document ordering used for normalization, and 272 `item_acquisitions.gate` origins cite an area header rather than the event appearance flag per artifact. Atlas passes these tags through; see the ingestion architecture record. Producer correction and regenerated source documents remain necessary before treating those origins as semantically verified.
+* Clean-runner Cargo verification remains blocked on an authoritative producer distribution/access strategy and immutable revision: `sgss-data` is `publish = false`, its available checkout has no Git remote, and the GitHub workflow checks out Atlas alone. README and the ingestion architecture record this prerequisite; the local sibling checkout is sufficient only for this workstation.
+
+## 2026-09-24 — R-02: original schema-v3 implementation (historical)
+
+The checks in this original R-02 entry were performed against schema-v3 data.
+They are historical evidence and do not establish v4 runtime behavior.
+
+* Replaced Atlas-owned ROM extraction with an attested `sgss-data` import
+  command, dataset-scoped PostgreSQL rows, area/encounter HTTP routes, and an
+  accessible browser for hack, dataset, region, area, slot, and provenance
+  inspection.
+* Extracted and attested both V1.05 retail datasets using the producer runbook;
+  imported and repeated both in a throwaway PostgreSQL cluster. Repeat imports
+  returned stable dataset IDs. An invalid provenance document and a forced
+  database failure left the published row totals unchanged.
+* Compared live list, region filter, area detail, slot groups, rate shares,
+  species/form names, and source provenance against the producer JSON for both
+  hacks. The absent-table and published-empty-table states remain distinct.
+* Exercised the screen in Chromium at 1280px and 320px, including keyboard
+  focus, source disclosures, and the database-unavailable error/retry state.
+  At 320px the page fits the viewport and the table scrolls inside its own
+  container.
+* The local populated-area HTTP p95 measured 5.27 ms over 200 requests after 10
+  warmups against a 150 ms workstation threshold; deployment latency remains
+  unverified. Both producer `places` receipts report document disagreements;
+  Atlas preserves ROM-derived source values rather than rewriting them to match
+  the guide.
+
 ## 2026-09-22 — CI: the knowledge gate ran off machine-local paths
 
 * `scripts/okf-validate.ts` resolved `file://` resources against the local

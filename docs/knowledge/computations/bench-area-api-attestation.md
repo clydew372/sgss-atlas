@@ -1,0 +1,58 @@
+---
+type: Attested Computation
+title: Area Detail HTTP Attestation
+description: The repeatable local measurement and threshold check for one populated area-detail response.
+tags: [performance, attestation, api]
+status: draft
+runtime: bun-http
+parameters:
+  - { name: SGSS_DATASET_ID, type: uuid, required: true }
+  - { name: SGSS_HACK, type: enum, required: true }
+  - { name: SGSS_AREA_ID, type: integer, required: true }
+  - { name: SGSS_API_URL, type: URL, required: false }
+  - { name: SGSS_BENCH_WARMUPS, type: integer, required: false }
+  - { name: SGSS_BENCH_SAMPLES, type: integer, required: false }
+computation: ../../../scripts/bench-area-api.ts
+executor:
+  resource: ../../../scripts/bench-area-api.ts
+  receipt: [metric, tier, endpoint, warmups, samples, percentile, p95_ms, threshold_ms, meets_budget]
+attester:
+  resource: ../../../scripts/bench-area-api.ts
+generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-09-24T00:00:00Z }
+stale_after: 2026-12-24T00:00:00Z
+sources:
+  - id: budget
+    resource: ../architecture/performance-budget.md
+    title: Area-detail p95 threshold and measurement tier
+---
+
+# Computation
+
+Run the API against a disposable PostgreSQL database containing an attested
+producer dataset, then set `SGSS_DATASET_ID`, `SGSS_HACK`, and `SGSS_AREA_ID`
+and run `bun run bench:areas`. `SGSS_API_URL`, `SGSS_BENCH_WARMUPS`, and
+`SGSS_BENCH_SAMPLES` override the local URL and sample counts.
+
+The script rejects HTTP errors, invalid JSON, missing area/encounter fields, and
+areas with no published slots. It performs the configured warmups, then measures
+sequential HTTP requests through response JSON parsing. The reported percentile
+is nearest-rank p95. The script exits unsuccessfully when the p95 exceeds 150 ms.
+
+# Observed result
+
+The original 2026-09-24 measurement used schema-v3 data: local Storm Silver
+V1.05, zone 60, 10 warmups, 200 requests, and a 5.27 ms p95 against the 150 ms
+threshold. It is historical and does not establish the current v4 boundary.
+
+The schema-v4 measurement used the local Storm Silver V1.05 dataset
+`3899d473-8635-491a-aefd-5d6c84488d53`, zone 60, from a populated PostgreSQL
+cluster. The receipt reported 10 warmups, 200 requests, a 1.91 ms p95, and
+`meets_budget: true` against 150 ms. This is a workstation observation, not a
+deployment-target result or a controlled comparison with the historical v3 run.
+
+# Limits
+
+The measurement is sequential, uses one area and one local database, and has no
+concurrent load. It does not establish deployment latency or throughput. The
+imported data remains producer-authored; this attestation measures only the HTTP
+path and does not validate ROM extraction or agreement with shipped documents.

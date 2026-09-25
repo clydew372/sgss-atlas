@@ -21,7 +21,7 @@ recorded reason is a review finding.
 | Bulk query instead of per-row | The repository layer takes a query description, not a per-row call; handlers never loop over the database |
 | Single-pass response encoding | The encoder writes into a caller-owned buffer, so a streaming writer can replace it without changing callers |
 | Index-only scans | Endpoints ask for what they need; no endpoint publishes a row count or a total ordering that clients could come to depend on |
-| Batch extraction | The pipeline is staged (read, parse, validate, publish), so stages can be parallelised without touching the parse logic |
+| Batch import writes | The importer uses bounded `QueryBuilder` batches inside one transaction; the hot-path rule forbids a database call in a record loop |
 | Serving precomputed geometry | Area geometry is a static artifact, not computed per request |
 
 # Given up, with reason
@@ -29,7 +29,6 @@ recorded reason is a review finding.
 | Optimization | Foreclosed by | Reason |
 | --- | --- | --- |
 | Whole-database in-memory caching | Serving from PostgreSQL as the single source of truth | Correctness and one source of truth outrank a cache the project cannot yet measure a need for |
-| Zero-copy ROM parsing from a memory map | Reading the image into a `Vec<u8>` once | The image is read once per extraction, not per request; memory mapping buys nothing on a cold path |
 
 # Detection
 

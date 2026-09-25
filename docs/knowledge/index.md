@@ -16,6 +16,9 @@ before starting work; the harness injects only `AGENTS.md`.
 * [Architecture](architecture/) - the expensive-to-reverse decisions, testability provisions, performance budget, and data classification.
 * [Audits](audits/) - what the reference corpora contributed and what was deliberately left out.
 * [Models](models/) - the analysis models tests are derived from.
+* [Dataset Ingestion and Area Serving](architecture/dataset-ingestion-and-area-serving.md) - the producer boundary and the normalized persistence/API contract for the first data vertical slice.
+* [R-02 Area Encounter Data Vertical Slice](requirements/r02-area-encounters.md) - acceptance criteria and consumer boundary for importing and browsing published encounter facts.
+* [Area Encounters](models/area-encounters.md) - data lifecycle, API partitions, and browser transitions derived from R-02.
 * [Computations](computations/) - attested computations whose values may not be improvised.
 * [Prototypes](prototypes/) - measurement-backed answers to design questions that cannot be settled by reasoning.
 * [Suppressions](suppressions/) - every lint suppression and baseline entry, with its reason.

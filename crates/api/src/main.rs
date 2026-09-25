@@ -1,6 +1,8 @@
 //! HTTP API for SGSS Atlas.
 //!
-//! Routes for liveness, readiness, and binary identity, with static-asset fallback.
+//! Routes for liveness, readiness, dataset browsing, and binary identity, with static-asset fallback.
+
+mod area;
 
 use std::env;
 use std::net::SocketAddr;
@@ -40,13 +42,19 @@ pub struct AppState {
 /// built frontend beside the API.
 pub fn router(state: AppState, static_dir: &PathBuf) -> Router {
     let api = Router::new()
-        .route("/api/health", get(health))
-        .route("/api/version", get(version))
-        .route("/api/ready", get(ready))
+        .route("/health", get(health))
+        .route("/version", get(version))
+        .route("/ready", get(ready))
+        .route("/datasets", get(area::list_datasets))
+        .route("/areas", get(area::list_areas))
+        .route("/areas/{id}", get(area::area_detail))
+        .fallback(area::api_not_found)
         .with_state(state);
 
     let index = static_dir.join("index.html");
-    api.fallback_service(ServeDir::new(static_dir).fallback(ServeFile::new(index)))
+    Router::new()
+        .nest("/api", api)
+        .fallback_service(ServeDir::new(static_dir).fallback(ServeFile::new(index)))
         .layer(TraceLayer::new_for_http())
 }
 
@@ -124,9 +132,13 @@ async fn main() -> anyhow::Result<()> {
         .init();
 
     let addr = bind_addr()?;
-    let state = AppState {
-        pool: connect().await?,
-    };
+    let pool = connect().await?;
+    if let Some(pool) = pool.as_ref() {
+        sgss_api::migrate_database(pool)
+            .await
+            .context("applying Atlas database migrations")?;
+    }
+    let state = AppState { pool };
     let app = router(state, &static_dir());
 
     let listener = TcpListener::bind(addr)

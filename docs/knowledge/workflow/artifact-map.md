@@ -22,7 +22,7 @@ across a work item is deleted or demoted, and the decision is recorded.
 | UI work | Any change to the map or tables | Skill body | `.omp/skills/ui-work/SKILL.md` | Main |
 | Release | Cutting a submission or deploy | Skill body | `.omp/skills/release/SKILL.md` | Main |
 | Debt sweep | Iteration boundary, or the smell list grows | Skill body | `.omp/skills/debt-sweep/SKILL.md` | Main |
-| ROM extraction | Any pipeline change | Skill body | `.omp/skills/rom-data-extraction/SKILL.md` | Main |
+| Producer ROM extraction | Any parser, layout, or extraction change in sibling `sgss-data` | Skill body | `.omp/skills/rom-data-extraction/SKILL.md` | Main |
 | Hot-path invariants | Editing Rust under `crates/` | Rulebook rule, plus the encoding attester in the gate | `.omp/rules/rust-hot-path.md` | Main |
 | Strong types | Editing Rust types | Rulebook rule, plus the `[workspace.lints]` table | `.omp/rules/rust-strong-types.md` | Main |
 | TypeScript names | Editing TypeScript declarations | TTSR rule with `condition` | `.omp/rules/ts-weasel-words.md` | Main |
