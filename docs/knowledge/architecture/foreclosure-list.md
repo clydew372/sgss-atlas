@@ -29,6 +29,7 @@ recorded reason is a review finding.
 | Optimization | Foreclosed by | Reason |
 | --- | --- | --- |
 | Whole-database in-memory caching | Serving from PostgreSQL as the single source of truth | Correctness and one source of truth outrank a cache the project cannot yet measure a need for |
+| Player-selected historical datasets in the browser | Automatically using the publication pointer per hack | User requests one current publication without version controls; history remains available through explicit scoped API identities |
 
 # Detection
 

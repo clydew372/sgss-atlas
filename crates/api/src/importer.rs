@@ -111,7 +111,18 @@ async fn publish(
     insert_areas(transaction, dataset_id, dataset).await?;
     insert_species(transaction, dataset_id, dataset).await?;
     insert_encounter_tables(transaction, dataset_id, dataset).await?;
+
     insert_slots(transaction, dataset_id, dataset).await?;
+    sqlx::query(
+        "INSERT INTO published_datasets (hack, dataset_id)
+         VALUES ($1, $2)
+         ON CONFLICT (hack) DO UPDATE SET dataset_id = EXCLUDED.dataset_id",
+    )
+    .bind(dataset.game.hack.as_str())
+    .bind(dataset_id)
+    .execute(&mut **transaction)
+    .await
+    .context("publishing active dataset identity")?;
 
     Ok(dataset_id)
 }

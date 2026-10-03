@@ -3,6 +3,36 @@
 
 ## 2026-10-03
 
+* **Published encounter navigation:** Replaced version dropdowns with automatic
+  server-publication identities and retained only areas with slots in either
+  published hack. One native Area control remains, with plain visible versions
+  and selected-region heading context. A forward pointer migration and importer
+  transaction define publication without deleting histories or guessing recency.
+  Requested presence metadata uses SQL slot existence; published zero counts,
+  table markers alone do not. Retained choices preserve all matching owners.
+  Both real 540-area API projections match raw producer documents; the complete
+  retained union has 135 identities (72 Johto/54 Kanto/9 Postgame).
+  Independent domain review matched all 1,080 SQL/API/source identities and
+  found no correctness findings. UI review verified the single control,
+  exact union, keyboard/focus/scrolling, sprites/rates, desktop/320px containment,
+  and rechecked resolved visible-version/region context findings.
+  Isolated synthetic imports proved pointer switching/history preservation and
+  a late write failure's complete rollback; migration smoke rejected ambiguous
+  backfill. Actual SQL/API/UI proved absent/empty/zero-slot distinctions.
+  Supplemental interception proved no publication/choices, null/empty
+  counterparts, duplicate rejection, identity/list retry, and stale-area exclusion.
+  Updated R-02, model, architecture, interface budget, ownership, foreclosures,
+  product concept, README, and changelog. Read Wiegers/Beatty ch. 28, McConnell
+  ch. 5, Beizer ch. 10, Richards/Ford ch. 21, Tidwell ch. 7, Norman ch. 1,
+  and Krug ch. 12. Cutover sweep removed the selection state/effect, version
+  controls, and obsolete selection alias; aligned a stale API comment and
+  current contracts. No recurring mechanism was needed; no prompt-shaped
+  artifacts, suppressions, producer facts, or measured detail path changed.
+  Full commit gate and production build passed: Rust format/clippy/tests,
+  frontend checks, OKF54, and encoding attestation. Final compiled cutover
+  smoke reconfirmed 135 choices, visible publication/region context, 320px
+  containment, and unchanged equal-rate facts. Temporary fixture files and
+  browser/tool resources were released; the separate smoke API was stopped.
 * **Equal split-time rate cells:** Added a rendering-only exact-integer equality
   decision to `EncounterCharts`: three present, equal Morning/Day/Night shares
   display once in a white `colspan=3` cell with explicit accessible time names.

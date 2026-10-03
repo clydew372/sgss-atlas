@@ -28,9 +28,9 @@ sources:
 
 Sacred Gold and Storm Silver relocate and rebalance game data while their
 shipped guides are static documents. Atlas makes a bounded part of that data
-browsable in a browser: the user explicitly selects a Sacred Gold dataset and a
-Storm Silver dataset, then selects an area from one flat list containing all
-published Johto, Kanto, and Postgame areas, without a region menu. One paired encounter table
+browsable in a browser: published Sacred Gold and Storm Silver datasets are used
+automatically, and the user selects an area with encounter slots in at least one
+hack from a flat Johto/Kanto/Postgame list. No version or region menus appear. One paired encounter table
 shows published facts for both hacks, keeping differences distinct and making
 identical facts comparable without combining rates. Producer provenance remains
 inspectable per source row through the scoped API. Atlas consumes complete producer-attested datasets
@@ -50,10 +50,11 @@ agrees with ROM-derived values.[^hack-docs]
 
 The importer validates the complete schema-versioned dataset through the
 producer's version-aware parser and conformance attester. Atlas then atomically
-publishes only dataset identity and the area/encounter serving projection in
-PostgreSQL. Existing explicit dataset-scoped HTTP routes are unchanged. The
-browser reads both selected datasets through those routes and composes one
-paired view; it does not create backend joins or persistent cross-hack coupling.
+publishes dataset identity and the area/encounter serving projection in
+PostgreSQL. A successful import also selects that identity as its hack's current
+publication in the same transaction. Historical facts retain their scoped routes.
+The browser requests published identities and encounter-presence metadata, then
+composes one paired view; it does not join facts across hacks in the backend.
 The display retains source shares and levels and canonical
 Bulbagarden Archives icons. Technical provenance and operational status remain
 API resources, not extra panels on encounter pages.

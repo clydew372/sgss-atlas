@@ -38,6 +38,11 @@ export interface AreaSummary {
   readonly region: Region;
 }
 
+/** List-only encounter presence used to filter navigable area choices. */
+export interface AreaListSummary extends AreaSummary {
+  readonly has_encounters: boolean;
+}
+
 /** Species/form facts attached to one encounter slot. */
 export interface SlotSpecies {
   readonly id: number;
@@ -182,6 +187,18 @@ function decodeAreaSummary(value: unknown, label: string): AreaSummary {
   };
 }
 
+function decodeAreaListSummary(value: unknown, label: string): AreaListSummary {
+  const area = readObject(value, label);
+  const hasEncounters = area["has_encounters"];
+  if (typeof hasEncounters !== "boolean") {
+    throw new ApiError(`${label}.has_encounters is not a boolean`);
+  }
+  return {
+    ...decodeAreaSummary(area, label),
+    has_encounters: hasEncounters,
+  };
+}
+
 function decodeSlot(value: unknown, label: string): EncounterSlot {
   const slot = readObject(value, label);
   const species = readObject(slot["species"], `${label}.species`);
@@ -201,17 +218,44 @@ function decodeSlot(value: unknown, label: string): EncounterSlot {
   };
 }
 
-/** Read all imported producer/game identities for hack and dataset selection. */
+/** Read the sole published producer/game identity for each hack. */
 export async function fetchDatasets(): Promise<readonly DatasetIdentity[]> {
-  const body = readObject(await fetchJson("/api/datasets"), "dataset list");
-  return readArray(body["datasets"], "dataset list.datasets").map(decodeDataset);
+  const body = readObject(
+    await fetchJson("/api/datasets?published=true"),
+    "published dataset list",
+  );
+  const datasets = readArray(body["datasets"], "published dataset list.datasets").map(
+    decodeDataset,
+  );
+  const seenHacks: Record<Hack, boolean> = {
+    sacred_gold: false,
+    storm_silver: false,
+  };
+  for (const dataset of datasets) {
+    if (seenHacks[dataset.game.hack]) {
+      throw new ApiError(
+        `Multiple published datasets were returned for ${dataset.game.hack.replaceAll("_", " ")}.`,
+      );
+    }
+    seenHacks[dataset.game.hack] = true;
+  }
+  return datasets;
 }
 
 /** Read all published areas for one dataset and hack, without region filtering. */
-export async function fetchAreas(datasetId: string, hack: Hack): Promise<readonly AreaSummary[]> {
-  const query = new URLSearchParams({ dataset_id: datasetId, hack });
+export async function fetchAreas(
+  datasetId: string,
+  hack: Hack,
+): Promise<readonly AreaListSummary[]> {
+  const query = new URLSearchParams({
+    dataset_id: datasetId,
+    hack,
+    fields: "encounter_presence",
+  });
   const body = readObject(await fetchJson(`/api/areas?${query.toString()}`), "area list");
-  return readArray(body["areas"], "area list.areas").map((area) => decodeAreaSummary(area, "area"));
+  return readArray(body["areas"], "area list.areas").map((area) =>
+    decodeAreaListSummary(area, "area"),
+  );
 }
 
 /** Read one area's published slots and the provenance needed to inspect them. */

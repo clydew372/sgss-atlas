@@ -21,9 +21,10 @@ sources:
 SGSS Atlas consumes complete producer-attested dataset documents through
 `sgss-data::model::Dataset::parse` and `sgss-data::conformance::attest`, then
 atomically persists only the area/encounter projection and provenance in
-PostgreSQL. The browser keeps explicit Sacred Gold dataset and Storm Silver
-dataset selectors, followed by one flat Area selector containing all published
-Johto, Kanto, and Postgame areas without a region menu. After an area is selected, one table presents
+PostgreSQL. Each successful import publishes its exact dataset for its hack.
+The browser uses those publications automatically and offers one flat Area
+selector containing only Johto/Kanto/Postgame areas with encounter slots in at
+least one hack, without version or region dropdowns. After an area is selected, one table presents
 published encounter facts from both hacks in one table. Sources remain
 inspectable through each dataset's scoped API, not visible source panels. Atlas does not extract ROM facts or
 reimplement the producer schema.
@@ -38,19 +39,28 @@ hack version, ROM title, and game code. Area identity is scoped by dataset and
 hack; neither the numeric zone id nor the display name is globally unique.
 
 The HTTP consumer selects both `dataset_id` and `hack` for each dataset.
-`GET /api/datasets` provides selectable identities. `GET
-/api/areas?dataset_id=…&hack=…` lists all areas for one dataset in the database.
+`GET /api/datasets?published=true` provides the current publication per hack;
+the unfiltered route still lists historical identities. `GET
+/api/areas?dataset_id=…&hack=…&fields=encounter_presence` lists all areas and a
+`has_encounters` boolean based on slot existence, not positive rates or table
+markers. Without the field request, the area identity response is unchanged.
 The API retains its optional `region` filter, but the browser does not send it.
 `GET /api/areas/{id}?dataset_id=…&hack=…&fields=slots` returns area metadata
 and either the published encounter table or explicit `null` when that dataset
-has no published table for the area. The browser reads both selected datasets'
-lists and details through these existing scoped routes. `null` is not a claim
+has no published table for the area. The browser reads published datasets'
+lists and details through explicitly scoped routes. `null` is not a claim
 that encounters are impossible in the game.
 
 For area selection, the browser may offer one shared choice only when both
 records have the same numeric area id, exact name, and region. Matching by name
-alone or by zone id alone is forbidden. An area unmatched in one dataset remains
-selectable for its owning hack.
+alone or by zone id alone is forbidden. An unmatched area remains selectable
+for its owning hack only if that area has slots. A shared choice survives if
+either hack has slots, and retains both matching owners so an unpublished or
+empty counterpart is reported truthfully.
+
+Published game/version identity remains visible as plain text, not selectable
+controls. The selected area heading includes its published region without adding
+a region filter. Missing versions or publications are not inferred from history.
 
 # Oracle
 
@@ -73,10 +83,10 @@ controls.
 | AC-1 | The import command accepts a complete producer-supported document only after version-aware parsing and full-document conformance attestation, including facts outside Atlas's projection. Malformed, unsupported-major (including genuine v3), or invalid documents leave database state unchanged. | Current complete retail documents and producer fixtures; disposable-PostgreSQL before/after check; malformed, unsupported-major, provenance-invalid, and unprojected-fact-invalid documents. |
 | AC-2 | Import persists schema/producer/game identity plus the area/encounter serving projection, names, slot details, and source provenance. Distinct schema-version identities coexist; facts from the two hacks remain separate even when area ids/names match. | Query imported synthetic and retail datasets; compare a populated area and provenance to its source JSON; verify both hack identities and schema-version separation. |
 | AC-3 | Re-importing the same complete dataset replaces its scoped facts without duplicate accumulation; importing a distinct identity preserves both datasets. | Repeat exact import and compare identities and row contents; import second hack and verify first remains unchanged. |
-| AC-4 | Dataset listing and area listing require explicit dataset and hack selection; optional region filters are applied by PostgreSQL. Detail requires `fields=slots`; rates remain integer basis points. | Actual HTTP requests; inspect region-filter query plan; assert exact JSON keys and basis-point values. |
+| AC-4 | Dataset listing supports explicit published-only intent; successful imports atomically update one publication per hack while preserving history. Area listing requires explicit dataset and hack selection; optional region filters are applied by PostgreSQL and `fields=encounter_presence` requests exact slot-existence metadata. Detail requires `fields=slots`; rates remain integer basis points. | Actual HTTP requests; publication success/rollback and history checks; absent/empty/zero-rate presence cases; unchanged unrequested identity JSON shape and scoped facts. |
 | AC-5 | Malformed identifiers and query values return deliberate JSON 400 errors; unknown dataset/area identities return JSON 404 errors, never the static HTML fallback. | Exercise malformed UUID, area id, hack, and region plus unknown identifiers through the running router. |
 | AC-6 | Dataset absence, area absence, an unpublished encounter table (`encounters: null`), and a published empty table remain distinct states for each hack. No state implies game unavailability. API failures block a misleading partial paired table and expose retry; late responses cannot replace state for a different selected dataset pair or area. | Exercise missing identity/area/table, published empty slots, each request failure, retry, and delayed responses on the running browser. |
-| AC-7 | The browser offers separate explicit Sacred Gold and Storm Silver dataset selectors with version and short-id disambiguation, then one flat Area selector containing all published Johto, Kanto, and Postgame areas. No region menus or region groups appear. One accessible Bulbapedia-formatted table presents both datasets' species/form, method, time, exact levels, and slot shares; identical complete facts share a row and differing facts remain hack-specific. Loading, empty, and failure states are clear. No provenance, service-status, legend, or explanatory panels appear; origins remain accessible through the scoped API. | Compare Area choices with the exact union of both unfiltered API lists and select an area from each region. Compare both datasets' rendered facts to producer JSON and cached reference styles; exercise keyboard selection, differing facts, overlays, 320px scrolling, and text enlargement. |
+| AC-7 | The browser automatically uses each hack's published dataset, with no version dropdowns. One flat Area selector contains only exact Johto/Kanto/Postgame choices having slots in at least one published dataset, including zero-rate slots. No region menus or groups appear. One accessible Bulbapedia-formatted table presents both datasets' species/form, method, time, exact levels, and slot shares; identical complete facts share a row and differing facts remain hack-specific. Loading, empty, and failure states are clear. No provenance, service-status, legend, or explanatory panels appear; origins remain accessible through the scoped API. | Compare Area choices with the exact encounter-bearing union of both scoped API lists; verify one native select, publication identity/captions, region-spanning navigation, absent/empty counterparts, zero-rate retention, retry, keyboard interaction, and 320px layout. Compare rendered facts independently to producer/API facts. |
 | AC-8 | Atlas has one supported extraction owner: sgss-data. The obsolete header-only Atlas extractor and its callers are removed. | Workspace package list and documentation/command review. |
 | AC-9 | Area detail uses a bounded number of database queries independent of slot count and meets the recorded p95 budget under the documented local end-to-end measurement. | Query instrumentation and the reproducible area API benchmark. |
 
@@ -103,7 +113,7 @@ controls.
   sets all match. Otherwise retain separate hack-specific rows. Equal rates are
   never summed. Preserve split-time versus all-day distinctions, partial
   overlays, level gaps, forms, and unknown methods/times.
-* Present explicit per-hack states for no selected dataset, no matching area,
+* Present explicit per-hack states for no published dataset, no matching area,
   `encounters: null` (no published table), and a published empty table. API
   failures block an incomplete paired table and offer retry. Late responses for
   a different dataset pair or area cannot overwrite current state.
@@ -115,8 +125,8 @@ controls.
   producer facts; retain their source attribution and local provenance.
 * `area` is the zone id within its dataset, not the encounter archive member;
   names and zone ids are not globally unique. Shared area choices require exact
-  numeric id, name, and region equality; unmatched areas stay selectable for
-  their owning dataset.
+  numeric id, name, and region equality; unmatched areas remain selectable for
+  their owning dataset when they have slots. A table marker alone is insufficient.
 * No coordinates, completeness flags, inferred source facts, or extracted
   counts are added.
 

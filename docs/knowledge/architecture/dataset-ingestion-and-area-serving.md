@@ -68,12 +68,22 @@ exact repeat import has the same dataset id and replaces rows under that id; a
 different producer, schema, ROM, hack, or hack version is a different dataset
 and coexists.
 
+Publication is a PostgreSQL pointer from each hack to one exact dataset identity.
+The importer updates it in the projection transaction: the latest successful
+import becomes published, and rejection or rollback leaves the old pointer
+intact. A forward migration initializes hacks with exactly one stored identity;
+multiple historical identities do not establish recency and require a successful
+re-import to select publication. No histories or producer facts are deleted.
+
 The dataset and area data routes are:
 
-* `GET /api/datasets` — selectable dataset identity records; no facts or counts.
+* `GET /api/datasets` — all imported identity records, without facts or counts.
+  `?published=true` requests only the publication pointer's identity per hack.
 * `GET /api/areas?dataset_id=<uuid>&hack=<hack>[&region=<region>]` — area id,
-  name, and region for one explicitly selected dataset; `region` is an indexed
-  database filter.
+  name, and region for one explicitly scoped dataset; `region` is a database
+  filter. `fields=encounter_presence` additionally requests `has_encounters`,
+  calculated by slot existence in the bounded list query. Zero-share slots
+  count; a table marker without slots does not. Unrequested identity JSON is unchanged.
 * `GET /api/areas/{id}?dataset_id=<uuid>&hack=<hack>&fields=slots` — area id,
   name, region, and `encounters`. `encounters` is `null` if no encounter record
   was published; otherwise it contains the source's slots and the record-level
@@ -93,27 +103,24 @@ Operational routes are `GET /api/health` (process liveness), `GET /api/version`
 is unconfigured or unreachable. These operational API routes remain available;
 the player-facing page does not render a service-status panel or fetch them.
 
-The browser keeps two explicit selectors, “Sacred Gold dataset” and “Storm
-Silver dataset,” followed by one flat Area selector spanning all published
-Johto, Kanto, and Postgame areas. There is no region menu or grouping; the
-browser requests both complete area lists without the optional `region` query.
-The HTTP API retains that filter for other consumers. The internal TypeScript
-area client accepts only dataset id and hack; its sole browser caller no longer
-exposes a region argument. Dataset version and short id remain available for
-disambiguation. It fetches both area lists in parallel, and both
-selected area details in parallel, using the existing explicit
-`dataset_id`/`hack` routes above. A browser-only paired projection is chosen
-instead of a joined API: it adds no backend interface or persistent coupling,
-and requires two requests per operation. No performance advantage is claimed.
-The browser keeps one response state keyed to the selected dataset pair and
-area; stale responses cannot replace a newer selection. An API failure blocks
-the incomplete paired table and provides retry.
+The browser requests published identities and automatically uses each hack's
+exact publication. There are no dataset/version dropdowns. One flat Area
+selector spans encounter-bearing Johto/Kanto/Postgame choices, with no region
+menu or grouping. Both complete area lists are requested with encounter-presence
+intent; an exact choice remains only if at least one matching owner has slots.
+Every matching owner is retained for detail reads so an unpublished or empty
+counterpart remains truthful. No per-area detail fetch is needed to filter.
+Both list reads and selected area detail reads remain parallel and explicitly
+scoped by dataset/hack. Composition stays browser-only, without a joined API or
+cross-hack persistence. Version context stays in captions. State is keyed to the
+published pair and area; a stale response cannot replace newer state. A request
+failure blocks incomplete comparison and provides retry.
 
 Only area choices with the same numeric id, exact name, and region in both
 datasets may be shared. A name or zone id alone is insufficient; unmatched
-areas remain selectable for their owning hack. A missing dataset, missing area,
-unpublished table (`encounters: null`), and published empty table are distinct
-per-hack states and do not imply in-game unavailability.
+areas remain selectable for their owning hack when they have slots. A missing
+publication, missing area, unpublished table, and published empty table remain
+distinct per-hack states and do not imply in-game unavailability.
 
 One Bulbapedia-style table presents Pokémon, a Games group with Sacred Gold and
 Storm Silver cells, Location, Levels, and Rate. Sources remain in the scoped API, not visible disclosures. A colored
@@ -128,6 +135,20 @@ record. Original slots and provenance stay associated with each dataset in API
 responses and the single-hack aggregation.
 Rate values remain integer basis points representing published slot shares, not
 encounter frequency; overlay shares are never normalized.
+
+### Navigation boundary choice
+
+Considered client-side first-identity/version sorting and detail-fetch filtering,
+versus a database publication pointer and requested slot-existence metadata.
+Choose the latter: unordered histories cannot define publication, and fetching
+every detail just to populate a selector adds per-area requests. The pointer is
+shared-for-write only in PostgreSQL and updated in one import transaction.
+These affordances have one coordinated browser consumer (blast radius) and
+occur on every browsing session (bottleneck likelihood); no latency improvement
+is claimed. Historical identities and explicit scoped detail remain available,
+but the browser deliberately gives up player-selected history browsing.
+See [data ownership](data-classification.md) and
+[interface entitlement](interface-information-budget.md).
 
 Table artwork and badge palettes are local, documented presentation assets, not
 producer facts. Provenance stays in the API; artwork sources stay in local manifests.

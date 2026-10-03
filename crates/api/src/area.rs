@@ -33,6 +33,19 @@ pub(super) struct AreaListQuery {
     hack: Option<Hack>,
     /// Optional producer region, applied in PostgreSQL rather than post-filtered.
     region: Option<Region>,
+    /// Requests the optional encounter-presence fact.
+    fields: Option<String>,
+}
+
+/// Query parameters for a dataset list request.
+#[derive(Debug, Deserialize)]
+#[expect(
+    clippy::redundant_pub_crate,
+    reason = "parent-only API visibility; pub is rejected by unreachable_pub"
+)]
+pub(super) struct DatasetListQuery {
+    /// Restrict results to the server-owned publication pointer.
+    published: Option<bool>,
 }
 
 /// Query parameters for an area detail request.
@@ -126,6 +139,9 @@ struct AreaListItem {
     name: String,
     /// Producer region classification.
     region: Region,
+    /// Whether one or more encounter slots were published, when requested.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    has_encounters: Option<bool>,
 }
 
 /// Area list response.
@@ -218,6 +234,8 @@ struct AreaListRow {
     name: Option<String>,
     /// Optional region spelling from the left join.
     region: Option<String>,
+    /// Whether at least one slot exists when presence was requested.
+    has_encounters: bool,
 }
 
 /// Joined area, table, slot, and species row for one constant-query detail read.
@@ -296,22 +314,36 @@ struct ErrorBody {
     error: &'static str,
 }
 
-/// List every imported dataset identity for hack/version selection.
+/// List imported identities, optionally restricted to each hack's publication.
 #[expect(
     clippy::redundant_pub_crate,
     reason = "parent-only API visibility; pub is rejected by unreachable_pub"
 )]
 pub(super) async fn list_datasets(
     State(state): State<AppState>,
+    query: Result<Query<DatasetListQuery>, QueryRejection>,
 ) -> Result<Json<DatasetList>, ApiError> {
+    let Query(query) =
+        query.map_err(|_| ApiError::BadRequest("invalid dataset query parameters"))?;
     let pool = require_pool(&state)?;
-    let rows = sqlx::query_as::<_, DatasetRow>(
-        "SELECT id, schema_version, producer_name, producer_version, hack,
-                hack_version, rom_title, game_code
-         FROM datasets",
-    )
-    .fetch_all(pool)
-    .await
+    let rows = if query.published == Some(true) {
+        sqlx::query_as::<_, DatasetRow>(
+            "SELECT d.id, d.schema_version, d.producer_name, d.producer_version, d.hack,
+                    d.hack_version, d.rom_title, d.game_code
+             FROM published_datasets p
+             JOIN datasets d ON d.id = p.dataset_id AND d.hack = p.hack",
+        )
+        .fetch_all(pool)
+        .await
+    } else {
+        sqlx::query_as::<_, DatasetRow>(
+            "SELECT id, schema_version, producer_name, producer_version, hack,
+                    hack_version, rom_title, game_code
+             FROM datasets",
+        )
+        .fetch_all(pool)
+        .await
+    }
     .map_err(|error| {
         info!(%error, "dataset list query failed");
         ApiError::Internal
@@ -356,12 +388,21 @@ pub(super) async fn list_areas(
             .ok_or(ApiError::BadRequest("dataset_id is required"))?,
     );
     let hack = query.hack.ok_or(ApiError::BadRequest("hack is required"))?;
+    let include_encounter_presence = match query.fields.as_deref() {
+        None => false,
+        Some("encounter_presence") => true,
+        Some(_) => return Err(ApiError::BadRequest("unsupported area fields")),
+    };
     let pool = require_pool(&state)?;
 
     let rows = match query.region {
         Some(region) => {
             sqlx::query_as::<_, AreaListRow>(
-                "SELECT d.hack AS dataset_hack, a.area_id, a.name, a.region
+                "SELECT d.hack AS dataset_hack, a.area_id, a.name, a.region,
+                        CASE WHEN $3 THEN EXISTS (
+                            SELECT 1 FROM encounter_slots s
+                            WHERE s.dataset_id = d.id AND s.area_id = a.area_id
+                        ) ELSE FALSE END AS has_encounters
                  FROM datasets d
                  LEFT JOIN areas a
                    ON a.dataset_id = d.id AND a.region = $2
@@ -369,17 +410,23 @@ pub(super) async fn list_areas(
             )
             .bind(dataset_id.0)
             .bind(region_text(region))
+            .bind(include_encounter_presence)
             .fetch_all(pool)
             .await
         }
         None => {
             sqlx::query_as::<_, AreaListRow>(
-                "SELECT d.hack AS dataset_hack, a.area_id, a.name, a.region
+                "SELECT d.hack AS dataset_hack, a.area_id, a.name, a.region,
+                        CASE WHEN $2 THEN EXISTS (
+                            SELECT 1 FROM encounter_slots s
+                            WHERE s.dataset_id = d.id AND s.area_id = a.area_id
+                        ) ELSE FALSE END AS has_encounters
                  FROM datasets d
                  LEFT JOIN areas a ON a.dataset_id = d.id
                  WHERE d.id = $1",
             )
             .bind(dataset_id.0)
+            .bind(include_encounter_presence)
             .fetch_all(pool)
             .await
         }
@@ -405,6 +452,7 @@ pub(super) async fn list_areas(
                 id: area_id_from_database(area_id)?,
                 name,
                 region: parse_region(&region)?,
+                has_encounters: include_encounter_presence.then_some(row.has_encounters),
             }),
             (None, None, None) => {}
             _ => return Err(ApiError::Internal),

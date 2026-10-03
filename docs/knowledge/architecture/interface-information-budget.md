@@ -13,9 +13,10 @@ generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-24T00:00:00Z }
 exposes both directions of the information budget: the server answers and the
 browser asks.
 
-Every area request names both `dataset_id` (from `GET /api/datasets`) and
-`hack`; the pair must identify the same imported dataset. No route silently
-chooses the newest dataset or merges facts across dataset identities.
+Every area request names both `dataset_id` and `hack`; the pair must identify
+the same imported dataset. `GET /api/datasets?published=true` explicitly requests
+server-owned publications; an unfiltered dataset request still returns history.
+Area routes never silently choose a newer dataset or merge identities.
 
 # Serving side — minimum information
 
@@ -40,6 +41,11 @@ The caller states intent, so the server may choose a cheaper plan:
   presentation metadata.
 * `?region=<region>` on area listing — asks PostgreSQL to filter the dataset's
   areas instead of the browser post-filtering them.
+* `?fields=encounter_presence` on area listing — requests one slot-existence
+  boolean per identity without fetching every area's detail. Zero-rate slots
+  count; absent and empty lists do not. The unrequested response stays unchanged.
+* `?published=true` on dataset listing — resolves the atomically imported
+  publication per hack instead of making the browser guess from version text.
 
 The implemented contract has no search or ordering query. Those examples are
 not API affordances today; add intent parameters only when a requirement and
@@ -64,6 +70,11 @@ A richer affordance is added only when both factors are named:
 2. **Blast radius.** The HTTP surface is consumed by a browser client shipped in
    the same deploy, so API changes are coordinated; the persistent database
    schema has a wider lifetime and is extended deliberately.
+   Published-only identity and encounter-presence requests are justified by
+   the single Area control's boot path (likelihood) and one browser shipped
+   with the API (blast radius). Publication storage outlives the client and is
+   constrained and migrated independently. Neither response promises ordering,
+   a count, positive-rate availability, or encounter completeness.
 
 # Testability
 

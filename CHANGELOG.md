@@ -2,6 +2,50 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-03 — Published datasets and encounter-bearing areas
+
+* Removed dataset/version dropdowns. The browser automatically uses each hack's
+  server-published identity and offers one native Area control. Plain text keeps
+  published game/version context visible; selected area headings include their
+  published region, without restoring a region menu.
+* Added a forward publication-pointer migration. A successful import switches
+  its hack's pointer inside the existing fact-import transaction; historical
+  datasets remain scoped and preserved. Migration seeds only hacks with one
+  stored identity. Ambiguous histories require re-importing the intended dataset,
+  rather than guessing from unordered results or version strings.
+* `GET /api/datasets?published=true` requests current identities; the default
+  historical listing remains. `fields=encounter_presence` on scoped area lists
+  requests a slot-existence boolean in the same bounded SQL query. Unrequested
+  area identity JSON and detail/provenance responses remain unchanged.
+* Area choices require slots in at least one published hack. Empty or absent
+  lists in both hacks are excluded; zero-rate slots still count. All matching
+  owners remain attached to a retained choice so an empty or unpublished
+  counterpart receives a truthful state rather than being labelled absent.
+* Real selector proof retained exactly 135 of 540 identities: 72 Johto,
+  54 Kanto, and 9 Postgame. Both complete 540-area presence projections match
+  the independent producer documents. Independent domain review also compared
+  all 1,080 scoped SQL/API/source records and found no correctness findings.
+* Isolated PostgreSQL smoke imported distinct synthetic identities, switched
+  publication, and preserved history. An injected late pointer-write failure
+  rolled back every dataset/projection/pointer row. Migration smoke preserved
+  three historical identities while publishing only the unambiguous hack.
+  Actual API and UI checks distinguished absent tables, empty tables, and a
+  zero-rate slot without changing the real review database.
+* Supplemental browser interception verified no publication, no retained areas,
+  null/empty counterparts, identity/list failure and retry, duplicate-publication
+  rejection, and delayed area responses. Real navigation selected each region;
+  desktop/320px screenshots, native keyboard selection, visible focus, table
+  scrolling, game labels, and merged white rates were independently reviewed.
+  Review findings about hidden version/region context were corrected and
+  rechecked on the running surface. No ROM/document agreement or new latency
+  claim is made; no release or deployment is included.
+* The full `.githooks/pre-commit` gate and production build passed, including
+  Rust format/clippy/tests, frontend checks, all 54 knowledge files, and existing
+  encoding benchmark attestation. Final-bundle smoke reconfirmed the 135 choices,
+  visible publication/region context, 320px containment, and unchanged Rapidash
+  level-64 white `10%` cell. Synthetic fixture files and reviewer/browser resources
+  were removed or released; the isolated smoke API was stopped.
+
 ## 2026-10-03 — Merge equal Morning/Day/Night rate cells
 
 * Match the [Mt. Silver encounter table](https://bulbapedia.bulbagarden.net/wiki/Mt._Silver):

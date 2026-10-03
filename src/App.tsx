@@ -37,6 +37,11 @@ type LoadState<T> =
 
 const EMPTY_DATASETS: readonly DatasetIdentity[] = [];
 const HACKS: readonly Hack[] = ["sacred_gold", "storm_silver"];
+const REGION_LABELS: Readonly<Record<AreaSummary["region"], string>> = {
+  johto: "Johto",
+  kanto: "Kanto",
+  postgame: "Postgame",
+};
 
 function hackName(hack: Hack): string {
   return hack === "sacred_gold" ? "Sacred Gold" : "Storm Silver";
@@ -494,12 +499,14 @@ function EncounterDetailSection({
   choice,
   selectionKey,
   onRetry,
+  areaSelectionAvailable,
 }: {
   readonly detailState: LoadState<PairedDetail>;
   readonly datasets: readonly DatasetIdentity[];
   readonly choice: AreaChoice | null;
   readonly selectionKey: string;
   readonly onRetry: () => void;
+  readonly areaSelectionAvailable: boolean;
 }): React.JSX.Element {
   const ready =
     choice !== null && detailState.kind === "ready" && detailState.value.key === selectionKey
@@ -508,8 +515,9 @@ function EncounterDetailSection({
   return (
     <section aria-labelledby="detail-heading">
       <h2 id="detail-heading">Wild Pokémon</h2>
-      {datasets.length === 0 && <p>Select a dataset and area.</p>}
-      {datasets.length > 0 && choice === null && <p>Select an area.</p>}
+      {choice === null && areaSelectionAvailable && (
+        <p>Select an encounter-bearing area to view its charts.</p>
+      )}
       {choice !== null && ready === null && detailState.kind !== "failed" && (
         <p role="status">Loading encounter table…</p>
       )}
@@ -523,13 +531,15 @@ function EncounterDetailSection({
       )}
       {choice !== null && ready !== null && (
         <div className="area-detail">
-          <h3>{choice.area.name}</h3>
+          <h3>
+            {choice.area.name} · {REGION_LABELS[choice.area.region]}
+          </h3>
           {HACKS.map((hack) => {
             const dataset = datasets.find((candidate) => candidate.game.hack === hack);
             const entry = ready.entries.find((candidate) => candidate.dataset.game.hack === hack);
             const message =
               dataset === undefined
-                ? "No imported dataset is available."
+                ? "No published dataset is available."
                 : entry === undefined
                   ? "This area is not published in the selected dataset."
                   : entry.detail.encounters === null
@@ -553,35 +563,18 @@ function EncounterDetailSection({
 }
 
 export function App(): React.JSX.Element {
-  const [selectedDatasetIds, setSelectedDatasetIds] = useState<Readonly<Record<Hack, string>>>({
-    sacred_gold: "",
-    storm_silver: "",
-  });
   const [selectedAreaKey, setSelectedAreaKey] = useState("");
   const [datasetState, reloadDatasets] = useAsyncResource(
     useCallback(() => fetchDatasets(), []),
     { kind: "loading" },
   );
   const datasets = datasetState.kind === "ready" ? datasetState.value : EMPTY_DATASETS;
-  const selectedDatasets = HACKS.flatMap((hack) => {
-    const dataset = datasets.find(
-      (candidate) => candidate.id === selectedDatasetIds[hack] && candidate.game.hack === hack,
-    );
-    return dataset === undefined ? [] : [dataset];
-  });
-  const listKey = JSON.stringify([selectedDatasetIds.sacred_gold, selectedDatasetIds.storm_silver]);
+  const listKey = JSON.stringify(datasets.map(({ id, game }) => [id, game.hack]));
   const [areaState, reloadAreas] = useAsyncResource<PairedAreas>(
     useCallback(() => {
-      if (datasetState.kind !== "ready") return null;
-      const selected = HACKS.flatMap((hack) => {
-        const dataset = datasetState.value.find(
-          (candidate) => candidate.id === selectedDatasetIds[hack] && candidate.game.hack === hack,
-        );
-        return dataset === undefined ? [] : [dataset];
-      });
-      if (selected.length === 0) return null;
+      if (datasetState.kind !== "ready" || datasets.length === 0) return null;
       return Promise.all(
-        selected.map(async (dataset) => {
+        datasets.map(async (dataset) => {
           try {
             return {
               dataset,
@@ -594,19 +587,44 @@ export function App(): React.JSX.Element {
       ).then((lists) => {
         const choices = new Map<
           string,
-          { key: string; area: AreaSummary; datasets: DatasetIdentity[] }
+          {
+            key: string;
+            area: AreaSummary;
+            datasets: DatasetIdentity[];
+            hasEncounters: boolean;
+          }
         >();
         for (const { dataset, areas } of lists) {
           for (const area of areas) {
             const key = areaKey(area);
             const existing = choices.get(key);
-            if (existing) existing.datasets.push(dataset);
-            else choices.set(key, { key, area, datasets: [dataset] });
+            if (existing) {
+              existing.datasets.push(dataset);
+              existing.hasEncounters ||= area.has_encounters;
+            } else {
+              const { has_encounters, ...summary } = area;
+              choices.set(key, {
+                key,
+                area: summary,
+                datasets: [dataset],
+                hasEncounters: has_encounters,
+              });
+            }
+          }
+        }
+        const retainedChoices: AreaChoice[] = [];
+        for (const candidate of choices.values()) {
+          if (candidate.hasEncounters) {
+            retainedChoices.push({
+              key: candidate.key,
+              area: candidate.area,
+              datasets: candidate.datasets,
+            });
           }
         }
         return {
           key: listKey,
-          choices: [...choices.values()].sort(
+          choices: retainedChoices.sort(
             (left, right) =>
               left.area.id - right.area.id ||
               left.area.name.localeCompare(right.area.name) ||
@@ -614,7 +632,7 @@ export function App(): React.JSX.Element {
           ),
         };
       });
-    }, [datasetState, selectedDatasetIds, listKey]),
+    }, [datasetState, datasets, listKey]),
   );
   const matchingAreas = areaState.kind === "ready" && areaState.value.key === listKey;
   const choices = matchingAreas ? areaState.value.choices : [];
@@ -646,25 +664,11 @@ export function App(): React.JSX.Element {
   for (const { area } of choices) {
     areaNameCounts.set(area.name, (areaNameCounts.get(area.name) ?? 0) + 1);
   }
-
-  useEffect(() => {
-    if (datasetState.kind !== "ready") return;
-    setSelectedDatasetIds((current) => {
-      const next = { ...current };
-      for (const hack of HACKS) {
-        if (
-          !datasetState.value.some(
-            (dataset) => dataset.id === current[hack] && dataset.game.hack === hack,
-          )
-        ) {
-          next[hack] = datasetState.value.find((dataset) => dataset.game.hack === hack)?.id ?? "";
-        }
-      }
-      return next.sacred_gold === current.sacred_gold && next.storm_silver === current.storm_silver
-        ? current
-        : next;
-    });
-  }, [datasetState]);
+  const publishedHacks: Record<Hack, boolean> = {
+    sacred_gold: false,
+    storm_silver: false,
+  };
+  for (const dataset of datasets) publishedHacks[dataset.game.hack] = true;
 
   return (
     <main>
@@ -676,41 +680,6 @@ export function App(): React.JSX.Element {
       <section aria-labelledby="browse-heading">
         <h2 id="browse-heading">Browse an area</h2>
         <div className="controls">
-          {HACKS.map((hack) => {
-            const options = datasets.filter((dataset) => dataset.game.hack === hack);
-            const versionCounts = new Map<string, number>();
-            for (const dataset of options) {
-              const version = dataset.game.hack_version;
-              versionCounts.set(version, (versionCounts.get(version) ?? 0) + 1);
-            }
-            return (
-              <label key={hack}>
-                {hackName(hack)} dataset
-                <select
-                  value={selectedDatasetIds[hack]}
-                  disabled={datasetState.kind !== "ready" || options.length === 0}
-                  onChange={(event) => {
-                    const id = event.currentTarget.value;
-                    setSelectedDatasetIds((current) => ({ ...current, [hack]: id }));
-                    setSelectedAreaKey("");
-                  }}
-                >
-                  {options.length === 0 ? (
-                    <option value="">No dataset for this hack</option>
-                  ) : (
-                    options.map((dataset) => (
-                      <option key={dataset.id} value={dataset.id}>
-                        {versionCounts.get(dataset.game.hack_version) === 1
-                          ? `Version ${dataset.game.hack_version}`
-                          : `Version ${dataset.game.hack_version} · ${dataset.id.slice(0, 8)}`}
-                      </option>
-                    ))
-                  )}
-                </select>
-              </label>
-            );
-          })}
-
           <label>
             Area
             <select
@@ -734,21 +703,36 @@ export function App(): React.JSX.Element {
             </select>
           </label>
         </div>
+        {datasets.length > 0 && (
+          <p>
+            {datasets
+              .map(
+                (dataset) => `${hackName(dataset.game.hack)} version ${dataset.game.hack_version}`,
+              )
+              .join(" · ")}
+          </p>
+        )}
 
         <div className="feedback" aria-live="polite">
-          {datasetState.kind === "loading" && <p role="status">Loading imported datasets…</p>}
+          {datasetState.kind === "loading" && <p role="status">Loading published datasets…</p>}
           {datasetState.kind === "failed" && (
             <p role="alert">
-              Could not load datasets: {datasetState.message}{" "}
+              Could not load published datasets: {datasetState.message}{" "}
               <button type="button" onClick={reloadDatasets}>
                 Retry
               </button>
             </p>
           )}
           {datasetState.kind === "ready" && datasets.length === 0 && (
-            <p role="status">No datasets have been imported yet.</p>
+            <p role="status">No published datasets are available.</p>
           )}
-          {areaState.kind === "loading" && <p role="status">Loading areas…</p>}
+          {datasetState.kind === "ready" &&
+            HACKS.filter((hack) => !publishedHacks[hack]).map((hack) => (
+              <p role="status" key={hack}>
+                No published dataset is available for {hackName(hack)}.
+              </p>
+            ))}
+          {areaState.kind === "loading" && <p role="status">Loading encounter-bearing areas…</p>}
           {areaState.kind === "failed" && (
             <p role="alert">
               Could not load areas: {areaState.message}{" "}
@@ -764,17 +748,20 @@ export function App(): React.JSX.Element {
             </p>
           )}
           {matchingAreas && choices.length === 0 && (
-            <p role="status">No areas are published in the selected datasets.</p>
+            <p role="status">
+              No areas with published encounter slots are available in the published datasets.
+            </p>
           )}
         </div>
       </section>
 
       <EncounterDetailSection
         detailState={detailState}
-        datasets={selectedDatasets}
+        datasets={datasets}
         choice={choice}
         selectionKey={detailKey}
         onRetry={reloadDetail}
+        areaSelectionAvailable={matchingAreas && choices.length > 0}
       />
     </main>
   );

@@ -20,6 +20,7 @@ owner, and a lifetime before the interface that carries it is written.
 | ROM image bytes | Read-only | `sgss-data` process | Producer parse stages, by borrowed slice | Producer process lifetime; Atlas never reads them |
 | Parsed area / encounter records | Exclusive, then read-only | Import command, then PostgreSQL | Producer parser builds typed values; one importer transaction publishes | One import; database rows persist |
 | Dataset, area, species/form, encounter, and provenance rows | Shared-for-write | PostgreSQL | Import command in one transaction; API handlers by pooled connection | Persistent per dataset identity |
+| Current publication pointer per hack | Shared-for-write | PostgreSQL | Import command updates inside its projection transaction; API reads explicitly requested published identities | Persistent per hack; historical datasets remain separate |
 | Connection pool | Shared-for-write | The API process | Every handler, by clone of the pool handle | Process lifetime |
 | HTTP response body buffer | Exclusive | One request at a time | The owning request only | Request lifetime; reused, never shared |
 | Static frontend assets | Read-only | The API process | Every request, by path | Deploy lifetime |
@@ -29,8 +30,8 @@ owner, and a lifetime before the interface that carries it is written.
 * ROM bytes and all extraction stages belong to the sibling `sgss-data`
   process; Atlas never opens a ROM image.
 * Atlas parses and attests producer output before opening the publication
-  transaction. The transaction replaces one dataset identity's slice and commits
-  once; PostgreSQL is read-only between imports.
+  transaction. The transaction replaces one dataset identity's slice and its
+  hack's publication pointer, then commits once; PostgreSQL is read-only between imports.
 * Shared-for-write is confined to PostgreSQL and the connection pool. No
   in-process mutable global state is added; a new one requires an entry here
   first.

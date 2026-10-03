@@ -49,16 +49,43 @@ input must never reach publication; a committed row must retain its source.
   99.99%, and 100%. Values outside producer range cannot parse. Trimming decimal
   zeros is presentation only; published zero never becomes an absent-cell dash.
 
+## Published dataset and encounter-bearing navigation
+
+Publication is server-owned, not the first identity in an unordered API list.
+Each successful import atomically publishes that exact dataset for its hack;
+failed imports leave the previous publication intact. Existing installations
+with one identity per hack initialize that identity as published. Multiple
+historical identities cannot establish recency: none is guessed during migration,
+and an explicit successful import establishes publication.
+
+| Condition | Required result |
+| --- | --- |
+| Published identity exists for each hack | Use those two exact identities automatically, regardless of API order or version text; render no dataset/version dropdown. |
+| One hack has no publication | Keep the available hack usable and identify the missing publication without falling back to history. |
+| Neither hack has a publication | Disable Area and show the no-published-dataset state. |
+| Matching area has at least one slot in either published dataset | Offer one exact id/name/region choice; fetch every matching published dataset's detail, including an empty or unpublished counterpart. |
+| Matching area has no slots in either dataset | Omit the choice, whether its table is absent or published empty. |
+| A slot has zero basis-point share | It still counts as a published slot; retain the area. |
+| List fails, or no retained choices exist | Expose retry or the no-encounter-area state respectively; do not show partial or stale choices. |
+
+API obligations: published-only identities versus historical listing; malformed
+publication/field queries; encounter-presence requests with absent, empty, zero,
+and positive slot lists; unchanged unrequested identity response; constant-query
+presence calculation. Browser obligations: exact filtered union against API/DB,
+one native Area control, both game/version captions, one-hack/no-hack publication,
+empty choices, missing/empty counterparts, retry, delayed-response exclusion,
+keyboard selection, and desktop/320px containment.
+
 ## Paired-table decision table
 
-Each table cell is evaluated independently for the explicitly selected Sacred
-Gold and Storm Silver datasets. Dataset and area matching scopes all displayed
+Each table cell is evaluated independently for the published Sacred Gold and
+Storm Silver datasets. Dataset and area matching scopes all displayed
 facts; absence is never a claim about in-game availability.
 
 | Condition | Required display/action |
 | --- | --- |
-| Both selected datasets publish the same area id, exact name, and region | One shared area choice may be offered; fetch each dataset's details separately. |
-| Area identity does not match all three fields, or exists in only one dataset | Keep the area selectable only for its owning dataset; do not join by name or id alone. |
+| Both published datasets contain the same area id, exact name, and region, with slots in at least one | One shared choice is offered; fetch both datasets' details, including any empty/unpublished counterpart. |
+| Area identity does not match all three fields, or exists in only one dataset | Offer the owning dataset's choice only if it has slots; never join by name or id alone. |
 | Same display row facts are identical across hacks, including method, exact time family/literal, species id/form/name, presence versus zero, rates, and complete levels | One row may show both game labels; do not add rates. |
 | Any paired row fact differs | Keep separate hack-specific display rows and preserve each source value. |
 | A dataset or matching area is absent | Show that per-hack state; never infer that encounters are unavailable. |
@@ -90,30 +117,29 @@ Inspect the built surface at desktop and 320px widths.
 
 ## Browser state graph
 
-1. Initial → two explicit dataset selectors loading → identities loaded or
-   failure.
-2. A selected dataset identity is scoped to its hack; each hack's version and
-   short dataset id disambiguate labels.
-3. Selected dataset pair → fetch both complete area lists in parallel without a
-   region query. One flat Area selector contains all published Johto, Kanto,
-   and Postgame areas; no region menu or region groups are present.
-   Shared area choices require identical numeric id, exact name, and region;
-   unmatched choices remain available for their owning dataset.
-4. Selected area → fetch both details in parallel through the existing scoped
-   routes. One response state is keyed to the selected dataset pair and area.
-5. Both details ready → paired table; missing dataset/area, unpublished table,
-   published empty table, or request failure remain explicit states per hack.
+1. Initial → published identities loading → identities loaded or retryable
+   failure. No dataset/version controls exist.
+2. Each hack uses only its server-published identity; game and version remain
+   identified in encounter table captions. Missing publication never selects history.
+3. Published dataset pair → fetch both complete area lists with encounter
+   presence in parallel, without a region query. One flat Area selector retains
+   choices with at least one slot in either dataset, across all three regions.
+   Shared choices require identical id/name/region and retain all matching owners.
+4. Selected area → fetch matching published datasets' details in parallel
+   through the scoped routes. State is keyed to published pair and area.
+5. Details ready → paired table; missing publication/area, unpublished table,
+   published empty table, and request failure remain distinct per-hack states.
    Failures block a partial table and offer retry.
-6. Pair or area changes invalidate prior detail state. Late responses
+6. Published pair or area changes invalidate prior detail state. Late responses
    cannot overwrite newer selections.
-7. Keyboard users can reach each labelled selector, species/method link, and
-   horizontal chart scroll region; focus remains visible during transitions.
+7. Keyboard users can reach the labelled Area control, species/method links,
+   and horizontal chart scroll region; focus remains visible.
 
 ## Paired-table obligations
 
-* **All-area selection:** compare the exact selector keys with the union of both
-  unfiltered API lists. Select Johto, Kanto, and Postgame areas from that same
-  list and verify their own paired detail, with no intervening region control.
+* **Encounter-bearing selection:** compare exact selector keys with both scoped
+  API lists' union, filtered by any matching owner's `has_encounters`. Select
+  Johto/Kanto/Postgame from that list without version or region controls.
 * **Area identity:** test equal id/name/region as a shared choice, and each
   single-field mismatch as separate ownership; verify no name-only or id-only
   match.
@@ -154,9 +180,9 @@ Inspect the built surface at desktop and 320px widths.
   normalization or frequency language.
 * **No N+1:** query instrumentation shows a constant query count when slot count
   changes.
-* **UI transitions:** load, no datasets, no area/table, request failure,
-  keyboard selection, dataset-pair switch, and stale response are exercised on the real
-  browser surface.
+* **UI transitions:** load, no publications, no encounter-bearing area,
+  unpublished/empty counterpart, request failure, keyboard selection, publication
+  refresh, and stale responses are exercised on the real browser surface.
 
 # Model review
 

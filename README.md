@@ -1,10 +1,10 @@
 # SGSS Atlas
 
 SGSS Atlas is a browser viewer for published area and wild-encounter data from
-the Pokémon Sacred Gold and Storm Silver ROM hacks. The browser keeps explicit
-Sacred Gold dataset and Storm Silver dataset selectors, then lets a user select
-an area from one flat list spanning Johto, Kanto, and Postgame, without a region
-menu. One Bulbapedia-style table presents each hack's published
+the Pokémon Sacred Gold and Storm Silver ROM hacks. The browser automatically
+uses each hack's published dataset and offers one flat Area list spanning
+Johto, Kanto, and Postgame. Only areas with encounter slots in at least one
+hack appear; there are no version dropdowns or region menu. One table presents each hack's published
 facts side by side; matching facts may share a row, while differing facts remain
 hack-specific. The table style follows
 [Bulbapedia's Route 31 tables](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_31).
@@ -45,8 +45,12 @@ Atlas does not read ROM images. Follow the producer's
 [local extraction and attestation runbook](../sgss-data/docs/knowledge/workflow/local-commands.md),
 then import the resulting dataset with `cargo run -p sgss-api --bin sgss-import -- /tmp/dataset.json`.
 The importer validates the whole producer document before atomically replacing
-the matching dataset's area/encounter projection. See [R-02](docs/knowledge/requirements/r02-area-encounters.md)
-for the acceptance contract.
+the matching dataset's area/encounter projection and publishing it for its hack.
+The latest successful import becomes that hack's browser dataset; historical
+identities remain available through the explicitly scoped API. Existing databases
+initialize publication automatically only when a hack has one dataset; re-import
+the intended document if multiple historical identities exist. See
+[R-02](docs/knowledge/requirements/r02-area-encounters.md) for the acceptance contract.
 
 The [OKF knowledge bundle](docs/knowledge/index.md) is the progressive-discovery
 entry point for product scope, contracts, architecture, workflow, decisions, and
