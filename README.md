@@ -2,8 +2,9 @@
 
 SGSS Atlas is a browser viewer for published area and wild-encounter data from
 the Pokémon Sacred Gold and Storm Silver ROM hacks. The current screen lets a
-user select a hack, dataset, region, and area, then inspect method-grouped encounter
-charts, sprites, and source provenance. It is not a geographic map or a general game guide.
+user select a hack, dataset, region, and area, then read encounter-only tables
+formatted like [Bulbapedia's Route 31 tables](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_31).
+Producer provenance remains available in the API. This is not a geographic map or a general game guide.
 
 Atlas imports the producer's complete, attested schema-versioned dataset, but stores
 and serves only the area/encounter projection. ROM extraction, schema
@@ -49,5 +50,14 @@ verification gates.
 
 Course project for CSCE 3420, Internet Programming. ROM images and extracted ROM
 artwork are not redistributed. The browser bundles canonical Bulbagarden Archives
-Pokémon icons; their original source URLs and checksums are recorded in the local
-sprite manifest.
+Pokémon, method, and time icons. Original source URLs, dimensions, and checksums
+are recorded in `public/pokemon-sprites/bulbagarden/manifest.json` and
+`public/encounter-icons/bulbagarden/manifest.json`. Badge palettes are decorative
+Generation IV wiki styling, not assertions about the hacks' Pokémon types.
+
+Verify ancillary table assets offline with
+`bun run scripts/download-bulbapedia-table-assets.ts --check`; omit `--check`
+to acquire them again, or use `--palettes-only` to refresh palette sources without
+downloading icons. Reference HTML, wikitext, CSS, and measured styles used for
+the table work are organized under
+`~/.cache/sgss-atlas/references/bulbapedia/johto-route-31/`.

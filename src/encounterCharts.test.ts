@@ -40,6 +40,25 @@ function chartFor(
 }
 
 describe("encounter chart projection for synthetic inputs", () => {
+  test("keeps prototype-named unfamiliar methods after known encounter methods", () => {
+    const inputs = ["constructor", "grass", "toString", "__proto__"].map((method, slot) =>
+      syntheticSlot({
+        slot,
+        method,
+        time_of_day: "all",
+        rate_bp: 2500,
+        min_level: 5,
+        max_level: 5,
+      }),
+    );
+    expect(buildEncounterCharts(inputs).map((chart) => chart.method)).toEqual([
+      "grass",
+      "__proto__",
+      "constructor",
+      "toString",
+    ]);
+  });
+
   test("aggregates same-cell shares and retains distinct gapped levels", () => {
     const species = syntheticSpecies(16);
     const inputs = [

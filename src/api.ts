@@ -3,18 +3,6 @@
  * boundary so an incompatible server response becomes a visible UI failure.
  */
 
-/** Identity of the service that answered. */
-export interface ServiceVersion {
-  readonly version: string;
-  readonly commit: string;
-}
-
-/** Result of the readiness probe. */
-export interface Readiness {
-  readonly status: string;
-  readonly database: string;
-}
-
 /** A supported hack identity. */
 export type Hack = "sacred_gold" | "storm_silver";
 
@@ -262,25 +250,5 @@ export async function fetchArea(
       provenance: readOrigins(area["provenance"], "area detail.area.provenance"),
     },
     encounters,
-  };
-}
-
-/** Read the running service's version and the commit it was built from. */
-export async function fetchVersion(): Promise<ServiceVersion> {
-  const body = readObject(await fetchJson("/api/version"), "version");
-  return {
-    version: readString(body["version"], "version.version"),
-    commit: readString(body["commit"], "version.commit"),
-  };
-}
-
-/** Read readiness even on non-2xx responses, which describe database failures. */
-export async function fetchReadiness(): Promise<Readiness> {
-  const response = await fetch("/api/ready", { headers: { accept: "application/json" } });
-  const body: unknown = await response.json();
-  const readiness = readObject(body, "readiness");
-  return {
-    status: readString(readiness["status"], "readiness.status"),
-    database: readString(readiness["database"], "readiness.database"),
   };
 }

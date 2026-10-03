@@ -90,14 +90,25 @@ loop.
 Operational routes are `GET /api/health` (process liveness), `GET /api/version`
 (build identity; see [R-01](../requirements/r01-version-endpoint.md)), and
 `GET /api/ready` (database readiness). Readiness returns 503 when PostgreSQL
-is unconfigured or unreachable; the browser status panel combines readiness
-with build identity.
+is unconfigured or unreachable. These operational API routes remain available;
+the player-facing page does not render a service-status panel or fetch them.
 
 The browser consumes the data routes. It chooses the hack first, then one of
 that hack's dataset identities, then region and area. Duplicate area names are
-shown with their numeric zone id. Every percentage is formatted from integer
-basis points and labelled a slot share; it is not encounter frequency. Provenance
-is visible on demand.
+shown with their numeric zone id only when disambiguation is needed; duplicate
+version labels similarly receive a short dataset id. Each area's encounter data
+uses one compact table in the visual format of
+[Bulbapedia's Johto Route 31](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_31),
+with internal Surfing, Fishing, and Special Pokémon dividers.
+
+Every `Rate` value is formatted from integer basis points: it is a published
+slot share, not encounter frequency. Partial overlays remain separate and are
+never normalized. Equal level sets share a species row across times; unequal
+sets use repeated rows while keeping each original time's rate and level union
+together. All-day cells span the time columns; unknown times/forms are explicit,
+and absent slots remain distinct from published zero. Provenance stays in the
+API and database but is not visible on the encounter page. Table art and badge
+palettes are local, documented wiki presentation assets, not producer facts.
 
 The producer's V1.05 `places` cross-check reports ROM/document disagreements
 for both retail datasets. Atlas preserves the producer's ROM-derived values and

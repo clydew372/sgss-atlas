@@ -2,6 +2,51 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-03 — Encounter-only Bulbapedia tables
+
+* Replaced the method cards with one table matching the downloaded
+  [Johto Route 31](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_31)
+  HTML/CSS: green two-pixel frame and spacing, rounded corners, system
+  typography, colored time/game cells, white all-day rates, sprite badges,
+  method icons, and internal section dividers. Games shows only the selected
+  SG/SS hack; retail wiki encounters and availability are not substituted.
+* Removed source disclosures, technical area metadata, service panels and
+  their unused frontend clients, explanatory captions/notes, legends, and
+  attribution text from encounter pages. Sources and operational endpoints
+  remain available through the unchanged API.
+* Kept exact integer shares and level gaps. Differing time-level sets use
+  repeated species rows, not widened explanatory level text; absent cells
+  remain distinct from published zero. Partial overlays are not normalized.
+* Added 14 exact local method/time PNGs, 16 icon keys, and decorative wiki
+  palettes for all 493 species, with historical Generation IV type overrides
+  and source/hash manifests. The downloader supports offline integrity checks
+  and palette-only refreshes; the existing Pokémon sprite bytes are unchanged.
+  Reference files are organized in
+  `~/.cache/sgss-atlas/references/bulbapedia/johto-route-31/`.
+* Running-browser comparison against independent producer JSON passed all 218
+  method/time/species/form/rate/level cells across both hacks' Route 31 (zone 35),
+  cave (7), Rock Smash (54), and night-fishing (357) tables.
+* Compared computed font, border, spacing, corner, badge, and icon measurements
+  with the fully loaded authoritative reference. Live UI review exercised both
+  hacks, the largest real table (Cerulean Cave 451), 320px keyboard scrolling,
+  doubled text sizes, dark-mode palette invariance, image failure, loading,
+  unpublished/empty tables, and error/retry. Text enlargement used private DOM
+  font scaling, not native browser zoom; no screen-reader announcement claim.
+* Domain review identified ambiguous rate interpretation and prototype-named
+  unknown-method handling. Kept visible `Rate` while adding slot-share and
+  partial-overlay hover/accessibility descriptions. Fixed own-key lookups and
+  method ranking; an unknown `constructor` API fixture crashed the browser
+  before the correction and rendered afterward. One permanent ordering
+  regression failed before and passed after. Supplemental browser inputs
+  covered published zero, 0.01%, absent cells, gapped levels, unknown methods
+  and times, nonzero forms, image failure, and recovery. Late Route 29 completion
+  did not replace the newer Route 31 view.
+* `bun run gate`, all six projection tests (31 assertions), offline asset
+  integrity checks, and `bun run build` passed. Both domain findings are
+  resolved. The UI review's low-severity black-link discoverability trade-off
+  is intentionally retained to match the wiki; hover underlines and visible
+  keyboard focus remain.
+
 ## 2026-10-03 — Bulbagarden wild encounter charts
 
 * Replaced the flat slot list with method- and time-specific charts. Integer

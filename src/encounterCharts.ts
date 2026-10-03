@@ -39,9 +39,7 @@ const METHOD_ORDER = [
   "meridian_sound",
   "pastoral_sound",
 ] as const;
-const METHOD_RANK: Readonly<Record<string, number>> = Object.fromEntries(
-  METHOD_ORDER.map((method, rank) => [method, rank]),
-);
+const METHOD_RANK = new Map<string, number>(METHOD_ORDER.map((method, rank) => [method, rank]));
 
 interface MutableCell {
   rateBp: number;
@@ -88,8 +86,8 @@ function compareSlots(left: EncounterSlot, right: EncounterSlot): number {
 }
 
 function compareMethods(left: string, right: string): number {
-  const leftRank = METHOD_RANK[left] ?? Number.MAX_SAFE_INTEGER;
-  const rightRank = METHOD_RANK[right] ?? Number.MAX_SAFE_INTEGER;
+  const leftRank = METHOD_RANK.get(left) ?? Number.MAX_SAFE_INTEGER;
+  const rightRank = METHOD_RANK.get(right) ?? Number.MAX_SAFE_INTEGER;
   return leftRank - rightRank || compareText(left, right);
 }
 

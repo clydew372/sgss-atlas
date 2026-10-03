@@ -45,8 +45,9 @@ input must never reach publication; a committed row must retain its source.
 * Encounter record: absent → `encounters: null`; present with slots → slot rows;
   present with no slots, if producer data permits it → an empty slot list with
   its provenance. Neither absence state means encounters are impossible.
-* Rate: 0, 1, 9,999, and 10,000 bp stay integers and format as 0.00%, 0.01%,
-  99.99%, and 100.00%. Values outside producer range cannot parse.
+* Rate: 0, 1, 9,999, and 10,000 bp stay integers and render as 0%, 0.01%,
+  99.99%, and 100%. Values outside producer range cannot parse. Trimming decimal
+  zeros is presentation only; published zero never becomes an absent-cell dash.
 
 ## Browser state graph
 
@@ -56,8 +57,12 @@ input must never reach publication; a committed row must retain its source.
 3. Area chosen → detail loading → encounter rows, no published table, or failure.
 4. Hack/dataset/region changes invalidate any previously selected area/detail;
    stale asynchronous responses cannot overwrite the newer selection.
-5. Keyboard users can reach each labelled control and source disclosure; focus
-   remains visible during every state transition.
+5. Keyboard users can reach each labelled control, species/method link, and
+   horizontal table scroll region; focus remains visible during every transition.
+6. An encounter-only table uses the wiki's method sections and time colors.
+   Unequal time-level sets render as repeated species rows; the same method,
+   species/form, and time's original rate/levels remain associated exactly once.
+   Provenance and operational status are API resources, not browser panels.
 
 # Obligations
 

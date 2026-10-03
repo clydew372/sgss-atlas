@@ -52,11 +52,11 @@ implementation.
 | AC-2 | The object's key set is exactly `{version, commit}` | Exact key-set assertion |
 | AC-3 | A valid 40-character lowercase hex commit is echoed unchanged | Unit test, interior point |
 | AC-4 | Absent, empty, short, long, mixed-case, and non-hex metadata all yield `"unknown"` | Unit test, boundary and off-point rows |
-| AC-5 | The frontend renders the reported commit on the status panel | Browser check on the running surface |
+| AC-5 (retired 2026-10-03) | The frontend status panel previously rendered the reported commit. The encounter-only page request removes that panel; the API identity contract remains unchanged. | Historical browser evidence in the changelog; current checks cover AC-1 through AC-4. |
 
 AC-1 to AC-4 are unit and smoke checks that fail when their criterion breaks.
-AC-5 is a real-surface check, verified in a browser rather than asserted from
-source.
+The frontend presentation obligation AC-5 is retired, not a change to the
+operational endpoint or its build identity semantics.
 
 # Performance
 

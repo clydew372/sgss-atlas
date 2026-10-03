@@ -1,10 +1,16 @@
 :root {
-  color-scheme: light dark;
-  font-family: system-ui, sans-serif;
+  color-scheme: light;
+  background: #ffffff;
+  color: #1c252f;
+  font-family:
+    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+  font-size: 100%;
   line-height: 1.5;
 }
 
 body {
+  font-size: 0.9375rem;
   margin: 0;
   padding: clamp(0.75rem, 3vw, 2rem);
 }
@@ -80,37 +86,7 @@ button {
   margin-top: 1rem;
 }
 
-.feedback [role="alert"] {
-  border-inline-start: 0.3rem solid currentColor;
-  padding-inline-start: 0.75rem;
-}
-
-.area-detail h3 span {
-  font-size: 0.9rem;
-  font-weight: 500;
-}
-
-.source-disclosure {
-  margin-block: 0.75rem;
-}
-
-.source-disclosure summary {
-  cursor: pointer;
-  font-weight: 650;
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
-}
-
-.source-disclosure pre {
-  background: color-mix(in srgb, currentColor 8%, transparent);
-  max-height: 18rem;
-  overflow: auto;
-  padding: 0.75rem;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.rate-note,
+.feedback [role="alert"],
 .empty-state {
   border-inline-start: 0.3rem solid currentColor;
   padding-inline-start: 0.75rem;
@@ -119,163 +95,213 @@ button {
 .table-scroll {
   max-width: 100%;
   overflow-x: auto;
-}
-
-table {
-  border-collapse: collapse;
-  min-width: 58rem;
-  width: 100%;
-}
-
-caption {
-  font-weight: 700;
-  padding-block: 0.5rem;
-  text-align: left;
-}
-
-th,
-td {
-  border-bottom: 1px solid currentColor;
-  padding: 0.6rem;
-  text-align: left;
-  vertical-align: top;
-}
-
-th {
-  white-space: nowrap;
-}
-
-td .source-disclosure {
-  min-width: 11rem;
-}
-
-dl {
-  display: grid;
-  gap: 0.25rem 1rem;
-  grid-template-columns: max-content 1fr;
-}
-
-dt {
-  font-weight: 600;
-}
-
-dd {
-  margin: 0;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.encounter-charts,
-.method-chart {
-  max-width: 100%;
-  min-width: 0;
-}
-
-.method-chart h4 {
-  background: #b8d890;
-  border: 1px solid #93a67b;
-  color: #202122;
-  margin-block: 1rem 0.5rem;
-  padding: 0.45rem 0.6rem;
-}
-
-.overlay-note,
-.chart-legend,
-.sprite-attribution {
-  background: #f4f8ef;
-  border: 1px solid #93a67b;
-  color: #202122;
-  padding: 0.45rem 0.6rem;
-}
-.sprite-attribution a {
-  color: #202122;
-  text-decoration: underline;
-  text-decoration-thickness: 0.1em;
-  text-underline-offset: 0.15em;
-}
-
-.overlay-note {
-  margin-block: 0.4rem;
-}
-
-.chart-scroll {
-  background: #ffffff;
-  border: 1px solid #93a67b;
-  color: #202122;
   overscroll-behavior-x: contain;
 }
 
+.encounter-table-scroll {
+  width: max-content;
+}
+
 .encounter-chart {
+  background: #75c977;
+  border: 2px solid #4aa14d;
+  border-radius: 10px;
+  border-collapse: separate;
+  border-spacing: 2px;
+  color: #1c252f;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: normal;
+  margin: 0;
+  min-width: 500px;
+  padding: 0;
+  table-layout: auto;
+  width: 500px;
+}
+
+.encounter-chart caption {
   background: #ffffff;
-  border: 1px solid #93a67b;
-  color: #202122;
-  min-width: 42rem;
+  color: #1c252f;
+  font-weight: 400;
+  padding: 0;
+  text-align: left;
 }
 
 .encounter-chart th,
 .encounter-chart td {
-  border-color: #93a67b;
+  background: #ffffff;
+  border: 0;
+  color: #1c252f;
+  padding: 1px;
+  text-align: center;
+  vertical-align: middle;
 }
 
 .encounter-chart thead th {
-  background: #d7ebbc;
-  color: #202122;
+  background: #a2e0a3;
+  color: #000000;
+  font-weight: 700;
+  padding: 1px 1em;
+  white-space: nowrap;
 }
 
-.encounter-chart tbody tr:nth-child(even) {
-  background: #f4f8ef;
+.encounter-chart .pokemon-heading {
+  border-top-left-radius: 10px;
 }
 
-.encounter-chart tbody tr:nth-child(odd) {
-  background: #ffffff;
+.encounter-chart .rate-heading {
+  border-top-right-radius: 10px;
 }
 
-.pokemon-cell {
-  min-width: 10rem;
+.encounter-chart .time-heading {
+  padding: 1px;
+}
+
+.encounter-chart .time-heading.morning-heading {
+  background: #74cee2;
+}
+
+.encounter-chart .time-heading.day-heading {
+  background: #7bc1fc;
+}
+
+.encounter-chart .time-heading.night-heading {
+  background: #b3a1e7;
+}
+
+.encounter-chart a {
+  color: #000000;
+  text-decoration: none;
+}
+
+.encounter-chart a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.time-heading img {
+  vertical-align: middle;
+}
+
+.encounter-chart tbody tr.method-row th {
+  background: #a2e0a3;
+  font-weight: 700;
+  text-align: center;
+}
+
+.encounter-chart tbody tr.water-section th {
+  background: #74acf5;
+}
+
+.encounter-chart .game-cell {
+  font-weight: 700;
+}
+
+.encounter-chart .pokemon-cell {
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.species-layout,
+.location-layout {
+  background: transparent;
+  border-spacing: 2px;
+  font: inherit;
+  width: 100%;
+}
+
+.encounter-chart .species-badge {
+  border: 2px solid transparent;
+  border-radius: 32px;
+  width: 32px;
+}
+
+.location-layout th {
+  width: 30px;
+}
+
+.location-layout img {
+  vertical-align: middle;
+}
+
+.location-layout td {
+  line-height: 1;
+}
+
+.location-layout small {
+  font-size: 85%;
 }
 
 .pokemon-sprite {
   display: inline-block;
   height: 32px;
-  margin-inline-end: 0.4rem;
-  object-fit: none;
   vertical-align: middle;
   width: 32px;
 }
 
 .sprite-unavailable {
-  display: inline-block;
-  font-size: 0.65rem;
-  line-height: 1.1;
-  margin-inline-end: 0.4rem;
-  vertical-align: middle;
-  width: 2.5rem;
+  display: block;
+  font-size: 0.6rem;
+  line-height: 1;
+  overflow-wrap: anywhere;
+  text-align: center;
+  width: 32px;
 }
 
-.levels-cell {
-  min-width: 7rem;
-}
-
-.rate-cell {
-  font-variant-numeric: tabular-nums;
-  text-align: right;
+.encounter-chart .levels-cell {
   white-space: nowrap;
 }
 
-.encounter-chart .source-disclosure {
-  min-width: 9rem;
+.encounter-chart .rate-cell {
+  text-align: center;
+  white-space: nowrap;
 }
 
-.chart-legend,
-.sprite-attribution {
-  margin-block: 0.6rem;
+.encounter-chart .morning-rate {
+  background: #a5dfec;
 }
+
+.encounter-chart .day-rate {
+  background: #a9d7fd;
+}
+
+.encounter-chart .night-rate {
+  background: #cec2ef;
+}
+
+.encounter-chart .all-day-rate,
+.encounter-chart .unknown-time-rate {
+  background: #ffffff;
+}
+
+.encounter-chart .absent-rate {
+  font-weight: 600;
+}
+
+.encounter-chart tfoot td {
+  background: #75c977;
+  border: 0;
+  height: 0.35rem;
+  padding: 0;
+}
+
+.encounter-chart tfoot td {
+  border-bottom-left-radius: 10px;
+  border-bottom-right-radius: 10px;
+}
+
+.visually-hidden {
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
 @media (max-width: 22rem) {
   body {
     padding: 0.75rem;
-  }
-
-  dl {
-    grid-template-columns: minmax(0, 1fr);
   }
 }

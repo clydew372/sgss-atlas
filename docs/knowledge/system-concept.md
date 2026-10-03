@@ -29,13 +29,13 @@ sources:
 Sacred Gold and Storm Silver relocate and rebalance game data while their
 shipped guides are static documents. Atlas makes a bounded part of that data
 browsable in a browser: a user selects a hack, dataset, region, and area, then
-inspects published encounter charts, sprites, and their provenance. Atlas consumes the
+inspects published encounter tables and sprites. Producer provenance remains available through the API. Atlas consumes the
 complete producer-attested dataset but currently persists and serves only the
 area/encounter projection.[^producer-contract]
 
 This is not a geographic map or a general guide in the current implementation:
-the browser surface is a set of accessible selectors and method-separated
-encounter charts. Atlas makes no claim that guide text agrees with ROM-derived values.[^hack-docs]
+the browser surface is a set of accessible selectors and compact
+Bulbapedia-formatted encounter tables with method sections. Atlas makes no claim that guide text agrees with ROM-derived values.[^hack-docs]
 
 # Users
 
@@ -49,7 +49,8 @@ version-aware parser and conformance attester. Atlas then atomically publishes
 only dataset identity and the area/encounter serving projection in PostgreSQL.
 The HTTP API serves dataset selection, region-filtered area lists, and selected
 area encounter details; the browser displays slot shares, levels, species/forms,
-canonical Bulbagarden Archives icons, and source provenance.
+canonical Bulbagarden Archives icons. Technical provenance and operational status
+are API resources, not extra panels on player-facing encounter pages.
 
 The sibling `sgss-data` project owns ROM parsing, extraction, schema, and
 attestation. Atlas does not read ROM images or reimplement producer schema. See
@@ -71,7 +72,7 @@ checks.
 * **Producer-source correctness:** conformance verifies schema and invariants, not that each cited source span semantically substantiates a derived value. Known v4 limitations are documented in the ingestion architecture.
 * **Scope:** the course evaluates both breadth and depth; the current shipped slice is narrower than the original concept.
 * **Provenance:** values without traceable source evidence are not trustworthy.
-* **Intellectual property:** ROM images and extracted ROM artwork are not redistributed. The browser bundles canonical Pokémon icons downloaded from Bulbagarden Archives and records their source URLs and checksums in a local manifest.
+* **Intellectual property:** ROM images and extracted ROM artwork are not redistributed. The browser bundles canonical Pokémon, method, and time icons downloaded from Bulbagarden Archives and records their source URLs and checksums in local manifests.
 
 # Deliverables
 
