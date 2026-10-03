@@ -2,6 +2,36 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-03 — Merge equal Morning/Day/Night rate cells
+
+* Match the [Mt. Silver encounter table](https://bulbapedia.bulbagarden.net/wiki/Mt._Silver):
+  when an existing row publishes identical Morning, Day, and Night shares,
+  display the percentage once in one white cell spanning all three columns.
+  The accessible cell name identifies all three times. Published equal zero
+  remains `0%`; missing or unequal cells keep their separate time treatment.
+* Equality compares exact integer basis points before formatting. No slot
+  shares are added across times or hacks, and existing level-scoped rows,
+  game labels, all-day/unknown-time facts, overlays, sources, and navigation
+  remain unchanged. Reuse the existing white rate-cell style.
+* Both real scoped Route 28 APIs independently publish Rapidash at level 64
+  with 1000 bp in each time. The built DOM now shows one white `10%` cell
+  with `colspan=3`, not three repeated values or a combined share. Ponyta's
+  differing level/rate rows remain split. Independent domain review also
+  verified Route 29 and partial swarm/radio shares; its tooltip finding was
+  corrected and verified on ordinary and overlay rows.
+* Supplemental browser interception exercised equal nonzero and zero shares,
+  each individually missing time beside zero, each individually differing time
+  by one basis point, undivided all-time zero, and unknown Twilight at 1 bp.
+  The unknown-time oracle initially expected lowercase text; only that oracle
+  was corrected and its case rerun. No producer fact or implementation was
+  changed to fit it. Desktop and 320px screenshots were inspected; page width
+  stayed 320px with table overflow contained at 296px/500px.
+  Frontend formatting, lint, typecheck, and the production build passed.
+* Final live UI review found no defects: merged and unequal real rows, accessible
+  time names, header alignment, game labels, 320px containment, visible focus,
+  and keyboard horizontal scrolling were verified. The targeted review did
+  not repeat prior loading/error, maximum-volume, or text-zoom checks.
+
 ## 2026-10-03 — One area list across all regions
 
 * Removed the Region selector, region selection state, and frontend list

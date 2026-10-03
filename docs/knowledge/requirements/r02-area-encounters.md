@@ -92,6 +92,12 @@ controls.
   exact published row exists for that hack; a muted label means no matching row
   was published, not that the game makes the encounter impossible. Missing
   cells remain distinct from an explicitly published zero.
+* Within an existing split-time display row, three present and exactly equal
+  Morning/Day/Night shares render once in a white cell spanning those three
+  columns, with all three times named accessibly. Equal published zero renders
+  `0%`; any missing or differing share remains separate. This is presentation
+  only: no rates are added, level-scoped rows are not recombined, and `all` or
+  unknown time literals are not reclassified.
 * Merge display rows across hacks only when method, exact time family and time
   literal, species id/form/name, presence versus zero, rates, and complete level
   sets all match. Otherwise retain separate hack-specific rows. Equal rates are
@@ -101,7 +107,9 @@ controls.
   `encounters: null` (no published table), and a published empty table. API
   failures block an incomplete paired table and offer retry. Late responses for
   a different dataset pair or area cannot overwrite current state.
-* Presentation follows [Bulbapedia Johto Route 31](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_31);
+* Presentation follows [Bulbapedia Johto Route 31](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_31),
+  with equal split-time rate cells merged as on
+  [Mt. Silver](https://bulbapedia.bulbagarden.net/wiki/Mt._Silver);
   wiki encounter values and HG/SS availability are never substituted for hack
   facts. Local table art, icons, and palettes are presentation assets, not
   producer facts; retain their source attribution and local provenance.

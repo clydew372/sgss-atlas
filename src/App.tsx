@@ -366,6 +366,14 @@ function EncounterCharts({
                   return cell == null ? [] : [cell];
                 });
                 const levels = formatLevels(presentCells[0]?.levels ?? []).replaceAll("–", "-");
+                const morningCell = row.cells["morning"];
+                const equalTimeRate =
+                  chart.timeFamily === "split" &&
+                  morningCell != null &&
+                  row.cells["day"]?.rateBp === morningCell.rateBp &&
+                  row.cells["night"]?.rateBp === morningCell.rateBp
+                    ? morningCell.rateBp
+                    : null;
                 const speciesStyle =
                   row.species.form === 0
                     ? encounterPresentation.species[String(row.species.id)]
@@ -426,7 +434,16 @@ function EncounterCharts({
                       <MethodLocation method={chart.method} />
                     </td>
                     <td className="levels-cell">{levels}</td>
-                    {chart.timeFamily === "split" ? (
+                    {equalTimeRate !== null ? (
+                      <td
+                        className="rate-cell all-day-rate"
+                        colSpan={3}
+                        aria-label={`Morning, Day, Night: ${formatChartRate(equalTimeRate)}`}
+                        title={`${rateTitle ? `${rateTitle}; ` : ""}Same published share for Morning, Day, Night`}
+                      >
+                        {formatChartRate(equalTimeRate)}
+                      </td>
+                    ) : chart.timeFamily === "split" ? (
                       (["morning", "day", "night"] as const).map((time) => {
                         const cell = row.cells[time];
                         return cell == null ? (

@@ -67,6 +67,27 @@ facts; absence is never a claim about in-game availability.
 | Either required list/detail request fails | Block the misleading incomplete paired table and expose retry. |
 | A response arrives after the selected pair or area changed | Ignore it; only the response state keyed to the currently selected pair/area may render. |
 
+## Equal split-time rate presentation
+
+Within an existing display row, compare the exact integer basis-point shares,
+not formatted percentage strings. This is a rendering-only colspan decision;
+source cells, per-hack aggregation, level sets, and split/all distinctions stay
+unchanged.
+
+| Condition | Required display/action |
+| --- | --- |
+| Split-time row has published Morning, Day, and Night cells with identical shares | One white rate cell spans all three time columns and shows the share once; its accessible label identifies all three times. |
+| All three cells publish zero | Merge as above and show `0%`, never an absence dash. |
+| Any time cell is missing, including all three missing | Keep separate time cells and explicit absence dashes; absence cannot satisfy equality. |
+| Any published share differs, including a one-basis-point difference | Keep the three time cells with their existing time backgrounds and exact percentages. |
+| Row uses `all` or an unknown time literal | Retain the existing rendering; do not reclassify it as equal split-time data. |
+
+Browser obligations: verify a real equal-rate row and an unequal-rate row against
+the scoped API; inspect white background, `colspan=3`, unchanged levels/game
+labels, and time accessibility. Supplemental interception exercises equal zero,
+each missing time, and each unequal time, plus all/unknown-time preservation.
+Inspect the built surface at desktop and 320px widths.
+
 ## Browser state graph
 
 1. Initial → two explicit dataset selectors loading → identities loaded or

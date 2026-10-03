@@ -3,6 +3,24 @@
 
 ## 2026-10-03
 
+* **Equal split-time rate cells:** Added a rendering-only exact-integer equality
+  decision to `EncounterCharts`: three present, equal Morning/Day/Night shares
+  display once in a white `colspan=3` cell with explicit accessible time names.
+  Equal zero merges; absent/differing times do not. Existing per-hack projection,
+  level partitions, provenance, all/unknown families, and navigation stay intact.
+  R-02 and the pre-implementation model record the decision table and obligations.
+  Real Route 28 Rapidash matched both APIs' independent 1000-bp/time, level-64
+  facts; Ponyta remained split. Supplemental synthetic browser cases exercised
+  zero, each missing/differing time, and all/unknown preservation. Domain review
+  independently verified Route 28/29 facts and resolved an optional-prefix
+  tooltip defect on the final bundle. Desktop/320px screenshots and frontend
+  checks/build passed. Read Wiegers/Beatty ch. 28, McConnell ch. 5, Beizer ch. 10,
+  Tidwell ch. 7, Norman ch. 1, and Krug ch. 12, plus the requested Mt. Silver
+  reference. No source acquisition, extraction, schema, or performance change.
+  Final UI review found no defects in equal/unequal real rows, accessible time
+  labels, header alignment, focus, or 320px keyboard scrolling. Scope sweep
+  reused existing styling without new abstractions or obsolete artifacts;
+  no prompt-shaped files, measured paths, or suppressions changed.
 * **Unified area selection:** Removed the Region control and its selection state,
   request-key component, and TypeScript area-client filter argument. One flat
   selector now lists all published Johto/Kanto/Postgame areas. Exact area
