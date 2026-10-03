@@ -29,13 +29,13 @@ sources:
 Sacred Gold and Storm Silver relocate and rebalance game data while their
 shipped guides are static documents. Atlas makes a bounded part of that data
 browsable in a browser: a user selects a hack, dataset, region, and area, then
-inspects published encounter slots and their provenance. Atlas consumes the
+inspects published encounter charts, sprites, and their provenance. Atlas consumes the
 complete producer-attested dataset but currently persists and serves only the
 area/encounter projection.[^producer-contract]
 
 This is not a geographic map or a general guide in the current implementation:
-the browser surface is a set of accessible selectors and an encounter table.
-Atlas makes no claim that guide text agrees with ROM-derived values.[^hack-docs]
+the browser surface is a set of accessible selectors and method-separated
+encounter charts. Atlas makes no claim that guide text agrees with ROM-derived values.[^hack-docs]
 
 # Users
 
@@ -44,12 +44,12 @@ Atlas makes no claim that guide text agrees with ROM-derived values.[^hack-docs]
 
 # Product boundary
 
-The importer validates the complete schema-v4 dataset through the producer's
+The importer validates the complete schema-versioned dataset through the producer's
 version-aware parser and conformance attester. Atlas then atomically publishes
 only dataset identity and the area/encounter serving projection in PostgreSQL.
 The HTTP API serves dataset selection, region-filtered area lists, and selected
 area encounter details; the browser displays slot shares, levels, species/forms,
-and source provenance.
+canonical Bulbagarden Archives icons, and source provenance.
 
 The sibling `sgss-data` project owns ROM parsing, extraction, schema, and
 attestation. Atlas does not read ROM images or reimplement producer schema. See
@@ -71,7 +71,7 @@ checks.
 * **Producer-source correctness:** conformance verifies schema and invariants, not that each cited source span semantically substantiates a derived value. Known v4 limitations are documented in the ingestion architecture.
 * **Scope:** the course evaluates both breadth and depth; the current shipped slice is narrower than the original concept.
 * **Provenance:** values without traceable source evidence are not trustworthy.
-* **Intellectual property:** ROM images and copyrighted assets are not redistributed; Atlas serves derived factual data only.
+* **Intellectual property:** ROM images and extracted ROM artwork are not redistributed. The browser bundles canonical Pokémon icons downloaded from Bulbagarden Archives and records their source URLs and checksums in a local manifest.
 
 # Deliverables
 
@@ -82,11 +82,11 @@ checks.
 # Non-goals
 
 * ROM patching, editing, or redistribution; emulator integration or live save-file reading.
-* Serving extracted sprites, models, or other copyrighted assets.
+* Serving extracted ROM sprites, models, or other artwork. The separately downloaded canonical Bulbagarden chart icons are part of the browser surface.
 * Headbutt-tree encounters, excluded by the shipped source document.[^hack-docs]
 * RNG, competitive, battle-facility, or walkthrough tooling.
 * Items, events, evolutions, trainers, tutors, breeding, or a geographic map in the current Atlas serving/UI slice; see [R-02](requirements/r02-area-encounters.md).
 
 [^hack-docs]: Sacred Gold & Storm Silver Pokémon Locations.
 [^course-spec]: CSCE 3420 Team Project specification and grading rubrics.
-[^producer-contract]: Dataset schema v4 and version-aware parsing.
+[^producer-contract]: Version-aware dataset parsing and full-document attestation.

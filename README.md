@@ -2,10 +2,10 @@
 
 SGSS Atlas is a browser viewer for published area and wild-encounter data from
 the Pokémon Sacred Gold and Storm Silver ROM hacks. The current screen lets a
-user select a hack, dataset, region, and area, then inspect encounter slots and
-their source provenance. It is not a geographic map or a general game guide.
+user select a hack, dataset, region, and area, then inspect method-grouped encounter
+charts, sprites, and source provenance. It is not a geographic map or a general game guide.
 
-Atlas imports the producer's complete, attested schema-v4 dataset, but stores
+Atlas imports the producer's complete, attested schema-versioned dataset, but stores
 and serves only the area/encounter projection. ROM extraction, schema
 ownership, and attestation belong to the sibling [`sgss-data`](../sgss-data)
 project. Atlas preserves producer values; it does not claim that every source
@@ -47,6 +47,7 @@ entry point for product scope, contracts, architecture, workflow, decisions, and
 measurement evidence. Use [`AGENTS.md`](AGENTS.md) for repository commands and
 verification gates.
 
-Course project for CSCE 3420, Internet Programming. ROM images and copyrighted
-assets are not redistributed; the repository and service contain derived
-factual data only.
+Course project for CSCE 3420, Internet Programming. ROM images and extracted ROM
+artwork are not redistributed. The browser bundles canonical Bulbagarden Archives
+Pokémon icons; their original source URLs and checksums are recorded in the local
+sprite manifest.

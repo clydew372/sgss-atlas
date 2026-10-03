@@ -13,9 +13,11 @@ import {
   type EncounterSlot,
   type Hack,
   type Readiness,
+  type SlotSpecies,
   type Region,
   type ServiceVersion,
 } from "./api";
+import { buildEncounterCharts, formatBasisPoints, formatLevels } from "./encounterCharts";
 
 type LoadState<T> =
   | { readonly kind: "idle" }
@@ -82,13 +84,6 @@ function useAsyncResource<T>(
   return [state, reload];
 }
 
-/** Render a rate in basis points as an exact hundredths-of-a-percent string. */
-function formatBasisPoints(rateBp: number): string {
-  const digits = String(rateBp).padStart(3, "0");
-  const decimalIndex = digits.length - 2;
-  return `${digits.slice(0, decimalIndex)}.${digits.slice(decimalIndex)}%`;
-}
-
 /** Show source structure on demand without discarding producer fields. */
 function SourceDisclosure({
   label,
@@ -104,70 +99,265 @@ function SourceDisclosure({
     </details>
   );
 }
+function PokemonSprite({ species }: { readonly species: SlotSpecies }): React.JSX.Element {
+  const [imageFailed, setImageFailed] = useState(false);
+  const spriteUrl = `/pokemon-sprites/bulbagarden/${String(species.id).padStart(3, "0")}MS3.png`;
+  if (species.form !== 0 || imageFailed) {
+    return <span className="sprite-unavailable">Sprite unavailable</span>;
+  }
+  return (
+    <img
+      className="pokemon-sprite"
+      src={spriteUrl}
+      width={32}
+      height={32}
+      loading="lazy"
+      alt=""
+      onError={() => {
+        setImageFailed(true);
+      }}
+    />
+  );
+}
 
-function EncounterSlotTable({
+const METHOD_LABELS: Readonly<Record<string, string>> = {
+  grass: "Grass",
+  cave: "Cave",
+  building: "Building",
+  surf: "Surfing",
+  rock_smash: "Rock Smash",
+  old_rod: "Old Rod",
+  good_rod: "Good Rod",
+  super_rod: "Super Rod",
+  swarm: "Swarm (ground)",
+  surf_swarm: "Swarm (Surf)",
+  night_fishing: "Night fishing",
+  meridian_sound: "Meridian Sound (Wednesday)",
+  pastoral_sound: "Pastoral Sound (Thursday)",
+};
+
+function methodLabel(method: string): string {
+  return METHOD_LABELS[method] ?? method.replaceAll("_", " ");
+}
+
+function timeLabel(time: string): string {
+  if (time === "all") return "All day";
+  return time.charAt(0).toUpperCase() + time.slice(1);
+}
+
+function sameLevels(
+  first: readonly { readonly min: number; readonly max: number }[],
+  second: readonly { readonly min: number; readonly max: number }[],
+): boolean {
+  return (
+    first.length === second.length &&
+    first.every((level, index) => {
+      const corresponding = second[index];
+      return (
+        corresponding !== undefined &&
+        level.min === corresponding.min &&
+        level.max === corresponding.max
+      );
+    })
+  );
+}
+
+function EncounterCharts({
   areaName,
+  hack,
+  hackVersion,
   slots,
 }: {
   readonly areaName: string;
+  readonly hack: Hack;
+  readonly hackVersion: string;
   readonly slots: readonly EncounterSlot[];
 }): React.JSX.Element {
+  const charts = buildEncounterCharts(slots);
+  const hackLabel = hack === "sacred_gold" ? "Sacred Gold" : "Storm Silver";
   return (
-    <div className="table-scroll">
-      <table>
-        <caption>{areaName}: published wild encounter slots</caption>
-        <thead>
-          <tr>
-            <th scope="col">Slot</th>
-            <th scope="col">Species / form</th>
-            <th scope="col">Method</th>
-            <th scope="col">Time of day</th>
-            <th scope="col">Level range</th>
-            <th scope="col">Slot share</th>
-            <th scope="col">Source</th>
-          </tr>
-        </thead>
-        <tbody>
-          {slots.map((slot, index) => (
-            <tr key={`${slot.method}-${slot.time_of_day}-${String(slot.slot)}-${String(index)}`}>
-              <td>{String(slot.slot)}</td>
-              <td>
-                {slot.species.name}
-                {slot.species.form === 0 ? "" : ` (Form ${String(slot.species.form)})`}
-              </td>
-              <td>{slot.method.replaceAll("_", " ")}</td>
-              <td>{slot.time_of_day === "all" ? "All day (no split)" : slot.time_of_day}</td>
-              <td>
-                {String(slot.min_level)}–{String(slot.max_level)}
-              </td>
-              <td>{formatBasisPoints(slot.rate_bp)}</td>
-              <td>
-                <SourceDisclosure
-                  label={`Species name source for ${slot.species.name}`}
-                  value={slot.species.provenance}
-                />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="encounter-charts">
+      {charts.map((chart) => {
+        const title = methodLabel(chart.method);
+        const isOverlay = [
+          "swarm",
+          "surf_swarm",
+          "night_fishing",
+          "meridian_sound",
+          "pastoral_sound",
+        ].includes(chart.method);
+        const split = chart.timeFamily === "split";
+        const captionTime =
+          chart.timeFamily === "all"
+            ? "all day"
+            : chart.timeFamily === "split"
+              ? "morning, day, and night"
+              : timeLabel(chart.times[0] ?? "");
+        return (
+          <section
+            className="method-chart"
+            key={`${chart.method}-${chart.timeFamily}-${chart.times[0] ?? ""}`}
+          >
+            <h4>{title}</h4>
+            {isOverlay && (
+              <p className="overlay-note">
+                {chart.method === "night_fishing"
+                  ? "Partial replacement-slot table, not standalone encounter frequency. Producer combines Good Rod and Super Rod slot shares here; the total is not a per-rod selection probability."
+                  : "Partial replacement-slot table; not standalone encounter frequency."}
+              </p>
+            )}
+            <div
+              className="table-scroll chart-scroll"
+              role="region"
+              tabIndex={0}
+              aria-label={`Scroll ${title} encounter chart horizontally`}
+            >
+              <table className="encounter-chart">
+                <caption>{`${areaName} · ${hackLabel} ${hackVersion} · ${captionTime}`}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" rowSpan={split ? 2 : 1}>
+                      Pokémon
+                    </th>
+                    <th scope="col" rowSpan={split ? 2 : 1}>
+                      Levels
+                    </th>
+                    {split ? (
+                      <th scope="colgroup" colSpan={3}>
+                        Slot share
+                      </th>
+                    ) : (
+                      <th scope="col">
+                        {chart.timeFamily === "all"
+                          ? "Slot share (all day)"
+                          : `Slot share (${timeLabel(chart.times[0] ?? "")})`}
+                      </th>
+                    )}
+                    <th scope="col" rowSpan={split ? 2 : 1}>
+                      Sources
+                    </th>
+                  </tr>
+                  {split && (
+                    <tr>
+                      {chart.times.map((time) => (
+                        <th scope="col" key={time}>
+                          {timeLabel(time)}
+                        </th>
+                      ))}
+                    </tr>
+                  )}
+                </thead>
+                <tbody>
+                  {chart.rows.map((row) => {
+                    const presentCells = chart.times.flatMap((time) => {
+                      const cell = row.cells[time];
+                      return cell === null || cell === undefined ? [] : [cell];
+                    });
+                    const levelsMatch = presentCells.every((cell) =>
+                      sameLevels(presentCells[0]?.levels ?? [], cell.levels),
+                    );
+                    const sources = presentCells.flatMap((cell) => cell.slots);
+                    return (
+                      <tr key={`${row.species.id}-${row.species.form}`}>
+                        <th scope="row" className="pokemon-cell">
+                          <PokemonSprite
+                            key={`${row.species.id}-${row.species.form}`}
+                            species={row.species}
+                          />
+                          <span>
+                            {row.species.name}
+                            {row.species.form === 0 ? "" : ` (Form ${String(row.species.form)})`}
+                          </span>
+                        </th>
+                        <td className="levels-cell">
+                          {levelsMatch
+                            ? formatLevels(presentCells[0]?.levels ?? [])
+                            : chart.times
+                                .flatMap((time) => {
+                                  const cell = row.cells[time];
+                                  return cell === null || cell === undefined
+                                    ? []
+                                    : [`${timeLabel(time)}: ${formatLevels(cell.levels)}`];
+                                })
+                                .map((line) => <div key={line}>{line}</div>)}
+                        </td>
+                        {chart.times.map((time) => {
+                          const cell = row.cells[time];
+                          return (
+                            <td className="rate-cell" key={time}>
+                              {cell === null || cell === undefined
+                                ? "—"
+                                : formatBasisPoints(cell.rateBp)}
+                            </td>
+                          );
+                        })}
+                        <td>
+                          <details className="source-disclosure">
+                            <summary>{`Sources for ${row.species.name}`}</summary>
+                            <pre>
+                              {JSON.stringify(
+                                {
+                                  speciesProvenance: row.species.provenance,
+                                  slots: sources,
+                                },
+                                null,
+                                2,
+                              )}
+                            </pre>
+                          </details>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        );
+      })}
+      <p className="chart-legend">
+        — = no slot published for this time; not proof of impossibility.
+      </p>
+      <p className="sprite-attribution">
+        Sprites: <a href="https://archives.bulbagarden.net/">Bulbagarden Archives</a>
+        {" · "}
+        <a href="/pokemon-sprites/bulbagarden/manifest.json">Sprite sources</a>
+      </p>
     </div>
   );
 }
 
 function EncounterDetailSection({
   detailState,
+  dataset,
+  areaId,
   onRetry,
 }: {
   readonly detailState: LoadState<AreaDetail>;
+  readonly dataset: DatasetIdentity | null;
+  readonly areaId: number | null;
   readonly onRetry: () => void;
 }): React.JSX.Element {
+  const matchingDetail =
+    dataset !== null &&
+    areaId !== null &&
+    detailState.kind === "ready" &&
+    detailState.value.area.id === areaId;
   return (
     <section aria-labelledby="detail-heading">
-      <h2 id="detail-heading">Encounter slots</h2>
-      {detailState.kind === "idle" && <p>Select an area to view its published slots.</p>}
-      {detailState.kind === "loading" && <p role="status">Loading encounter slots…</p>}
-      {detailState.kind === "failed" && (
+      <h2 id="detail-heading">Wild Pokémon</h2>
+      {dataset === null && <p>Select a dataset and area to view its published charts.</p>}
+      {dataset !== null && areaId === null && <p>Select an area to view its published charts.</p>}
+      {dataset !== null && areaId !== null && detailState.kind === "loading" && (
+        <p role="status">Loading encounter charts…</p>
+      )}
+      {dataset !== null && areaId !== null && detailState.kind === "idle" && (
+        <p role="status">Loading encounter charts…</p>
+      )}
+      {dataset !== null && areaId !== null && detailState.kind === "ready" && !matchingDetail && (
+        <p role="status">Loading encounter charts…</p>
+      )}
+      {dataset !== null && areaId !== null && detailState.kind === "failed" && (
         <p role="alert">
           Could not load this area: {detailState.message}{" "}
           <button type="button" onClick={onRetry}>
@@ -175,44 +365,50 @@ function EncounterDetailSection({
           </button>
         </p>
       )}
-      {detailState.kind === "ready" && (
-        <div className="area-detail">
-          <h3>
-            {detailState.value.area.name} <span>Zone {String(detailState.value.area.id)}</span>
-          </h3>
-          <p>Region: {detailState.value.area.region}</p>
-          <SourceDisclosure label="Area sources" value={detailState.value.area.provenance} />
-          {detailState.value.encounters === null ? (
-            <p className="empty-state">
-              No encounter table was published for this area. This does not establish that
-              encounters are impossible in the game.
-            </p>
-          ) : detailState.value.encounters.slots.length === 0 ? (
-            <>
-              <SourceDisclosure
-                label="Encounter table source"
-                value={detailState.value.encounters.provenance}
-              />
-              <p className="empty-state">The published encounter table contains no slots.</p>
-            </>
-          ) : (
-            <>
-              <p className="rate-note">
-                Slot share is the chance of selecting a slot after an encounter occurs; it is not
-                encounter frequency.
+      {dataset !== null &&
+        areaId !== null &&
+        detailState.kind === "ready" &&
+        detailState.value.area.id === areaId && (
+          <div className="area-detail">
+            <h3>
+              {detailState.value.area.name} <span>Zone {String(detailState.value.area.id)}</span>
+            </h3>
+            <p>Region: {detailState.value.area.region}</p>
+            <SourceDisclosure label="Area sources" value={detailState.value.area.provenance} />
+            {detailState.value.encounters === null ? (
+              <p className="empty-state">
+                No encounter table was published for this area. This does not establish that
+                encounters are impossible in the game.
               </p>
-              <SourceDisclosure
-                label="Encounter table source"
-                value={detailState.value.encounters.provenance}
-              />
-              <EncounterSlotTable
-                areaName={detailState.value.area.name}
-                slots={detailState.value.encounters.slots}
-              />
-            </>
-          )}
-        </div>
-      )}
+            ) : detailState.value.encounters.slots.length === 0 ? (
+              <>
+                <SourceDisclosure
+                  label="Encounter table source"
+                  value={detailState.value.encounters.provenance}
+                />
+                <p className="empty-state">The published encounter table contains no slots.</p>
+              </>
+            ) : (
+              <>
+                <p className="rate-note">
+                  Rates are producer-published slot shares grouped by method and time. They are not
+                  per-step encounter frequencies; overlay methods may have partial replacement-slot
+                  totals.
+                </p>
+                <SourceDisclosure
+                  label="Encounter table source"
+                  value={detailState.value.encounters.provenance}
+                />
+                <EncounterCharts
+                  areaName={detailState.value.area.name}
+                  hack={dataset.game.hack}
+                  hackVersion={dataset.game.hack_version}
+                  slots={detailState.value.encounters.slots}
+                />
+              </>
+            )}
+          </div>
+        )}
     </section>
   );
 }
@@ -272,6 +468,10 @@ export function App(): React.JSX.Element {
   const datasetsForHack = datasets.filter((dataset) => dataset.game.hack === selectedHack);
   const areas = areaState.kind === "ready" ? areaState.value : [];
 
+  const selectedDataset =
+    datasets.find(
+      (dataset) => dataset.id === selectedDatasetId && dataset.game.hack === selectedHack,
+    ) ?? null;
   useEffect(() => {
     let active = true;
     const load = async (): Promise<void> => {
@@ -315,7 +515,7 @@ export function App(): React.JSX.Element {
         <p className="site-name">SGSS Atlas</p>
         <h1>Wild encounters</h1>
         <p>
-          Select a hack, dataset, and area to inspect its published encounter slots and sources.
+          Select a hack, dataset, and area to inspect its published wild Pokémon charts and sources.
         </p>
       </header>
 
@@ -434,7 +634,12 @@ export function App(): React.JSX.Element {
         </div>
       </section>
 
-      <EncounterDetailSection detailState={detailState} onRetry={reloadDetail} />
+      <EncounterDetailSection
+        detailState={detailState}
+        dataset={selectedDataset}
+        areaId={selectedAreaId === "" ? null : Number(selectedAreaId)}
+        onRetry={reloadDetail}
+      />
       <ServiceStatusSection status={status} />
     </main>
   );

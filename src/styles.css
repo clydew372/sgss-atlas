@@ -31,6 +31,7 @@ h1,
 h2,
 h3 {
   line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 section {
@@ -164,6 +165,111 @@ dd {
   overflow-wrap: anywhere;
 }
 
+.encounter-charts,
+.method-chart {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.method-chart h4 {
+  background: #b8d890;
+  border: 1px solid #93a67b;
+  color: #202122;
+  margin-block: 1rem 0.5rem;
+  padding: 0.45rem 0.6rem;
+}
+
+.overlay-note,
+.chart-legend,
+.sprite-attribution {
+  background: #f4f8ef;
+  border: 1px solid #93a67b;
+  color: #202122;
+  padding: 0.45rem 0.6rem;
+}
+.sprite-attribution a {
+  color: #202122;
+  text-decoration: underline;
+  text-decoration-thickness: 0.1em;
+  text-underline-offset: 0.15em;
+}
+
+.overlay-note {
+  margin-block: 0.4rem;
+}
+
+.chart-scroll {
+  background: #ffffff;
+  border: 1px solid #93a67b;
+  color: #202122;
+  overscroll-behavior-x: contain;
+}
+
+.encounter-chart {
+  background: #ffffff;
+  border: 1px solid #93a67b;
+  color: #202122;
+  min-width: 42rem;
+}
+
+.encounter-chart th,
+.encounter-chart td {
+  border-color: #93a67b;
+}
+
+.encounter-chart thead th {
+  background: #d7ebbc;
+  color: #202122;
+}
+
+.encounter-chart tbody tr:nth-child(even) {
+  background: #f4f8ef;
+}
+
+.encounter-chart tbody tr:nth-child(odd) {
+  background: #ffffff;
+}
+
+.pokemon-cell {
+  min-width: 10rem;
+}
+
+.pokemon-sprite {
+  display: inline-block;
+  height: 32px;
+  margin-inline-end: 0.4rem;
+  object-fit: none;
+  vertical-align: middle;
+  width: 32px;
+}
+
+.sprite-unavailable {
+  display: inline-block;
+  font-size: 0.65rem;
+  line-height: 1.1;
+  margin-inline-end: 0.4rem;
+  vertical-align: middle;
+  width: 2.5rem;
+}
+
+.levels-cell {
+  min-width: 7rem;
+}
+
+.rate-cell {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.encounter-chart .source-disclosure {
+  min-width: 9rem;
+}
+
+.chart-legend,
+.sprite-attribution {
+  margin-block: 0.6rem;
+}
 @media (max-width: 22rem) {
   body {
     padding: 0.75rem;

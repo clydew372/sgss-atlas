@@ -2,6 +2,34 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-03 — Bulbagarden wild encounter charts
+
+* Replaced the flat slot list with method- and time-specific charts. Integer
+  slot shares stay partial; absent cells remain distinct from published zero
+  rates; level unions preserve gaps; source slots and producer provenance remain
+  inspectable. Rates are identified as source shares, not per-step encounter
+  frequencies; the night-fishing overlay calls out its combined Good/Super Rod
+  total as not a per-rod probability. Added a forward migration for the current
+  `surf_swarm` and `night_fishing` methods without changing the historical
+  migration.
+* Downloaded and verified all 493 canonical `MS3.png` originals from Bulbagarden
+  Archives. The local manifest records each source URL, timestamp, dimensions,
+  size, and SHA-1. Vite copies the original bytes into the API-served build.
+* Extracted and attested both Sacred Gold and Storm Silver v1.05 schema-8.0.0
+  datasets with the producer runbook, then imported them into an isolated
+  PostgreSQL cluster. Both imports retain 6,291 encounter slots with no
+  standard-data fallback.
+  Dataset IDs: Sacred Gold `f941221d-52df-421e-b82e-4872b50b450d`; Storm
+  Silver `fe95f323-28c7-446f-b8f3-a19f9a2ab1be`. JSON SHA-256: Sacred Gold
+  `89378c6b19cacb27f33662c0f43678a11f25bc8a44f965d185a7467a095557fe`;
+  Storm Silver `87b5a6683668482551b66d69ccff111d83b248f55917ff88580a0da7552b1487`.
+* Compared Route 29 zone 33 against source JSON for both hacks: 43 source/API
+  slots per hack and 15 rendered species rows with no rate, level, or source-slot
+  mismatches. Exercised surf, rods, all published overlays, error/retry,
+  unpublished and empty tables, image failure, and delayed stale-area switching.
+  At 320px the document stayed 320px wide; only chart regions overflowed. All 15
+  Route 29 icons loaded at 32×32 from the same origin.
+
 ## 2026-10-03 — Restore importer rejection fixtures
 
 * Producer commit `77236e056982c0952eba89b64c52524b9e037515` replaced standalone negative datasets with recipes over `fixtures/dataset-v3/valid.json`. Atlas now creates its negative datasets with the producer's checked `fixtures::apply_case` interpreter instead of including the removed files.
