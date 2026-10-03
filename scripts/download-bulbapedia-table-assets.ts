@@ -164,6 +164,19 @@ const generationIvTypeOverrides: Readonly<Record<number, readonly string[]>> = {
   439: ["Psychic"],
   468: ["Normal", "Flying"],
 };
+function buildPaletteSources() {
+  return {
+    nationalDex: nationalDexSourceUrl,
+    typeColors: typeColorSourceUrl,
+    generationIvTypeOverrides: {
+      sourceUrl: generationTypeChangesSourceUrl,
+      entries: Object.entries(generationIvTypeOverrides).map(([speciesId, types]) => ({
+        speciesId: Number(speciesId),
+        types,
+      })),
+    },
+  };
+}
 
 function requirePng(
   bytes: Buffer,
@@ -447,17 +460,7 @@ async function downloadAssets(): Promise<PublishedImage[]> {
     });
   }
   const speciesEntries = await fetchNationalDexTypes();
-  const paletteSources = {
-    nationalDex: nationalDexSourceUrl,
-    typeColors: typeColorSourceUrl,
-    generationIvTypeOverrides: {
-      sourceUrl: generationTypeChangesSourceUrl,
-      entries: Object.entries(generationIvTypeOverrides).map(([speciesId, types]) => ({
-        speciesId: Number(speciesId),
-        types,
-      })),
-    },
-  };
+  const paletteSources = buildPaletteSources();
   await writeFile(
     manifestPath,
     `${JSON.stringify({ sourcePage: "https://bulbapedia.bulbagarden.net/wiki/Johto_Route_31", paletteSources, icons: publishedImages }, null, 2)}\n`,
@@ -473,17 +476,7 @@ async function refreshPalettes(): Promise<PublishedImage[]> {
   if (!Array.isArray(manifest.icons))
     throw new Error("Ancillary image manifest must exist before refreshing palettes");
   const speciesEntries = await fetchNationalDexTypes();
-  const paletteSources = {
-    nationalDex: nationalDexSourceUrl,
-    typeColors: typeColorSourceUrl,
-    generationIvTypeOverrides: {
-      sourceUrl: generationTypeChangesSourceUrl,
-      entries: Object.entries(generationIvTypeOverrides).map(([speciesId, types]) => ({
-        speciesId: Number(speciesId),
-        types,
-      })),
-    },
-  };
+  const paletteSources = buildPaletteSources();
   await createPresentation(speciesEntries, manifest.icons);
   await writeFile(
     manifestPath,

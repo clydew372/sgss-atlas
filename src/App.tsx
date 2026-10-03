@@ -8,6 +8,7 @@ import {
   type AreaDetail,
   type AreaSummary,
   type DatasetIdentity,
+  type AreaListSummary,
   type Hack,
   type SlotSpecies,
 } from "./api";
@@ -55,6 +56,56 @@ interface AreaChoice {
   readonly key: string;
   readonly area: AreaSummary;
   readonly datasets: readonly DatasetIdentity[];
+}
+function buildAreaChoices(
+  lists: readonly {
+    readonly dataset: DatasetIdentity;
+    readonly areas: readonly AreaListSummary[];
+  }[],
+): readonly AreaChoice[] {
+  const choices = new Map<
+    string,
+    {
+      key: string;
+      area: AreaSummary;
+      datasets: DatasetIdentity[];
+      hasEncounters: boolean;
+    }
+  >();
+  for (const { dataset, areas } of lists) {
+    for (const area of areas) {
+      const key = areaKey(area);
+      const existing = choices.get(key);
+      if (existing) {
+        existing.datasets.push(dataset);
+        existing.hasEncounters ||= area.has_encounters;
+      } else {
+        const { has_encounters, ...summary } = area;
+        choices.set(key, {
+          key,
+          area: summary,
+          datasets: [dataset],
+          hasEncounters: has_encounters,
+        });
+      }
+    }
+  }
+  const retainedChoices: AreaChoice[] = [];
+  for (const candidate of choices.values()) {
+    if (candidate.hasEncounters) {
+      retainedChoices.push({
+        key: candidate.key,
+        area: candidate.area,
+        datasets: candidate.datasets,
+      });
+    }
+  }
+  return retainedChoices.sort(
+    (left, right) =>
+      left.area.id - right.area.id ||
+      left.area.name.localeCompare(right.area.name) ||
+      left.area.region.localeCompare(right.area.region),
+  );
 }
 
 interface PairedAreas {
@@ -584,54 +635,7 @@ export function App(): React.JSX.Element {
             throw new ApiError(`${hackName(dataset.game.hack)}: ${failureMessage(error)}`);
           }
         }),
-      ).then((lists) => {
-        const choices = new Map<
-          string,
-          {
-            key: string;
-            area: AreaSummary;
-            datasets: DatasetIdentity[];
-            hasEncounters: boolean;
-          }
-        >();
-        for (const { dataset, areas } of lists) {
-          for (const area of areas) {
-            const key = areaKey(area);
-            const existing = choices.get(key);
-            if (existing) {
-              existing.datasets.push(dataset);
-              existing.hasEncounters ||= area.has_encounters;
-            } else {
-              const { has_encounters, ...summary } = area;
-              choices.set(key, {
-                key,
-                area: summary,
-                datasets: [dataset],
-                hasEncounters: has_encounters,
-              });
-            }
-          }
-        }
-        const retainedChoices: AreaChoice[] = [];
-        for (const candidate of choices.values()) {
-          if (candidate.hasEncounters) {
-            retainedChoices.push({
-              key: candidate.key,
-              area: candidate.area,
-              datasets: candidate.datasets,
-            });
-          }
-        }
-        return {
-          key: listKey,
-          choices: retainedChoices.sort(
-            (left, right) =>
-              left.area.id - right.area.id ||
-              left.area.name.localeCompare(right.area.name) ||
-              left.area.region.localeCompare(right.area.region),
-          ),
-        };
-      });
+      ).then((lists) => ({ key: listKey, choices: buildAreaChoices(lists) }));
     }, [datasetState, datasets, listKey]),
   );
   const matchingAreas = areaState.kind === "ready" && areaState.value.key === listKey;
