@@ -2,7 +2,45 @@
 
 Notable changes, newest first. One entry per work item.
 
-## 2026-10-03 — Encounter-only Bulbapedia tables
+## 2026-10-03 — Paired Sacred Gold and Storm Silver encounter tables
+
+* The latest request supersedes the selected-hack-only encounter display and
+  hack-first navigation recorded below. The browser keeps separate explicit
+  Sacred Gold and Storm Silver dataset selectors and presents both datasets in
+  one Route 31-style table. Exact matching published facts may share a row;
+  differing facts remain separate and rates are never combined across hacks.
+* Area choices are combined only for matching numeric id, exact name, and
+  region; unmatched areas remain available for their owning hack. The existing
+  dataset-scoped API routes and producer facts remain unchanged.
+* Independent producer-to-DOM comparison passed 1,244 exact time/rate/level cells
+  across 20 areas in both hacks, including all 14 areas whose encounter slots
+  differ between the two raw datasets. Final-bundle spot checks repeated Route 8
+  and Route 31. The domain reviewer independently compared ten real API responses
+  with raw area, species, slot, and provenance facts; no consumer mismatches.
+* Supplemental browser interception verified per-hack missing dataset, unmatched
+  area, unpublished and empty tables, list/detail failure and Retry, each area
+  identity field mismatch, mismatched response metadata, paired loading, late
+  area responses, and a late previous-dataset response after changing only SS.
+  Duplicate version labels retained short-id disambiguation; 0.01% stayed exact.
+* Live UI review covered shared/exclusive rows, both dataset selectors, method
+  sections, local native-resolution sprites, 320px keyboard scrolling, focus,
+  enlarged text, dark preference, and accessible table headers. Inactive game
+  labels now use normal-weight strikethrough as a non-color cue; SG/SS text
+  contrast is 5.61:1/5.39:1 on white. Visible legends/notes remain intentionally
+  absent; meanings remain in accessibility labels and hover titles.
+* Domain review corrected contradictory provenance promises and stale current-v4
+  oracle prose. The combined projection exposes display facts only, not one
+  hack's originals under a shared label; the scoped API retains both sources.
+  Historical v4 audit evidence stays historical. Both reviews have no remaining
+  blocking findings. The full integration gate, ten projection tests (42
+  assertions), and production build passed. Text enlargement was DOM font
+  scaling, not native browser zoom; no spoken screen-reader claim.
+
+## 2026-10-03 — Encounter-only Bulbapedia tables (historical)
+
+This earlier selected-hack-only presentation was superseded by the paired-table
+request above. The checks recorded here describe that earlier implementation.
+
 
 * Replaced the method cards with one table matching the downloaded
   [Johto Route 31](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_31)

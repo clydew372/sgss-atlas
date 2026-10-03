@@ -9,6 +9,28 @@
 * **Bulbagarden encounter charts:** Added method/time-family tables with source-slot disclosure, exact canonical icon acquisition, and the forward method-constraint migration. Both producer schema-8.0.0 Sacred Gold/Storm Silver v1.05 datasets were re-extracted, attested, and imported into an isolated cluster. Route 29 zone 33 was compared against source JSON through API and browser with no mismatches; mobile, overlay, retry, empty/unpublished, sprite-failure, and stale-area behavior were exercised. Details and dataset checksums are in the [changelog](../../CHANGELOG.md).
 * **Encounter-only wiki presentation:** The player-facing request supersedes visible source/service panels, without changing API provenance or operational endpoints. Downloaded Route 31 HTML/wikitext/CSS and original art into an organized local cache; matched the table presentation and added documented local method/time assets and decorative Gen IV palettes. Independent raw producer-to-DOM comparison passed 218 exact fact cells across four areas in both hacks. See the [changelog](../../CHANGELOG.md). Reference-first work read McConnell *Code Complete* ch. 5, Beizer *Software Testing Techniques* ch. 10, Tidwell *Designing Interfaces* ch. 7, Norman *The Design of Everyday Things* ch. 1, Krug *Don't Make Me Think* chs. 6 and 12, Richards/Ford *Fundamentals of Software Architecture* ch. 21, and Wiegers/Beatty *Software Requirements* ch. 28.
 * **Presentation verification and sweep:** `bun run gate`, six projection tests, the offline 14-PNG/493-palette check, and the production build passed. Live UI review verified both hacks and the largest table, exact reference style measurements, 320px keyboard scrolling, doubled text, and light colors under dark emulation. Domain findings were corrected with accessible share/overlay descriptions and own-key method lookups; the prototype-name ordering regression failed before and passed afterward. Supplemental unknown/form/zero/gap/image-failure and recovery cases rendered correctly. Removed obsolete service clients and aligned current requirements/models with the encounter-only request. Sweep retained applicable workflow triggers, unchanged API/performance boundaries, and unchanged suppression policy; no prompt-shaped artifact or measured Rust path changed.
+* **Paired Sacred Gold/Storm Silver encounter tables:** The current request
+  supersedes selected-hack-only display and hack-first navigation. Current
+  requirements, state model, serving architecture, system concept, README, and
+  changelog now reflect the implemented two-dataset flow. Independent raw-to-DOM
+  proof covered 1,244 fact cells across 20 areas, including all 14 differing
+  hack tables. Browser checks exercised per-hack absence, list/detail retries,
+  id/name/region collisions, returned metadata, paired loading, late area and
+  dataset responses, explicit dataset labels, and unchanged local artwork.
+  Full integration gate, ten projection tests, and production build passed.
+  Live UI review's color-only/contrast findings were corrected and rechecked;
+  no visible legend is an intentional user requirement. Domain review corrected
+  source-display and schema-oracle wording and confirmed no outstanding findings.
+  The display-only combined projection does not mislabel one hack's originals
+  as shared source evidence; the scoped API retains them. Sweep removed obsolete
+  single-hack navigation/local splitting and restored accidentally omitted prior
+  log entries. Existing API, performance boundaries, suppression policy, and
+  workflow triggers remain applicable; no prompt-shaped artifact changed.
+  Reference-first work read Wiegers/Beatty *Software Requirements* ch. 28,
+  McConnell *Code Complete* ch. 5, Beizer *Software Testing Techniques* ch. 10,
+  Richards/Ford *Fundamentals of Software Architecture* ch. 21, Tidwell
+  *Designing Interfaces* ch. 7, Norman *The Design of Everyday Things* ch. 1,
+  and Krug *Don't Make Me Think* chs. 6 and 12.
 
 ## 2026-09-24
 

@@ -197,6 +197,28 @@ button {
   font-weight: 700;
 }
 
+.encounter-chart .game-cell.sacred_gold {
+  background: #e8b502;
+}
+
+.encounter-chart .game-cell.storm_silver {
+  background: #aab9cf;
+}
+
+.encounter-chart .game-cell.inactive-game {
+  background: #ffffff;
+  font-weight: 400;
+  text-decoration: line-through;
+}
+
+.encounter-chart .inactive-game.sacred_gold {
+  color: #806400;
+}
+
+.encounter-chart .inactive-game.storm_silver {
+  color: #626b78;
+}
+
 .encounter-chart .pokemon-cell {
   font-weight: 400;
   white-space: nowrap;

@@ -1,7 +1,187 @@
 import { describe, expect, test } from "bun:test";
 import type { EncounterSlot, SlotSpecies } from "./api";
-import { buildEncounterCharts, formatBasisPoints, formatLevels } from "./encounterCharts";
+import {
+  buildCombinedEncounterCharts,
+  buildEncounterCharts,
+  formatBasisPoints,
+  formatLevels,
+} from "./encounterCharts";
 
+describe("combined encounter chart projection for synthetic inputs", () => {
+  test("shares identical aggregated facts without summing rates across hacks", () => {
+    const first = syntheticSlot({
+      slot: 0,
+      method: "grass",
+      time_of_day: "morning",
+      rate_bp: 2000,
+      min_level: 2,
+      max_level: 2,
+    });
+    const second = syntheticSlot({ ...first, slot: 1, rate_bp: 500, min_level: 4, max_level: 5 });
+    const charts = buildCombinedEncounterCharts([
+      {
+        hack: "storm_silver",
+        slots: [
+          { ...first, rate_bp: 1500 },
+          { ...second, rate_bp: 1000 },
+        ],
+      },
+      { hack: "sacred_gold", slots: [first, second] },
+    ]);
+    expect(
+      charts[0]?.rows.map((row) => ({
+        games: row.games,
+        rate: row.cells["morning"]?.rateBp,
+        levels: formatLevels(row.cells["morning"]?.levels ?? []),
+        night: row.cells["night"],
+      })),
+    ).toEqual([
+      {
+        games: ["sacred_gold", "storm_silver"],
+        rate: 2500,
+        levels: "2, 4–5",
+        night: null,
+      },
+    ]);
+  });
+
+  test("keeps differing rates, levels, zero versus absence, and exclusive species hack-specific", () => {
+    const make = (id: number, rate: number, level: number, time = "morning") =>
+      syntheticSlot({
+        slot: id,
+        method: "grass",
+        time_of_day: time,
+        rate_bp: rate,
+        min_level: level,
+        max_level: level,
+        species: syntheticSpecies(id),
+      });
+    const charts = buildCombinedEncounterCharts([
+      {
+        hack: "sacred_gold",
+        slots: [
+          make(2, 1000, 4),
+          make(3, 1000, 4),
+          make(4, 1000, 4),
+          make(4, 0, 4, "night"),
+          make(6, 1000, 4),
+        ],
+      },
+      {
+        hack: "storm_silver",
+        slots: [make(2, 2000, 4), make(3, 1000, 5), make(4, 1000, 4), make(5, 1000, 4)],
+      },
+    ]);
+    const rows = charts[0]?.rows ?? [];
+    expect(
+      rows.map((row) => [
+        row.species.id,
+        row.games,
+        row.cells["morning"]?.rateBp,
+        formatLevels(row.cells["morning"]?.levels ?? []),
+        row.cells["night"]?.rateBp ?? null,
+      ]),
+    ).toEqual([
+      [2, ["sacred_gold"], 1000, "4", null],
+      [2, ["storm_silver"], 2000, "4", null],
+      [3, ["sacred_gold"], 1000, "4", null],
+      [3, ["storm_silver"], 1000, "5", null],
+      [4, ["sacred_gold"], 1000, "4", 0],
+      [4, ["storm_silver"], 1000, "4", null],
+      [5, ["storm_silver"], 1000, "4", null],
+      [6, ["sacred_gold"], 1000, "4", null],
+    ]);
+  });
+
+  test("splits unequal time levels and retains exact families, unknown literals, and overlays", () => {
+    const make = (time: string, rate: number, min: number, max = min, method = "grass") =>
+      syntheticSlot({
+        slot: 0,
+        method,
+        time_of_day: time,
+        rate_bp: rate,
+        min_level: min,
+        max_level: max,
+      });
+    const slots = [
+      make("morning", 10, 2),
+      make("day", 20, 4),
+      make("all", 30, 2),
+      make("__proto__", 40, 8),
+      make("night", 50, 6, 6, "surf_swarm"),
+    ];
+    const charts = buildCombinedEncounterCharts([
+      { hack: "storm_silver", slots },
+      { hack: "sacred_gold", slots },
+    ]);
+    expect(charts.map(({ method, timeFamily }) => `${method}/${timeFamily}`)).toEqual([
+      "grass/split",
+      "grass/all",
+      "grass/other",
+      "surf_swarm/split",
+    ]);
+    expect(
+      charts[0]?.rows.map((row) => [
+        row.games,
+        row.cells["morning"]?.rateBp ?? null,
+        row.cells["day"]?.rateBp ?? null,
+        formatLevels((row.cells["morning"] ?? row.cells["day"])?.levels ?? []),
+      ]),
+    ).toEqual([
+      [["sacred_gold", "storm_silver"], 10, null, "2"],
+      [["sacred_gold", "storm_silver"], null, 20, "4"],
+    ]);
+    expect(charts[1]?.rows[0]?.cells["all"]?.rateBp).toBe(30);
+    expect(charts[2]?.rows[0]?.cells["__proto__"]?.rateBp).toBe(40);
+    expect(charts[3]?.rows[0]?.cells["night"]?.rateBp).toBe(50);
+    expect(buildCombinedEncounterCharts([])).toEqual([]);
+    expect(
+      buildCombinedEncounterCharts([
+        { hack: "sacred_gold", slots: [] },
+        { hack: "storm_silver", slots },
+      ]).flatMap((chart) => chart.rows.map((row) => row.games)),
+    ).toEqual(Array.from({ length: 5 }, () => ["storm_silver"]));
+  });
+
+  test("preserves forms and names and keeps game order independent of shuffled inputs", () => {
+    const make = (id: number, form: number, name: string) =>
+      syntheticSlot({
+        slot: id,
+        method: "grass",
+        time_of_day: "morning",
+        rate_bp: 1,
+        min_level: 1,
+        max_level: 1,
+        species: syntheticSpecies(id, form, name),
+      });
+    const common = [make(1, 0, "Alpha"), make(1, 1, "Alpha"), make(2, 0, "Alpha")];
+    const gold = [...common, make(3, 0, "Before")];
+    const silver = [...common, make(3, 0, "After")];
+    const forward = buildCombinedEncounterCharts([
+      { hack: "storm_silver", slots: silver },
+      { hack: "sacred_gold", slots: gold },
+    ]);
+    const reverse = buildCombinedEncounterCharts([
+      { hack: "sacred_gold", slots: [...gold].reverse() },
+      { hack: "storm_silver", slots: [...silver].reverse() },
+    ]);
+    expect(forward).toEqual(reverse);
+    expect(
+      forward[0]?.rows.map((row) => [
+        row.species.id,
+        row.species.form,
+        row.species.name,
+        row.games,
+      ]),
+    ).toEqual([
+      [1, 0, "Alpha", ["sacred_gold", "storm_silver"]],
+      [1, 1, "Alpha", ["sacred_gold", "storm_silver"]],
+      [2, 0, "Alpha", ["sacred_gold", "storm_silver"]],
+      [3, 0, "After", ["storm_silver"]],
+      [3, 0, "Before", ["sacred_gold"]],
+    ]);
+  });
+});
 const syntheticSpecies = (id: number, form = 0, name = `Species ${id}`): SlotSpecies => ({
   id,
   form,

@@ -19,7 +19,7 @@ sources:
     title: Sacred Gold & Storm Silver Pokémon Locations
     author: human:Drayano
   - id: producer-contract
-    resource: "scope: schema-v4 model and conformance attester in the sibling sgss-data repository"
+    resource: "scope: producer-supported model and conformance attester in the sibling sgss-data repository"
     title: Producer-owned dataset schema and attestation boundary
     author: human:clydew372
 ---
@@ -28,14 +28,17 @@ sources:
 
 Sacred Gold and Storm Silver relocate and rebalance game data while their
 shipped guides are static documents. Atlas makes a bounded part of that data
-browsable in a browser: a user selects a hack, dataset, region, and area, then
-inspects published encounter tables and sprites. Producer provenance remains available through the API. Atlas consumes the
-complete producer-attested dataset but currently persists and serves only the
-area/encounter projection.[^producer-contract]
+browsable in a browser: the user explicitly selects a Sacred Gold dataset and a
+Storm Silver dataset, then selects a region and area. One paired encounter table
+shows published facts for both hacks, keeping differences distinct and making
+identical facts comparable without combining rates. Producer provenance remains
+inspectable per source row through the scoped API. Atlas consumes complete producer-attested datasets
+but currently persists and serves only the area/encounter projection.[^producer-contract]
 
-This is not a geographic map or a general guide in the current implementation:
-the browser surface is a set of accessible selectors and compact
-Bulbapedia-formatted encounter tables with method sections. Atlas makes no claim that guide text agrees with ROM-derived values.[^hack-docs]
+This is not a geographic map or a general game guide in the current
+implementation: the browser surface is accessible selectors and
+Bulbapedia-formatted encounter tables. Atlas makes no claim that guide text
+agrees with ROM-derived values.[^hack-docs]
 
 # Users
 
@@ -44,13 +47,15 @@ Bulbapedia-formatted encounter tables with method sections. Atlas makes no claim
 
 # Product boundary
 
-The importer validates the complete schema-versioned dataset through the producer's
-version-aware parser and conformance attester. Atlas then atomically publishes
-only dataset identity and the area/encounter serving projection in PostgreSQL.
-The HTTP API serves dataset selection, region-filtered area lists, and selected
-area encounter details; the browser displays slot shares, levels, species/forms,
-canonical Bulbagarden Archives icons. Technical provenance and operational status
-are API resources, not extra panels on player-facing encounter pages.
+The importer validates the complete schema-versioned dataset through the
+producer's version-aware parser and conformance attester. Atlas then atomically
+publishes only dataset identity and the area/encounter serving projection in
+PostgreSQL. Existing explicit dataset-scoped HTTP routes are unchanged. The
+browser reads both selected datasets through those routes and composes one
+paired view; it does not create backend joins or persistent cross-hack coupling.
+The display retains source shares and levels and canonical
+Bulbagarden Archives icons. Technical provenance and operational status remain
+API resources, not extra panels on encounter pages.
 
 The sibling `sgss-data` project owns ROM parsing, extraction, schema, and
 attestation. Atlas does not read ROM images or reimplement producer schema. See
@@ -58,18 +63,23 @@ attestation. Atlas does not read ROM images or reimplement producer schema. See
 and [R-02](requirements/r02-area-encounters.md) for the contract and acceptance
 checks.
 
-# Quality attributes
-
-1. **Data correctness and provenance.** Preserve producer facts and origins; identify known semantic-origin limitations rather than silently repairing them.
-2. **Usability and accessibility.** Keep controls operable and understandable across viewport sizes.
-3. **Testability and observability.** Make import, persistence, HTTP, and browser outcomes externally verifiable.
-4. **Maintainability.** Keep schema ownership and serving responsibilities explicit.
-5. **Responsiveness.** Meet measured API budgets; deployment latency remains unverified.
-6. **Security.** Validate external input and return deliberate errors. There are no user accounts or password/session surface.
+1. **Data correctness and provenance.** Preserve producer facts and origins;
+   identify known semantic-origin limitations rather than silently repairing
+   them. Cross-hack display matching never changes producer data.
+2. **Usability and accessibility.** Keep explicit dataset context and controls
+   understandable and operable across viewport sizes.
+3. **Testability and observability.** Make import, persistence, HTTP, and
+   browser outcomes externally verifiable.
+4. **Maintainability.** Keep schema ownership and serving responsibilities
+   explicit; keep paired composition in the browser.
+5. **Responsiveness.** Meet measured API budgets; deployment latency remains
+   unverified. No unmeasured paired-fetch performance claim is made.
+6. **Security.** Validate external input and return deliberate errors. There
+   are no user accounts or password/session surface.
 
 # Risks
 
-* **Producer-source correctness:** conformance verifies schema and invariants, not that each cited source span semantically substantiates a derived value. Known v4 limitations are documented in the ingestion architecture.
+* **Producer-source correctness:** conformance verifies schema and invariants, not that each cited source span semantically substantiates a derived value. Historical schema-v4 limitations are documented in the ingestion architecture; those counts are not assertions about current v8 artifacts.
 * **Scope:** the course evaluates both breadth and depth; the current shipped slice is narrower than the original concept.
 * **Provenance:** values without traceable source evidence are not trustworthy.
 * **Intellectual property:** ROM images and extracted ROM artwork are not redistributed. The browser bundles canonical Pokémon, method, and time icons downloaded from Bulbagarden Archives and records their source URLs and checksums in local manifests.

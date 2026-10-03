@@ -22,13 +22,13 @@ machines. This model is the oracle checklist, not an implementation outline.
 | --- | --- | --- |
 | Malformed JSON | Stop before database transaction | Error; all existing rows unchanged |
 | Unsupported schema major, including genuine v3 input | Producer version probe rejects before full parsing | Error names schema mismatch; all existing rows unchanged |
-| Typed but invalid conformance, including a v4 fact outside Atlas's projection | Producer attester rejects before transaction | Error names attestation failure; all existing rows unchanged |
+| Typed but invalid conformance, including a fact outside Atlas's projection | Producer attester rejects before transaction | Error; all existing rows unchanged |
 | Parsed and attested dataset | Begin one transaction; replace exact identity's children | One committed complete dataset |
 | Exact identity re-import | Same dataset identity, replace children | Same identity and no duplicate rows |
 | Different hack or dataset identity | New identity and child scope | Existing dataset facts remain unchanged |
 | Database write failure | Transaction rollback | Previous committed dataset remains valid |
 
-The definition-use pairs are complete source JSON → v4 typed dataset → full-document
+The definition-use pairs are complete source JSON → producer-supported typed dataset → full-document
 attestation → transaction → area/encounter projection → persisted provenance/API
 response. An unprojected fact is still validated before publication. A rejected
 input must never reach publication; a committed row must retain its source.
@@ -49,31 +49,71 @@ input must never reach publication; a committed row must retain its source.
   99.99%, and 100%. Values outside producer range cannot parse. Trimming decimal
   zeros is presentation only; published zero never becomes an absent-cell dash.
 
+## Paired-table decision table
+
+Each table cell is evaluated independently for the explicitly selected Sacred
+Gold and Storm Silver datasets. Dataset and area matching scopes all displayed
+facts; absence is never a claim about in-game availability.
+
+| Condition | Required display/action |
+| --- | --- |
+| Both selected datasets publish the same area id, exact name, and region | One shared area choice may be offered; fetch each dataset's details separately. |
+| Area identity does not match all three fields, or exists in only one dataset | Keep the area selectable only for its owning dataset; do not join by name or id alone. |
+| Same display row facts are identical across hacks, including method, exact time family/literal, species id/form/name, presence versus zero, rates, and complete levels | One row may show both game labels; do not add rates. |
+| Any paired row fact differs | Keep separate hack-specific display rows and preserve each source value. |
+| A dataset or matching area is absent | Show that per-hack state; never infer that encounters are unavailable. |
+| Area detail has `encounters: null` | Show “no published encounter table” for that hack, distinct from empty. |
+| A published encounter table has no slots | Show the published-empty state for that hack. |
+| Either required list/detail request fails | Block the misleading incomplete paired table and expose retry. |
+| A response arrives after the selected pair or area changed | Ignore it; only the response state keyed to the currently selected pair/area may render. |
+
 ## Browser state graph
 
-1. Initial → datasets loading → loaded or failure.
-2. Loaded → hack chosen → matching dataset chosen → area list loading → area list
-   loaded, filtered-empty, or failure.
-3. Area chosen → detail loading → encounter rows, no published table, or failure.
-4. Hack/dataset/region changes invalidate any previously selected area/detail;
-   stale asynchronous responses cannot overwrite the newer selection.
-5. Keyboard users can reach each labelled control, species/method link, and
-   horizontal table scroll region; focus remains visible during every transition.
-6. An encounter-only table uses the wiki's method sections and time colors.
-   Unequal time-level sets render as repeated species rows; the same method,
-   species/form, and time's original rate/levels remain associated exactly once.
-   Provenance and operational status are API resources, not browser panels.
+1. Initial → two explicit dataset selectors loading → identities loaded or
+   failure.
+2. A selected dataset identity is scoped to its hack; each hack's version and
+   short dataset id disambiguate labels.
+3. Selected dataset pair and region → fetch both area lists in parallel.
+   Shared area choices require identical numeric id, exact name, and region;
+   unmatched choices remain available for their owning dataset.
+4. Selected area → fetch both details in parallel through the existing scoped
+   routes. One response state is keyed to the selected dataset pair and area.
+5. Both details ready → paired table; missing dataset/area, unpublished table,
+   published empty table, or request failure remain explicit states per hack.
+   Failures block a partial table and offer retry.
+6. Pair, region, or area changes invalidate prior detail state. Late responses
+   cannot overwrite newer selections.
+7. Keyboard users can reach each labelled selector, species/method link, and
+   horizontal chart scroll region; focus remains visible during transitions.
+
+## Paired-table obligations
+
+* **Area identity:** test equal id/name/region as a shared choice, and each
+  single-field mismatch as separate ownership; verify no name-only or id-only
+  match.
+* **Row equality:** identical facts appear as one paired row without rate
+  addition; independently vary each match key and verify differing facts remain
+  separate and exact.
+* **Presence:** test missing row versus published zero; missing table versus
+  published empty table; absent dataset and area; none may imply impossibility.
+* **Failure and timing:** fail either side's lists/details and require a blocking
+  retryable error; deliver a previous pair/area response late and require no
+  stale replacement.
+* **Producer fidelity:** compare rendered rows to each producer dataset independently,
+  including overlays and partial shares. Compare origins through the scoped API.
+  Combined display rows contain no source-slot or provenance fields that could
+  misleadingly present one hack's originals as the other's.
 
 # Obligations
 
 * **C1/C2:** exercise parsing, full-document attestation, transaction success,
   and rollback branches; accepted and each rejected input must produce different
   observable outcomes.
-* **Unprojected v4 family:** mutate a valid fact in `area_connections`,
+* **Unprojected family:** mutate a valid fact in `area_connections`,
   `battle_occurrences`, or `item_acquisitions` so conformance fails, and prove
   Atlas rejects it before any projected row changes.
-* **Unsupported major:** pass a genuine schema-v3 document to the current v4
-  parser and prove the complete persisted state is unchanged.
+* **Unsupported major:** pass a genuine unsupported schema document to the producer's
+  current parser and prove the complete persisted state is unchanged.
 * **Identity:** import both hacks with colliding area ids/names and prove each
   response returns only its scoped facts.
 * **Repeat:** exact re-import preserves the dataset identity and does not increase
@@ -89,16 +129,17 @@ input must never reach publication; a committed row must retain its source.
 * **No N+1:** query instrumentation shows a constant query count when slot count
   changes.
 * **UI transitions:** load, no datasets, no area/table, request failure,
-  keyboard selection, hack switch, and stale response are exercised on the real
+  keyboard selection, dataset-pair switch, and stale response are exercised on the real
   browser surface.
 
 # Model review
 
-These states are reachable: parse/attest failures precede the database seam,
-while SQL failure is separately induced after publication begins. Missing
-encounter row and present table are distinct. Hack and dataset selection are
-separate so a mismatched pair cannot silently select another dataset. The rate
-range is closed at 0 and 10,000 bp and keeps partial overlay groups untouched.
+Import states remain reachable: parse/attest failures precede the database
+seam, while SQL failure is separately induced after publication begins. Missing
+encounter table and published empty table are distinct per-hack states. Each
+explicit hack/dataset pair is independently scoped; the browser never falls
+through to another dataset. The rate range is closed at 0 and 10,000 bp and
+partial overlay groups remain untouched.
 
 # Testability
 

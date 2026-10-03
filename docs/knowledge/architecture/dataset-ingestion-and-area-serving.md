@@ -1,14 +1,14 @@
 ---
 type: Architecture
 title: Dataset Ingestion and Area Serving
-description: The Atlas boundary to sgss-data v4, PostgreSQL publication, and the explicit area/encounter HTTP contract.
+description: The Atlas boundary to the producer-supported sgss-data schema, PostgreSQL publication, and the explicit area/encounter HTTP contract.
 tags: [architecture, dataset, database, api, provenance]
 status: draft
 generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-09-24T00:00:00Z }
 sources:
   - id: producer-schema
-    resource: "scope: schema-v4 model and attester in the sibling sgss-data repository"
-    title: Dataset schema v4 and version-aware parsing
+    resource: "scope: current schema model and attester in the sibling sgss-data repository"
+    title: Producer-supported dataset schema and version-aware parsing
     author: human:clydew372
   - id: producer-origin-audit
     resource: "scope: v4 extraction source and producer domain model in the sibling sgss-data repository"
@@ -54,16 +54,16 @@ alone. A clean runner therefore lacks an authoritative source and immutable
 revision; CI readiness requires the human to provide the producer distribution
 or access strategy and revision. Local verification uses the sibling checkout.
 
-Import reads the complete v4 input and calls `Dataset::parse`, then
-`conformance::attest`, which validates every v4 family, including
+Import reads the complete producer-supported input (currently schema v8) and calls `Dataset::parse`, then
+`conformance::attest`, which validates every published family, including
 `area_connections`, `battle_occurrences`, and `item_acquisitions`. Atlas persists
 only the area/encounter serving projection; the other families do not create
 Atlas tables or API surfaces. Both checks finish before any publication
 transaction begins.
 
 The transaction upserts the exact dataset identity, replaces its projected
-children, and commits once. `schema_version` is part of identity: existing v3
-rows remain unchanged, and a v4 dataset coexists under a distinct identity. An
+children, and commits once. `schema_version` is part of identity: older stored
+rows remain unchanged, and a different schema version coexists under a distinct identity. An
 exact repeat import has the same dataset id and replaces rows under that id; a
 different producer, schema, ROM, hack, or hack version is a different dataset
 and coexists.
@@ -93,29 +93,47 @@ Operational routes are `GET /api/health` (process liveness), `GET /api/version`
 is unconfigured or unreachable. These operational API routes remain available;
 the player-facing page does not render a service-status panel or fetch them.
 
-The browser consumes the data routes. It chooses the hack first, then one of
-that hack's dataset identities, then region and area. Duplicate area names are
-shown with their numeric zone id only when disambiguation is needed; duplicate
-version labels similarly receive a short dataset id. Each area's encounter data
-uses one compact table in the visual format of
-[Bulbapedia's Johto Route 31](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_31),
-with internal Surfing, Fishing, and Special Pokémon dividers.
+The browser keeps two explicit selectors, “Sacred Gold dataset” and “Storm
+Silver dataset,” followed by region and area. Dataset version and short id are
+retained for disambiguation. It fetches both area lists in parallel, and both
+selected area details in parallel, using the existing explicit
+`dataset_id`/`hack` routes above. A browser-only paired projection is chosen
+instead of a joined API: it adds no backend interface or persistent coupling,
+and requires two requests per operation. No performance advantage is claimed.
+The browser keeps one response state keyed to the selected dataset pair and
+area; stale responses cannot replace a newer selection. An API failure blocks
+the incomplete paired table and provides retry.
 
-Every `Rate` value is formatted from integer basis points: it is a published
-slot share, not encounter frequency. Partial overlays remain separate and are
-never normalized. Equal level sets share a species row across times; unequal
-sets use repeated rows while keeping each original time's rate and level union
-together. All-day cells span the time columns; unknown times/forms are explicit,
-and absent slots remain distinct from published zero. Provenance stays in the
-API and database but is not visible on the encounter page. Table art and badge
-palettes are local, documented wiki presentation assets, not producer facts.
+Only area choices with the same numeric id, exact name, and region in both
+datasets may be shared. A name or zone id alone is insufficient; unmatched
+areas remain selectable for their owning hack. A missing dataset, missing area,
+unpublished table (`encounters: null`), and published empty table are distinct
+per-hack states and do not imply in-game unavailability.
+
+One Bulbapedia-style table presents Pokémon, a Games group with Sacred Gold and
+Storm Silver cells, Location, Levels, and Rate. Sources remain in the scoped API, not visible disclosures. A colored
+game label means the exact published row exists; a muted label means no matching
+row was published, not impossibility. Merge display rows only when method,
+exact time family/literal, species id/form/name, presence versus zero, rates,
+and complete level sets all match. Differing facts remain hack-specific. Never
+sum identical rates across hacks. Retain split versus all-day separation,
+partial overlays, level gaps, forms, and unknown methods/times. The combined
+projection contains display facts only, never an unlabeled first-hack source
+record. Original slots and provenance stay associated with each dataset in API
+responses and the single-hack aggregation.
+Rate values remain integer basis points representing published slot shares, not
+encounter frequency; overlay shares are never normalized.
+
+Table artwork and badge palettes are local, documented presentation assets, not
+producer facts. Provenance stays in the API; artwork sources stay in local manifests.
+Producer limitations below are historical observations, not newly attested counts.
 
 The producer's V1.05 `places` cross-check reports ROM/document disagreements
 for both retail datasets. Atlas preserves the producer's ROM-derived values and
 their provenance; it does not rewrite rates to make the shipped guide agree.
 The browser makes no claim that the guide and image agree.
 
-A domain review of the current v4 artifacts found two producer-owned source
+A domain review of historical schema-v4 artifacts found two producer-owned source
 limitations. Full-document attestation checks provenance coverage; it does not
 independently prove that every cited span yields the final derived value:
 
@@ -149,6 +167,12 @@ interfaces shared by the API and import command. Bottleneck likelihood: low;
 they run once per import or service startup, not per request. Blast radius:
 limited to the Atlas API package's binary callers, which must change together
 with either signature.
+
+The combined TypeScript projection is an internal UI/test interface. Bottleneck
+likelihood: low, evaluated for one selected area's two finite slot lists.
+Blast radius: the encounter renderer and its projection tests; no HTTP/schema
+contract changes. Its inputs and intermediate maps are per-call; output facts
+are readonly, and it exposes no source records under a shared game label.
 
 # Performance disposition
 

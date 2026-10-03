@@ -1,4 +1,127 @@
-import type { EncounterSlot, SlotSpecies } from "./api";
+import type { EncounterSlot, Hack, SlotSpecies } from "./api";
+
+export interface CombinedEncounterChart extends Omit<EncounterChart, "rows"> {
+  readonly rows: readonly CombinedEncounterChartRow[];
+}
+
+export interface CombinedEncounterChartRow {
+  readonly species: Pick<SlotSpecies, "id" | "form" | "name">;
+  readonly cells: Readonly<Record<string, Pick<EncounterChartCell, "rateBp" | "levels"> | null>>;
+  readonly games: readonly Hack[];
+}
+
+interface CombinedEntry {
+  readonly games: Hack[];
+  readonly row: Omit<CombinedEncounterChartRow, "games">;
+}
+
+const HACK_ORDER: readonly Hack[] = ["sacred_gold", "storm_silver"];
+
+function sameLevels(left: readonly LevelInterval[], right: readonly LevelInterval[]): boolean {
+  return (
+    left.length === right.length &&
+    left.every((level, index) => level.min === right[index]?.min && level.max === right[index].max)
+  );
+}
+
+function displayRows(chart: EncounterChart): readonly Omit<CombinedEncounterChartRow, "games">[] {
+  const rows: Omit<CombinedEncounterChartRow, "games">[] = [];
+  for (const row of chart.rows) {
+    const groups: {
+      levels: readonly LevelInterval[];
+      cells: Record<string, Pick<EncounterChartCell, "rateBp" | "levels"> | null>;
+    }[] = [];
+    for (const time of chart.times) {
+      const cell = row.cells[time] ?? null;
+      if (cell === null) continue;
+      let group = groups.find((candidate) => sameLevels(candidate.levels, cell.levels));
+      if (group === undefined) {
+        group = {
+          levels: cell.levels,
+          cells: Object.fromEntries(chart.times.map((key) => [key, null])),
+        };
+        groups.push(group);
+      }
+      group.cells[time] = { rateBp: cell.rateBp, levels: cell.levels };
+    }
+    const { id, form, name } = row.species;
+    for (const group of groups) rows.push({ species: { id, form, name }, cells: group.cells });
+  }
+  return rows;
+}
+
+function displayIdentity(
+  row: Omit<CombinedEncounterChartRow, "games">,
+  times: readonly string[],
+): string {
+  return JSON.stringify([
+    row.species.id,
+    row.species.form,
+    row.species.name,
+    times.map((time) => {
+      const cell = row.cells[time] ?? null;
+      return cell === null ? null : [cell.rateBp, cell.levels.map(({ min, max }) => [min, max])];
+    }),
+  ]);
+}
+
+export function buildCombinedEncounterCharts(
+  entries: readonly { readonly hack: Hack; readonly slots: readonly EncounterSlot[] }[],
+): readonly CombinedEncounterChart[] {
+  const charts = new Map<
+    string,
+    {
+      method: string;
+      timeFamily: EncounterChart["timeFamily"];
+      times: readonly string[];
+      rows: Map<string, CombinedEntry>;
+    }
+  >();
+  const orderedEntries = [...entries].sort(
+    (a, b) => HACK_ORDER.indexOf(a.hack) - HACK_ORDER.indexOf(b.hack),
+  );
+  for (const entry of orderedEntries) {
+    for (const chart of buildEncounterCharts(entry.slots)) {
+      const key = chartKey(chart.method, chart.timeFamily, chart.times[0] ?? "");
+      let combined = charts.get(key);
+      if (combined === undefined) {
+        combined = {
+          method: chart.method,
+          timeFamily: chart.timeFamily,
+          times: chart.times,
+          rows: new Map(),
+        };
+        charts.set(key, combined);
+      }
+      for (const row of displayRows(chart)) {
+        const identity = displayIdentity(row, chart.times);
+        const match = combined.rows.get(identity);
+        if (match === undefined) {
+          combined.rows.set(identity, { games: [entry.hack], row });
+        } else if (!match.games.includes(entry.hack)) {
+          match.games.push(entry.hack);
+        }
+      }
+    }
+  }
+  return [...charts.values()].sort(compareCharts).map((chart) => ({
+    method: chart.method,
+    timeFamily: chart.timeFamily,
+    times: chart.times,
+    rows: [...chart.rows.values()]
+      .map(({ row, games }) => ({
+        ...row,
+        games,
+      }))
+      .sort(
+        (left, right) =>
+          left.species.id - right.species.id ||
+          left.species.form - right.species.form ||
+          compareText(left.species.name, right.species.name) ||
+          compareText(displayIdentity(left, chart.times), displayIdentity(right, chart.times)),
+      ),
+  }));
+}
 
 export interface LevelInterval {
   readonly min: number;
@@ -91,7 +214,10 @@ function compareMethods(left: string, right: string): number {
   return leftRank - rightRank || compareText(left, right);
 }
 
-function compareCharts(left: MutableChart, right: MutableChart): number {
+function compareCharts(
+  left: Pick<EncounterChart, "method" | "timeFamily" | "times">,
+  right: Pick<EncounterChart, "method" | "timeFamily" | "times">,
+): number {
   const familyRank: Readonly<Record<EncounterChart["timeFamily"], number>> = {
     split: 0,
     all: 1,
@@ -170,7 +296,10 @@ export function buildEncounterCharts(slots: readonly EncounterSlot[]): readonly 
           left.species.id - right.species.id || left.species.form - right.species.form,
       )
       .map((row) => {
-        const cells: Record<string, EncounterChartCell | null> = {};
+        const cells: Record<string, EncounterChartCell | null> = Object.create(null) as Record<
+          string,
+          EncounterChartCell | null
+        >;
         for (const time of chart.times) {
           const mutableCell = row.cells.get(time);
           cells[time] =

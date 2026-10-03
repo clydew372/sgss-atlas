@@ -1,10 +1,14 @@
 # SGSS Atlas
 
 SGSS Atlas is a browser viewer for published area and wild-encounter data from
-the Pokémon Sacred Gold and Storm Silver ROM hacks. The current screen lets a
-user select a hack, dataset, region, and area, then read encounter-only tables
-formatted like [Bulbapedia's Route 31 tables](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_31).
-Producer provenance remains available in the API. This is not a geographic map or a general game guide.
+the Pokémon Sacred Gold and Storm Silver ROM hacks. The browser keeps explicit
+Sacred Gold dataset and Storm Silver dataset selectors, then lets a user select
+a region and area. One Bulbapedia-style table presents each hack's published
+facts side by side; matching facts may share a row, while differing facts remain
+hack-specific. The table style follows
+[Bulbapedia's Route 31 tables](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_31).
+Producer provenance remains inspectable per source row through the scoped API. This is not a geographic
+map or a general game guide.
 
 Atlas imports the producer's complete, attested schema-versioned dataset, but stores
 and serves only the area/encounter projection. ROM extraction, schema
