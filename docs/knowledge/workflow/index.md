@@ -1,7 +1,8 @@
 # Workflow
 
-Use these concepts to find the process artifact for the current work trigger;
-the [artifact map](artifact-map.md) is the complete trigger-to-mechanism index.
+Choose the entry by work trigger below. The [Artifact Map](artifact-map.md)
+provides the complete trigger-to-mechanism lookup; [Definition of Done](definition-of-done.md)
+lists the proof expected before completion.
 
 # Operating the workflow
 

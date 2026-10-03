@@ -4,15 +4,18 @@ okf_version: "0.2"
 
 # SGSS Atlas — Knowledge Bundle
 
-Everything durable about the project lives in this bundle. Start with the
-system concept for scope, then follow the relevant entry point; directory
-indexes describe their contents without duplicating concept details.
+Everything durable about the project lives in this bundle. Use the task routes
+below to find a starting concept, then follow its links and directory index for
+detail.
 
-# Start here
+# Navigate by need
 
-* [System Concept](system-concept.md) - project purpose, current product boundary, users, and non-goals.
-* [Requirements](requirements/) - observable acceptance criteria and their oracles.
-* [Architecture](architecture/) - data ownership, serving contracts, testability, and performance constraints.
+* **Understand the shipped product** — start with the [System Concept](system-concept.md), then follow its [requirements](requirements/) and [serving architecture](architecture/).
+* **Import or change area data behavior** — read [R-02](requirements/r02-area-encounters.md), its [domain model](models/area-encounters.md), and [Dataset Ingestion and Area Serving](architecture/dataset-ingestion-and-area-serving.md).
+* **Change a project process** — use the [workflow index](workflow/) to find triggers, owners, and completion checks.
+* **Check a performance claim** — read the [Performance Budget](architecture/performance-budget.md) and run its linked [attestation](computations/).
+
+[README.md](/README.md) covers local startup and producer data import. [AGENTS.md](/AGENTS.md) lists repository commands and verification gates.
 
 # How the project works
 

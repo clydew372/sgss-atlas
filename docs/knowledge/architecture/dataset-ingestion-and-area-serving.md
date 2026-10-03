@@ -68,7 +68,7 @@ exact repeat import has the same dataset id and replaces rows under that id; a
 different producer, schema, ROM, hack, or hack version is a different dataset
 and coexists.
 
-The serving routes are:
+The dataset and area data routes are:
 
 * `GET /api/datasets` — selectable dataset identity records; no facts or counts.
 * `GET /api/areas?dataset_id=<uuid>&hack=<hack>[&region=<region>]` — area id,
@@ -87,7 +87,13 @@ HTML service. Detail is one SQL query with left joins; list is one query after a
 fixed dataset-identity check. No database access occurs inside a slot or area
 loop.
 
-The browser consumes only these routes. It chooses the hack first, then one of
+Operational routes are `GET /api/health` (process liveness), `GET /api/version`
+(build identity; see [R-01](../requirements/r01-version-endpoint.md)), and
+`GET /api/ready` (database readiness). Readiness returns 503 when PostgreSQL
+is unconfigured or unreachable; the browser status panel combines readiness
+with build identity.
+
+The browser consumes the data routes. It chooses the hack first, then one of
 that hack's dataset identities, then region and area. Duplicate area names are
 shown with their numeric zone id. Every percentage is formatted from integer
 basis points and labelled a slot share; it is not encounter frequency. Provenance

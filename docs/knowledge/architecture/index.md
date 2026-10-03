@@ -1,7 +1,8 @@
 # Architecture
 
-These concepts define who owns data, which contracts are exposed, and the
-constraints that keep designs observable and within measured budgets.
+These concepts explain system ownership and the constraints on data publication,
+HTTP behavior, testability, and measured performance. For the current product
+boundary, start with [Dataset Ingestion and Area Serving](dataset-ingestion-and-area-serving.md).
 
 # Foundations
 
