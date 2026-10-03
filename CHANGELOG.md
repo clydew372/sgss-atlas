@@ -2,6 +2,12 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-03 — Restore importer rejection fixtures
+
+* Producer commit `77236e056982c0952eba89b64c52524b9e037515` replaced standalone negative datasets with recipes over `fixtures/dataset-v3/valid.json`. Atlas now creates its negative datasets with the producer's checked `fixtures::apply_case` interpreter instead of including the removed files.
+* The authoritative `invalid-provenance-gap.case.json` removes species 1 form 0's `abilities` provenance; `invalid-schema-version.case.json` declares unsupported version `2.1.0`. Existing importer checks still require `ProvenanceGap` and `SchemaVersion` respectively, and the unprojected dangling-area check remains intact. No production import behavior or producer files changed.
+* All three importer regression checks passed. The producer's fixture CLI accepted the current base and rejected all 130 negative cases for their recorded reasons.
+
 ## 2026-09-24 — R-02: schema-v4 completion
 
 * Verified against sgss-data checkout revision `78072ffa13befceaa33db398ea54c5eac369ffa9`. The two freshly regenerated, attested V1.05 retail documents contain 6,156 top-level records, 6,291 encounter slots, 20,265 provenance entries, and zero fallbacks each. SHA-256: Sacred Gold `3ccee350025e3ea0d9dc522d8d5565578a4b1b527c5564176e26df504b4d3c24`; Storm Silver `436ada4e080166b87b7b651b2c1ed8b0e0f6c51922bb7dd39bc93fac9ee99b6a`.

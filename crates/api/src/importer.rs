@@ -339,35 +339,47 @@ mod tests {
 
     use super::validate_document;
 
-    /// Producer fixture with a typed record whose provenance is incomplete.
-    const INVALID_PROVENANCE_FIXTURE: &str =
-        include_str!("../../../../sgss-data/fixtures/dataset-v3/invalid-provenance-gap.json");
-    /// Producer fixture declaring an unsupported schema major.
-    const INVALID_VERSION_FIXTURE: &str =
-        include_str!("../../../../sgss-data/fixtures/dataset-v3/invalid-schema-version.json");
-    /// Complete v4 fixture; the producer retains the historical directory name.
-    const VALID_V4_FIXTURE: &str =
+    /// Producer recipe removing a required species provenance group.
+    const INVALID_PROVENANCE_CASE: &str =
+        include_str!("../../../../sgss-data/fixtures/dataset-v3/invalid-provenance-gap.case.json");
+    /// Producer recipe declaring an unsupported schema major.
+    const INVALID_VERSION_CASE: &str =
+        include_str!("../../../../sgss-data/fixtures/dataset-v3/invalid-schema-version.case.json");
+    /// Current complete fixture; the producer retains the historical directory name.
+    const VALID_FIXTURE: &str =
         include_str!("../../../../sgss-data/fixtures/dataset-v3/valid.json");
+
+    /// Create a negative dataset using the producer's checked recipe interpreter.
+    fn materialize_case(
+        descriptor: &str,
+        source: &str,
+    ) -> Result<String, Box<dyn std::error::Error>> {
+        let base = serde_json::from_str::<serde_json::Value>(VALID_FIXTURE)?;
+        let dataset = sgss_data::fixtures::apply_case(&base, descriptor, source)?;
+        Ok(serde_json::to_string(&dataset)?)
+    }
 
     /// An unsupported schema major fails at the producer parser boundary.
     #[test]
-    fn importer_rejects_unsupported_schema_major() {
+    fn importer_rejects_unsupported_schema_major() -> Result<(), Box<dyn std::error::Error>> {
+        let document = materialize_case(INVALID_VERSION_CASE, "invalid-schema-version.case.json")?;
         assert!(
-            validate_document(INVALID_VERSION_FIXTURE, "invalid version fixture").is_err_and(
-                |error| matches!(
-                    error.downcast_ref::<ConformanceError>(),
-                    Some(ConformanceError::SchemaVersion { .. })
-                )
-            ),
+            validate_document(&document, "invalid version fixture").is_err_and(|error| matches!(
+                error.downcast_ref::<ConformanceError>(),
+                Some(ConformanceError::SchemaVersion { .. })
+            )),
             "unsupported schema major reached conformance or publication"
         );
+        Ok(())
     }
 
     /// A typed record with a provenance gap fails before database publication.
     #[test]
-    fn importer_rejects_provenance_gap() {
+    fn importer_rejects_provenance_gap() -> Result<(), Box<dyn std::error::Error>> {
+        let document =
+            materialize_case(INVALID_PROVENANCE_CASE, "invalid-provenance-gap.case.json")?;
         assert!(
-            validate_document(INVALID_PROVENANCE_FIXTURE, "invalid provenance fixture").is_err_and(
+            validate_document(&document, "invalid provenance fixture").is_err_and(
                 |error| matches!(
                     error.downcast_ref::<ConformanceError>(),
                     Some(ConformanceError::ProvenanceGap { .. })
@@ -375,25 +387,26 @@ mod tests {
             ),
             "unattested dataset reached publication"
         );
+        Ok(())
     }
 
-    /// An invalid v4 fact outside the serving projection still fails attestation.
+    /// An invalid fact outside the serving projection still fails attestation.
     #[test]
     fn importer_rejects_dangling_area_connection() -> Result<(), Box<dyn std::error::Error>> {
-        let mut dataset = serde_json::from_str::<serde_json::Value>(VALID_V4_FIXTURE)?;
+        let mut dataset = serde_json::from_str::<serde_json::Value>(VALID_FIXTURE)?;
         let connections = dataset
             .get_mut("area_connections")
             .and_then(serde_json::Value::as_array_mut)
-            .ok_or_else(|| std::io::Error::other("v4 fixture has no area connections"))?;
+            .ok_or_else(|| std::io::Error::other("fixture has no area connections"))?;
         let connection = connections
             .first_mut()
             .and_then(serde_json::Value::as_object_mut)
-            .ok_or_else(|| std::io::Error::other("v4 fixture has no connection record"))?;
+            .ok_or_else(|| std::io::Error::other("fixture has no connection record"))?;
         connection.insert("to_area".into(), serde_json::Value::from(65_535_u16));
         let invalid_document = serde_json::to_string(&dataset)?;
 
         assert!(
-            validate_document(&invalid_document, "invalid unprojected v4 fixture").is_err_and(
+            validate_document(&invalid_document, "invalid unprojected fixture").is_err_and(
                 |error| matches!(
                     error.downcast_ref::<ConformanceError>(),
                     Some(ConformanceError::DanglingReference {
