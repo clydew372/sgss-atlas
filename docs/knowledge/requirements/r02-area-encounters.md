@@ -22,7 +22,8 @@ SGSS Atlas consumes complete producer-attested dataset documents through
 `sgss-data::model::Dataset::parse` and `sgss-data::conformance::attest`, then
 atomically persists only the area/encounter projection and provenance in
 PostgreSQL. The browser keeps explicit Sacred Gold dataset and Storm Silver
-dataset selectors. After a region and area are selected, one table presents
+dataset selectors, followed by one flat Area selector containing all published
+Johto, Kanto, and Postgame areas without a region menu. After an area is selected, one table presents
 published encounter facts from both hacks in one table. Sources remain
 inspectable through each dataset's scoped API, not visible source panels. Atlas does not extract ROM facts or
 reimplement the producer schema.
@@ -38,7 +39,8 @@ hack; neither the numeric zone id nor the display name is globally unique.
 
 The HTTP consumer selects both `dataset_id` and `hack` for each dataset.
 `GET /api/datasets` provides selectable identities. `GET
-/api/areas?dataset_id=…&hack=…&region=…` filters one dataset in the database.
+/api/areas?dataset_id=…&hack=…` lists all areas for one dataset in the database.
+The API retains its optional `region` filter, but the browser does not send it.
 `GET /api/areas/{id}?dataset_id=…&hack=…&fields=slots` returns area metadata
 and either the published encounter table or explicit `null` when that dataset
 has no published table for the area. The browser reads both selected datasets'
@@ -74,7 +76,7 @@ controls.
 | AC-4 | Dataset listing and area listing require explicit dataset and hack selection; optional region filters are applied by PostgreSQL. Detail requires `fields=slots`; rates remain integer basis points. | Actual HTTP requests; inspect region-filter query plan; assert exact JSON keys and basis-point values. |
 | AC-5 | Malformed identifiers and query values return deliberate JSON 400 errors; unknown dataset/area identities return JSON 404 errors, never the static HTML fallback. | Exercise malformed UUID, area id, hack, and region plus unknown identifiers through the running router. |
 | AC-6 | Dataset absence, area absence, an unpublished encounter table (`encounters: null`), and a published empty table remain distinct states for each hack. No state implies game unavailability. API failures block a misleading partial paired table and expose retry; late responses cannot replace state for a different selected dataset pair or area. | Exercise missing identity/area/table, published empty slots, each request failure, retry, and delayed responses on the running browser. |
-| AC-7 | The browser offers separate explicit Sacred Gold and Storm Silver dataset selectors with version and short-id disambiguation, then region and area controls. One accessible Bulbapedia-formatted table presents both datasets' species/form, method, time, exact levels, and slot shares; identical complete facts share a row and differing facts remain hack-specific. Loading, empty, and failure states are clear. No provenance, service-status, legend, or explanatory panels appear; origins remain accessible through the scoped API. | Compare both datasets' rendered facts to producer JSON and cached reference styles; exercise keyboard selection, differing facts, overlays, 320px scrolling, and text enlargement. |
+| AC-7 | The browser offers separate explicit Sacred Gold and Storm Silver dataset selectors with version and short-id disambiguation, then one flat Area selector containing all published Johto, Kanto, and Postgame areas. No region menus or region groups appear. One accessible Bulbapedia-formatted table presents both datasets' species/form, method, time, exact levels, and slot shares; identical complete facts share a row and differing facts remain hack-specific. Loading, empty, and failure states are clear. No provenance, service-status, legend, or explanatory panels appear; origins remain accessible through the scoped API. | Compare Area choices with the exact union of both unfiltered API lists and select an area from each region. Compare both datasets' rendered facts to producer JSON and cached reference styles; exercise keyboard selection, differing facts, overlays, 320px scrolling, and text enlargement. |
 | AC-8 | Atlas has one supported extraction owner: sgss-data. The obsolete header-only Atlas extractor and its callers are removed. | Workspace package list and documentation/command review. |
 | AC-9 | Area detail uses a bounded number of database queries independent of slot count and meets the recorded p95 budget under the documented local end-to-end measurement. | Query instrumentation and the reproducible area API benchmark. |
 
@@ -98,7 +100,7 @@ controls.
 * Present explicit per-hack states for no selected dataset, no matching area,
   `encounters: null` (no published table), and a published empty table. API
   failures block an incomplete paired table and offer retry. Late responses for
-  a different dataset pair, region, or area cannot overwrite current state.
+  a different dataset pair or area cannot overwrite current state.
 * Presentation follows [Bulbapedia Johto Route 31](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_31);
   wiki encounter values and HG/SS availability are never substituted for hack
   facts. Local table art, icons, and palettes are presentation assets, not

@@ -29,7 +29,8 @@ sources:
 Sacred Gold and Storm Silver relocate and rebalance game data while their
 shipped guides are static documents. Atlas makes a bounded part of that data
 browsable in a browser: the user explicitly selects a Sacred Gold dataset and a
-Storm Silver dataset, then selects a region and area. One paired encounter table
+Storm Silver dataset, then selects an area from one flat list containing all
+published Johto, Kanto, and Postgame areas, without a region menu. One paired encounter table
 shows published facts for both hacks, keeping differences distinct and making
 identical facts comparable without combining rates. Producer provenance remains
 inspectable per source row through the scoped API. Atlas consumes complete producer-attested datasets

@@ -73,7 +73,9 @@ facts; absence is never a claim about in-game availability.
    failure.
 2. A selected dataset identity is scoped to its hack; each hack's version and
    short dataset id disambiguate labels.
-3. Selected dataset pair and region → fetch both area lists in parallel.
+3. Selected dataset pair → fetch both complete area lists in parallel without a
+   region query. One flat Area selector contains all published Johto, Kanto,
+   and Postgame areas; no region menu or region groups are present.
    Shared area choices require identical numeric id, exact name, and region;
    unmatched choices remain available for their owning dataset.
 4. Selected area → fetch both details in parallel through the existing scoped
@@ -81,13 +83,16 @@ facts; absence is never a claim about in-game availability.
 5. Both details ready → paired table; missing dataset/area, unpublished table,
    published empty table, or request failure remain explicit states per hack.
    Failures block a partial table and offer retry.
-6. Pair, region, or area changes invalidate prior detail state. Late responses
+6. Pair or area changes invalidate prior detail state. Late responses
    cannot overwrite newer selections.
 7. Keyboard users can reach each labelled selector, species/method link, and
    horizontal chart scroll region; focus remains visible during transitions.
 
 ## Paired-table obligations
 
+* **All-area selection:** compare the exact selector keys with the union of both
+  unfiltered API lists. Select Johto, Kanto, and Postgame areas from that same
+  list and verify their own paired detail, with no intervening region control.
 * **Area identity:** test equal id/name/region as a shared choice, and each
   single-field mismatch as separate ownership; verify no name-only or id-only
   match.

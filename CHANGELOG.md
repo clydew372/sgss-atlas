@@ -2,6 +2,31 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-03 — One area list across all regions
+
+* Removed the Region selector, region selection state, and frontend list
+  filtering. The Sacred Gold and Storm Silver dataset selectors now feed one
+  flat Area selector spanning every published Johto, Kanto, and Postgame area.
+  Exact id/name/region identities and duplicate-name disambiguation remain;
+  region metadata is not erased or used to partition the selector.
+* The TypeScript area client no longer accepts a region argument. The HTTP API
+  retains its optional database region filter; no backend, producer, schema,
+  or paired encounter projection changed.
+* Live browser comparison found exactly the complete union of both unfiltered
+  API lists: 540 choices (330 Johto, 197 Kanto, 13 Postgame), no region control
+  or option groups, and no `region` query in either list request. Route 31,
+  Route 8, and Route 28 loaded their paired tables from the same selector.
+  At 320px, page width remained 320px and controls remained readable. A
+  supplemental empty-list interception showed a disabled Area control and
+  “No areas are published in the selected datasets,” without fabricated rows.
+  Frontend formatting, lint, typecheck, and the production build passed.
+* Independent live UI review found no defects. It confirmed all-region choices,
+  Johto/Kanto/Postgame selection, keyboard selector traversal, visible focus,
+  ArrowDown selection updates, and ArrowRight table scrolling. Desktop and
+  320px screenshots were inspected. This targeted review did not repeat prior
+  encounter-fidelity, slow-response, error, or text-enlargement verification.
+  Knowledge validation passed for all 54 files.
+
 ## 2026-10-03 — Paired Sacred Gold and Storm Silver encounter tables
 
 * The latest request supersedes the selected-hack-only encounter display and

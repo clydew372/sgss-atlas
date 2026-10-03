@@ -3,6 +3,23 @@
 
 ## 2026-10-03
 
+* **Unified area selection:** Removed the Region control and its selection state,
+  request-key component, and TypeScript area-client filter argument. One flat
+  selector now lists all published Johto/Kanto/Postgame areas. Exact area
+  identity and duplicate-name labels remain; the backend's optional region
+  filter remains available to other consumers. Current R-02, model, architecture,
+  product concept, README, and changelog agree with this user-requested cutover.
+  Browser proof matched all 540 selector keys with both unfiltered API lists
+  (330 Johto, 197 Kanto, 13 Postgame); selected each region without a region
+  control, verified 320px layout, and exercised the updated empty-list state.
+  Frontend checks and production build passed. Reference-first work read
+  Wiegers/Beatty ch. 28, McConnell ch. 5, Beizer ch. 10, Richards/Ford ch. 21,
+  Tidwell ch. 7, Norman ch. 1, and Krug chs. 6 and 12. Scope sweep removed
+  obsolete region-control code and aligned current contracts; no measured Rust
+  path, suppressions, or prompt-shaped artifacts changed.
+  Independent live UI review found no defects in the flat list, selection across
+  regions, keyboard navigation/focus, or 320px layout; reviewed screenshots and
+  closed its private tab. Knowledge validation passed for all 54 files.
 * **Workflow update:** Required each agent to classify assigned work against the reference audit and read applicable source chapters before substantive work; documented source selection, delegation, and inaccessible-reference handling in [Reference-First Work](workflow/reference-reading.md).
 * **Gate repair — Integration / interfaces:** Producer commit `77236e0` replaced standalone rejection datasets with `.case.json` recipes, leaving Atlas's test includes stale. Importer checks now create accurate negative datasets with the producer's checked materializer; all three regressions and the producer fixture CLI passed. The complete commit gate passed without suppressions or baseline changes; see the [changelog](../../CHANGELOG.md).
 * **Documentation refactor:** Added task-oriented entry routes to the OKF bundle, reduced duplicate README/index descriptions, and aligned the ingestion architecture's route inventory with the health, version, and readiness handlers. `bun run validate:okf` passed for all 54 bundle files.

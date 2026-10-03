@@ -94,8 +94,13 @@ is unconfigured or unreachable. These operational API routes remain available;
 the player-facing page does not render a service-status panel or fetch them.
 
 The browser keeps two explicit selectors, “Sacred Gold dataset” and “Storm
-Silver dataset,” followed by region and area. Dataset version and short id are
-retained for disambiguation. It fetches both area lists in parallel, and both
+Silver dataset,” followed by one flat Area selector spanning all published
+Johto, Kanto, and Postgame areas. There is no region menu or grouping; the
+browser requests both complete area lists without the optional `region` query.
+The HTTP API retains that filter for other consumers. The internal TypeScript
+area client accepts only dataset id and hack; its sole browser caller no longer
+exposes a region argument. Dataset version and short id remain available for
+disambiguation. It fetches both area lists in parallel, and both
 selected area details in parallel, using the existing explicit
 `dataset_id`/`hack` routes above. A browser-only paired projection is chosen
 instead of a joined API: it adds no backend interface or persistent coupling,

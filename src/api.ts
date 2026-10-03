@@ -207,16 +207,9 @@ export async function fetchDatasets(): Promise<readonly DatasetIdentity[]> {
   return readArray(body["datasets"], "dataset list.datasets").map(decodeDataset);
 }
 
-/** Read areas for one dataset and hack, with an optional database region filter. */
-export async function fetchAreas(
-  datasetId: string,
-  hack: Hack,
-  region: Region | "",
-): Promise<readonly AreaSummary[]> {
+/** Read all published areas for one dataset and hack, without region filtering. */
+export async function fetchAreas(datasetId: string, hack: Hack): Promise<readonly AreaSummary[]> {
   const query = new URLSearchParams({ dataset_id: datasetId, hack });
-  if (region !== "") {
-    query.set("region", region);
-  }
   const body = readObject(await fetchJson(`/api/areas?${query.toString()}`), "area list");
   return readArray(body["areas"], "area list.areas").map((area) => decodeAreaSummary(area, "area"));
 }

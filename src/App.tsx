@@ -10,7 +10,6 @@ import {
   type DatasetIdentity,
   type Hack,
   type SlotSpecies,
-  type Region,
 } from "./api";
 import presentation from "./bulbapediaPresentation.json";
 import { buildCombinedEncounterCharts, formatBasisPoints, formatLevels } from "./encounterCharts";
@@ -62,12 +61,6 @@ interface PairedDetail {
   readonly key: string;
   readonly entries: readonly { readonly dataset: DatasetIdentity; readonly detail: AreaDetail }[];
 }
-const REGIONS: readonly { readonly value: Region | ""; readonly label: string }[] = [
-  { value: "", label: "All regions" },
-  { value: "johto", label: "Johto" },
-  { value: "kanto", label: "Kanto" },
-  { value: "postgame", label: "Postgame" },
-];
 
 function failureMessage(error: unknown): string {
   return error instanceof ApiError ? error.message : "The request could not be completed.";
@@ -547,7 +540,6 @@ export function App(): React.JSX.Element {
     sacred_gold: "",
     storm_silver: "",
   });
-  const [selectedRegion, setSelectedRegion] = useState<Region | "">("");
   const [selectedAreaKey, setSelectedAreaKey] = useState("");
   const [datasetState, reloadDatasets] = useAsyncResource(
     useCallback(() => fetchDatasets(), []),
@@ -560,11 +552,7 @@ export function App(): React.JSX.Element {
     );
     return dataset === undefined ? [] : [dataset];
   });
-  const listKey = JSON.stringify([
-    selectedDatasetIds.sacred_gold,
-    selectedDatasetIds.storm_silver,
-    selectedRegion,
-  ]);
+  const listKey = JSON.stringify([selectedDatasetIds.sacred_gold, selectedDatasetIds.storm_silver]);
   const [areaState, reloadAreas] = useAsyncResource<PairedAreas>(
     useCallback(() => {
       if (datasetState.kind !== "ready") return null;
@@ -580,7 +568,7 @@ export function App(): React.JSX.Element {
           try {
             return {
               dataset,
-              areas: await fetchAreas(dataset.id, dataset.game.hack, selectedRegion),
+              areas: await fetchAreas(dataset.id, dataset.game.hack),
             };
           } catch (error: unknown) {
             throw new ApiError(`${hackName(dataset.game.hack)}: ${failureMessage(error)}`);
@@ -609,7 +597,7 @@ export function App(): React.JSX.Element {
           ),
         };
       });
-    }, [datasetState, selectedDatasetIds, selectedRegion, listKey]),
+    }, [datasetState, selectedDatasetIds, listKey]),
   );
   const matchingAreas = areaState.kind === "ready" && areaState.value.key === listKey;
   const choices = matchingAreas ? areaState.value.choices : [];
@@ -707,24 +695,6 @@ export function App(): React.JSX.Element {
           })}
 
           <label>
-            Region
-            <select
-              value={selectedRegion}
-              disabled={selectedDatasets.length === 0}
-              onChange={(event) => {
-                setSelectedRegion(event.currentTarget.value as Region | "");
-                setSelectedAreaKey("");
-              }}
-            >
-              {REGIONS.map((region) => (
-                <option key={region.value} value={region.value}>
-                  {region.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label>
             Area
             <select
               value={selectedAreaKey}
@@ -777,7 +747,7 @@ export function App(): React.JSX.Element {
             </p>
           )}
           {matchingAreas && choices.length === 0 && (
-            <p role="status">No areas are published for this region selection.</p>
+            <p role="status">No areas are published in the selected datasets.</p>
           )}
         </div>
       </section>
