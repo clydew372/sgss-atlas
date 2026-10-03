@@ -18,7 +18,7 @@ executor:
   receipt: [metric, tier, endpoint, warmups, samples, percentile, p95_ms, threshold_ms, meets_budget]
 attester:
   resource: ../../../scripts/bench-area-api.ts
-generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-09-24T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-03T00:00:00Z }
 stale_after: 2026-12-24T00:00:00Z
 sources:
   - id: budget
@@ -42,13 +42,15 @@ is nearest-rank p95. The script exits unsuccessfully when the p95 exceeds 150 ms
 
 The original 2026-09-24 measurement used schema-v3 data: local Storm Silver
 V1.05, zone 60, 10 warmups, 200 requests, and a 5.27 ms p95 against the 150 ms
-threshold. It is historical and does not establish the current v4 boundary.
+threshold. It is historical and does not establish current schema-version
+performance.
 
-The schema-v4 measurement used the local Storm Silver V1.05 dataset
+The latest recorded run used the local Storm Silver V1.05 schema-v4 dataset
 `3899d473-8635-491a-aefd-5d6c84488d53`, zone 60, from a populated PostgreSQL
 cluster. The receipt reported 10 warmups, 200 requests, a 1.91 ms p95, and
 `meets_budget: true` against 150 ms. This is a workstation observation, not a
 deployment-target result or a controlled comparison with the historical v3 run.
+No schema-v8 measurement is recorded.
 
 # Limits
 

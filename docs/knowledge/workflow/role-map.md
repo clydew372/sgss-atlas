@@ -22,7 +22,7 @@ counterpart.
 | `task` (bundled) | A slice is self-contained and mechanical enough to delegate | all | `@task` | Patch plus a summary of what changed |
 | `sonic` (bundled) | Strictly mechanical bulk edits or data collection | all | `@tiny` | Patch or collected values |
 | `domain-reviewer` (project) | Any change to extraction logic, encounter modelling, area, or item data | read, grep, glob | `@slow` | Correctness findings against the shipped source documents |
-| `ui-reviewer` (project) | Any change to the map or the data tables | read, grep, glob, browser | `@slow` | Findings from the running surface, not from the source |
+| `ui-reviewer` (project) | Any user-interface change | read, grep, glob, browser | `@slow` | Findings from the running surface, not from the source |
 
 # Independence
 

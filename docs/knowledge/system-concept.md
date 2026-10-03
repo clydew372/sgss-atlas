@@ -4,7 +4,7 @@ title: SGSS Atlas
 description: A browser-based data viewer for Sacred Gold and Storm Silver area and encounter facts, consuming the sibling producer's attested datasets.
 tags: [system, scope, concept]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-09-24T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-03T00:00:00Z }
 sources:
   - id: system-concept-block
     resource: "scope: original project brief on the authoring workstation; outside this repository at /home/clydew372/projects/prompt.txt"
@@ -26,20 +26,19 @@ sources:
 
 # Purpose
 
-Sacred Gold and Storm Silver relocate and rebalance game data while their
-shipped guides are static documents. Atlas makes a bounded part of that data
-browsable in a browser: published Sacred Gold and Storm Silver datasets are used
-automatically, and the user selects an area with encounter slots in at least one
-hack from a flat Johto/Kanto/Postgame list. No version or region menus appear. One paired encounter table
-shows published facts for both hacks, keeping differences distinct and making
-identical facts comparable without combining rates. Producer provenance remains
-inspectable per source row through the scoped API. Atlas consumes complete producer-attested datasets
-but currently persists and serves only the area/encounter projection.[^producer-contract]
+Atlas presents the currently published Sacred Gold and Storm Silver datasets
+through one flat selector of Johto, Kanto, and Postgame areas with slots in at
+least one hack. One paired encounter table keeps differences distinct and makes
+identical published facts comparable without adding rates. Producer provenance
+remains inspectable through each dataset's scoped API. Atlas consumes complete
+producer-attested datasets but persists and serves only the area/encounter
+projection.[^producer-contract]
 
-This is not a geographic map or a general game guide in the current
-implementation: the browser surface is accessible selectors and
-Bulbapedia-formatted encounter tables. Atlas makes no claim that guide text
-agrees with ROM-derived values.[^hack-docs]
+The browser is an area and encounter viewer, not a geographic map or general
+game guide. It automatically uses each hack's publication; there are no version
+or region controls. The displayed table follows Bulbapedia styling, not its
+encounter values. Atlas does not claim that the shipped guide agrees with
+ROM-derived facts.[^hack-docs]
 
 # Users
 
@@ -48,49 +47,55 @@ agrees with ROM-derived values.[^hack-docs]
 
 # Product boundary
 
-The importer validates the complete schema-versioned dataset through the
-producer's version-aware parser and conformance attester. Atlas then atomically
-publishes dataset identity and the area/encounter serving projection in
-PostgreSQL. A successful import also selects that identity as its hack's current
-publication in the same transaction. Historical facts retain their scoped routes.
-The browser requests published identities and encounter-presence metadata, then
-composes one paired view; it does not join facts across hacks in the backend.
-The display retains source shares and levels and canonical
-Bulbagarden Archives icons. Technical provenance and operational status remain
-API resources, not extra panels on encounter pages.
+The importer applies the producer's version-aware parser and full-document
+conformance attester before writing the area/encounter projection and dataset
+publication in one PostgreSQL transaction. Historical dataset identities remain
+available through scoped API routes. The browser reads each publication and
+encounter-presence metadata, then composes the paired display; it does not join
+hack facts in the backend. Operational status and source provenance remain API
+resources, not panels on the encounter page.
 
 The sibling `sgss-data` project owns ROM parsing, extraction, schema, and
-attestation. Atlas does not read ROM images or reimplement producer schema. See
-[Dataset Ingestion and Area Serving](architecture/dataset-ingestion-and-area-serving.md)
-and [R-02](requirements/r02-area-encounters.md) for the contract and acceptance
-checks.
+attestation. Atlas does not read ROM images or reimplement producer schema.
+Read [R-02](requirements/r02-area-encounters.md) for the behavioral obligations
+and [Dataset Ingestion and Area Serving](architecture/dataset-ingestion-and-area-serving.md)
+for the API and persistence contract.
 
-1. **Data correctness and provenance.** Preserve producer facts and origins;
-   identify known semantic-origin limitations rather than silently repairing
-   them. Cross-hack display matching never changes producer data.
-2. **Usability and accessibility.** Keep explicit dataset context and controls
-   understandable and operable across viewport sizes.
-3. **Testability and observability.** Make import, persistence, HTTP, and
-   browser outcomes externally verifiable.
-4. **Maintainability.** Keep schema ownership and serving responsibilities
-   explicit; keep paired composition in the browser.
-5. **Responsiveness.** Meet measured API budgets; deployment latency remains
-   unverified. No unmeasured paired-fetch performance claim is made.
-6. **Security.** Validate external input and return deliberate errors. There
-   are no user accounts or password/session surface.
+1. **Data fidelity.** Preserve producer facts and origins; disclose known
+   semantic-origin limitations instead of repairing them. Cross-hack display
+   matching does not change producer data.
+2. **Usability and accessibility.** Keep the single area control, visible
+   publication context, and paired table operable across viewport sizes.
+3. **Testability.** Make import, persistence, HTTP, and browser outcomes
+   externally verifiable.
+4. **Maintainability.** Keep schema ownership explicit and paired composition
+   in the browser.
+5. **Responsiveness.** Meet recorded local API budgets; deployment latency and
+   paired-fetch performance remain unverified.
+6. **Security.** Validate external input and return deliberate errors. The
+   product has no user accounts or password/session surface.
 
 # Risks
 
-* **Producer-source correctness:** conformance verifies schema and invariants, not that each cited source span semantically substantiates a derived value. Historical schema-v4 limitations are documented in the ingestion architecture; those counts are not assertions about current v8 artifacts.
-* **Scope:** the course evaluates both breadth and depth; the current shipped slice is narrower than the original concept.
-* **Provenance:** values without traceable source evidence are not trustworthy.
-* **Intellectual property:** ROM images and extracted ROM artwork are not redistributed. The browser bundles canonical Pokémon, method, and time icons downloaded from Bulbagarden Archives and records their source URLs and checksums in local manifests.
+* **Producer-source correctness:** conformance verifies schema and invariants,
+  not whether each cited span semantically substantiates its derived value.
+  Known semantic-origin findings come from historical schema-v4 artifacts and
+  are not claims about current schema-v8 retail artifacts; see the ingestion
+  architecture.
+* **Scope:** the shipped slice is narrower than the original concept and course
+  breadth.
+* **Intellectual property:** ROM images and extracted ROM artwork are not
+  redistributed. Canonical Pokémon, method, and time icons from Bulbagarden
+  Archives are presentation assets with source URLs and checksums in local
+  manifests.
 
 # Deliverables
 
-* Browser application, HTTP API, and PostgreSQL schema for the current area/encounter slice.
-* Reproducible ROM-to-dataset pipeline owned by sibling `sgss-data`; Atlas consumes its attested output.
-* Test and verification evidence, course reports and demo, and incremental git history.[^course-spec]
+* Browser application, HTTP API, and PostgreSQL schema for the area/encounter
+  slice. ROM-to-dataset extraction and attestation are owned and delivered by
+  sibling `sgss-data`, not by Atlas.
+* Test and verification evidence, course reports and demo, and incremental git
+  history.[^course-spec]
 
 # Non-goals
 

@@ -20,7 +20,7 @@ across a work item is deleted or demoted, and the decision is recorded.
 | Test design | Any behavior change | Skill body | `.omp/skills/test-design/SKILL.md` | Main |
 | Performance budget | A hot path or a performance claim | Skill body | `.omp/skills/performance-budget/SKILL.md` | Main |
 | Design review | A decision that is expensive to reverse | Skill body | `.omp/skills/design-review/SKILL.md` | Main |
-| UI work | Any change to the map or tables | Skill body | `.omp/skills/ui-work/SKILL.md` | Main |
+| UI work | Any screen, table, filter, or navigation change | Skill body | `.omp/skills/ui-work/SKILL.md` | Main |
 | Release | Cutting a submission or deploy | Skill body | `.omp/skills/release/SKILL.md` | Main |
 | Debt sweep | Iteration boundary, or the smell list grows | Skill body | `.omp/skills/debt-sweep/SKILL.md` | Main |
 | Producer ROM extraction | Any parser, layout, or extraction change in sibling `sgss-data` | Skill body | `.omp/skills/rom-data-extraction/SKILL.md` | Main |
@@ -33,7 +33,7 @@ across a work item is deleted or demoted, and the decision is recorded.
 | Suppression records | Adding any suppression or baseline entry | TTSR rule with `condition`, plus a bundle record | `.omp/rules/no-suppression-without-record.md` | Main |
 | Data provenance | Any extracted datum | Rulebook rule, plus the `domain-reviewer` remit | `.omp/rules/data-provenance.md` | Main |
 | Domain review | Extraction, encounter, area, or item data changes | Agent definition | `.omp/agents/domain-reviewer.md` | Reviewer |
-| UI review | Map or table UI changes | Agent definition | `.omp/agents/ui-reviewer.md` | Reviewer |
+| UI review | Any user-interface change | Agent definition | `.omp/agents/ui-reviewer.md` | Reviewer |
 | Gate command | Before every commit | Command definition | `.omp/commands/gate.md` | Main |
 | Sweep command | Iteration boundary | Command definition | `.omp/commands/sweep.md` | Main |
 | Release command | Release | Command definition | `.omp/commands/release.md` | Main |

@@ -22,7 +22,7 @@ pub struct ImportReceipt {
     pub conformance: Report,
 }
 
-/// Parse, attest, and atomically import one complete v4 document.
+/// Parse, attest, and atomically import one complete producer-supported dataset.
 ///
 /// The producer parser and attester run before migrations or data writes. Area,
 /// species/form names, encounter slots, and their field provenance are then

@@ -1,10 +1,10 @@
 ---
 type: Model
 title: Area Encounters
-description: Import lifecycle, area API partitions, and browser transitions for R-02.
+description: Decision tables and state transitions that partition the R-02 import, API, and paired-browser behavior.
 tags: [model, data-flow, state-graph, domain-partition]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-09-24T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-03T00:00:00Z }
 sources:
   - id: requirement
     resource: /requirements/r02-area-encounters.md
@@ -135,63 +135,12 @@ Inspect the built surface at desktop and 320px widths.
 7. Keyboard users can reach the labelled Area control, species/method links,
    and horizontal chart scroll region; focus remains visible.
 
-## Paired-table obligations
-
-* **Encounter-bearing selection:** compare exact selector keys with both scoped
-  API lists' union, filtered by any matching owner's `has_encounters`. Select
-  Johto/Kanto/Postgame from that list without version or region controls.
-* **Area identity:** test equal id/name/region as a shared choice, and each
-  single-field mismatch as separate ownership; verify no name-only or id-only
-  match.
-* **Row equality:** identical facts appear as one paired row without rate
-  addition; independently vary each match key and verify differing facts remain
-  separate and exact.
-* **Presence:** test missing row versus published zero; missing table versus
-  published empty table; absent dataset and area; none may imply impossibility.
-* **Failure and timing:** fail either side's lists/details and require a blocking
-  retryable error; deliver a previous pair/area response late and require no
-  stale replacement.
-* **Producer fidelity:** compare rendered rows to each producer dataset independently,
-  including overlays and partial shares. Compare origins through the scoped API.
-  Combined display rows contain no source-slot or provenance fields that could
-  misleadingly present one hack's originals as the other's.
-
-# Obligations
-
-* **C1/C2:** exercise parsing, full-document attestation, transaction success,
-  and rollback branches; accepted and each rejected input must produce different
-  observable outcomes.
-* **Unprojected family:** mutate a valid fact in `area_connections`,
-  `battle_occurrences`, or `item_acquisitions` so conformance fails, and prove
-  Atlas rejects it before any projected row changes.
-* **Unsupported major:** pass a genuine unsupported schema document to the producer's
-  current parser and prove the complete persisted state is unchanged.
-* **Identity:** import both hacks with colliding area ids/names and prove each
-  response returns only its scoped facts.
-* **Repeat:** exact re-import preserves the dataset identity and does not increase
-  scoped area/species/table/slot row counts.
-* **Database lifecycle:** successful replacement, failed replacement, and a
-  separate dataset preserve valid-to-valid transaction states.
-* **Interface closure:** exact response key sets, empty table representation,
-  400/404 JSON bodies, and no HTML for API misses.
-* **Filter sensitization:** a region query excludes rows in other regions;
-  removing the region predicate yields those rows.
-* **Rates:** boundary bp values produce exact decimal text without percentage
-  normalization or frequency language.
-* **No N+1:** query instrumentation shows a constant query count when slot count
-  changes.
-* **UI transitions:** load, no publications, no encounter-bearing area,
-  unpublished/empty counterpart, request failure, keyboard selection, publication
-  refresh, and stale responses are exercised on the real browser surface.
-
 # Model review
 
-Import states remain reachable: parse/attest failures precede the database
-seam, while SQL failure is separately induced after publication begins. Missing
-encounter table and published empty table are distinct per-hack states. Each
-explicit hack/dataset pair is independently scoped; the browser never falls
-through to another dataset. The rate range is closed at 0 and 10,000 bp and
-partial overlay groups remain untouched.
+The import sequence has reachable parse/attest failures before the database
+seam and separately induced transaction failures. Missing encounter tables and
+published empty tables are distinct states. Each area and fact remains scoped
+to its dataset; partial overlay shares are not normalized.
 
 # Testability
 

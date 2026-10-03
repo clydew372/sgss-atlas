@@ -23,7 +23,7 @@ missing source. Name the source and chapter(s) read in the work summary.
 |---|---|
 |`crates/api`|Axum HTTP service, serves `dist/` in same container|
 |`crates/domain`|Shared domain types|
-|`../sgss-data`|ROM extraction, schema v4, conformance attester (producer owner)|
+|`../sgss-data`|ROM extraction, producer-owned schema and conformance attester|
 |`crates/bench`|Prototype harness for hot-path decisions|
 |`src/`, `index.html`|Vite + React frontend|
 |`scripts/`|OKF validator, benchmark attesters, area API measurement|

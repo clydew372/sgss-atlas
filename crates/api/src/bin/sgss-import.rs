@@ -26,10 +26,10 @@ async fn main() -> anyhow::Result<()> {
     let path = arguments
         .next()
         .map(PathBuf::from)
-        .context("usage: sgss-import <complete-v4-dataset.json>")?;
+        .context("usage: sgss-import <complete-dataset.json>")?;
     anyhow::ensure!(
         arguments.next().is_none(),
-        "usage: sgss-import <complete-v4-dataset.json>"
+        "usage: sgss-import <complete-dataset.json>"
     );
     let document = fs::read_to_string(&path)
         .with_context(|| format!("reading dataset document {}", path.display()))?;

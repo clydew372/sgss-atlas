@@ -4,7 +4,7 @@ title: Structural review independence
 description: Independent review is achieved structurally with fresh-context reviewer agents, not socially with a specialist test team.
 tags: [workflow, decision]
 status: draft
-generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-22T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-03T00:00:00Z }
 ---
 
 ## Winner
@@ -17,4 +17,6 @@ The specialist tester's purpose (a mind that does not share the author's blind s
 
 ## Enforced where
 
-The trigger clauses of `.omp/agents/domain-reviewer.md` (any change to extraction logic, encounter modelling, or area/item records) and `.omp/agents/ui-reviewer.md` (any change to the map or table UI).
+The trigger clauses of `.omp/agents/domain-reviewer.md` (changes to extraction
+logic, encounter modelling, or area/item data) and `.omp/agents/ui-reviewer.md`
+(user-interface changes, reviewed on the running surface).

@@ -5,7 +5,7 @@ before checks are selected.
 
 # Domain and lifecycle
 
-* [Area Encounters](area-encounters.md) - import state transitions, API partitions, and browser states for the dataset-scoped encounter contract.
+* [Area Encounters](area-encounters.md) - partitions R-02 import, API, publication, paired-row, and browser-state behavior.
 
 # Service identity
 

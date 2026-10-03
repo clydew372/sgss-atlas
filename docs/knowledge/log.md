@@ -3,6 +3,15 @@
 
 ## 2026-10-03
 
+* **Documentation refactor:** Corrected the product and R-02 descriptions to
+  match automatic publication and the single flat Area selector. Kept HTTP and
+  persistence details in the architecture; clarified producer ownership,
+  removed stale map-UI/schema-v4 claims, and marked schema-v4 timing historical.
+  Read OKF v0.2 §§5.1, 6, 8; Wiegers/Beatty *Software Requirements* chs. 10–11;
+  Richards/Ford *Fundamentals of Software Architecture* ch. 21; McConnell
+  *Code Complete* ch. 32; Fowler *Refactoring* chs. 2, 4; Beizer *Software
+  Testing Techniques* chs. 1, 13. `bun run validate:okf` passed.
+
 * **Published encounter navigation:** Replaced version dropdowns with automatic
   server-publication identities and retained only areas with slots in either
   published hack. One native Area control remains, with plain visible versions

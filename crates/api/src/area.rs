@@ -173,7 +173,7 @@ struct AreaView {
 struct SpeciesView {
     /// National Pokédex identity.
     id: SpeciesId,
-    /// Producer form id; the v4 schema publishes no separate form-name field.
+    /// Producer form id; `name` carries the species/form display string.
     form: FormId,
     /// Producer species/form display string.
     name: String,

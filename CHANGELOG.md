@@ -2,6 +2,19 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-03 — Progressive-discovery documentation
+
+* Aligned the system concept and R-02 with automatic dataset publication and
+  the single flat Area selector. Kept HTTP and persistence detail in the
+  ingestion architecture, shortened the requirement/model duplication, and
+  corrected workflow UI triggers and obsolete schema-version labels. Recorded
+  the last schema-v4 performance result as historical; no current-schema
+  measurement is claimed. No product behavior changed.
+* Read OKF v0.2 §§5.1, 6, 8; Wiegers/Beatty *Software Requirements* chs. 10–11;
+  Richards/Ford *Fundamentals of Software Architecture* ch. 21; McConnell
+  *Code Complete* ch. 32; Fowler *Refactoring* chs. 2, 4; Beizer *Software
+  Testing Techniques* chs. 1, 13.
+
 ## 2026-10-03 — Published datasets and encounter-bearing areas
 
 * Removed dataset/version dropdowns. The browser automatically uses each hack's

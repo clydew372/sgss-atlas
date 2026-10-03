@@ -22,7 +22,7 @@ Everything else is cold and is designed for clarity.
 | --- | --- | --- | --- | --- |
 | Area-list response encoding | Heap allocations per response, over 200 calls | 0 after warm-up | Micro-benchmark, attested | Measured |
 | Area-list response encoding | Median encode time, 256 areas | <= 40 µs | Micro-benchmark, attested | Measured |
-| Area-detail query | p95 end-to-end HTTP latency, including JSON parsing | <= 150 ms | `bun run bench:areas`, nearest-rank p95 after 10 warmups over 200 requests | 5.27 ms schema-v3 historical; 1.91 ms schema-v4 local; deployment unverified |
+| Area-detail query | p95 end-to-end HTTP latency, including JSON parsing | <= 150 ms | `bun run bench:areas`, nearest-rank p95 after 10 warmups over 200 requests | Latest recorded: 1.91 ms on schema-v4 data; current schema and deployment unmeasured |
 
 # Rules
 
