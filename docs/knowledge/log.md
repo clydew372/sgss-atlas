@@ -1,5 +1,10 @@
 # SGSS Atlas — Update Log
 
+
+## 2026-10-03
+
+* **Workflow update:** Required each agent to classify assigned work against the reference audit and read applicable source chapters before substantive work; documented source selection, delegation, and inaccessible-reference handling in [Reference-First Work](workflow/reference-reading.md).
+* **Gate repair — Integration / interfaces:** Producer commit `77236e0` replaced standalone rejection datasets with `.case.json` recipes, leaving Atlas's test includes stale. Importer checks now create accurate negative datasets with the producer's checked materializer; all three regressions and the producer fixture CLI passed. The complete commit gate passed without suppressions or baseline changes; see the [changelog](../../CHANGELOG.md).
 ## 2026-09-24
 
 * **R-02 v4 runtime proof:** Complete v4 retail artifacts were regenerated and attested against producer revision `78072ffa13befceaa33db398ea54c5eac369ffa9`, imported/re-imported, and compared from producer JSON through PostgreSQL, HTTP, and Chromium. Malformed, genuine-v3, invalid-provenance, unprojected-v4, and forced-publication failures left the projected-state fingerprint unchanged. Browser checks cover delayed stale responses, empty tables, zero shares, retries, keyboard focus, and 320px overflow. Local v4 p95: 1.91 ms; producer distribution/revision remains a clean-runner prerequisite. Evidence is in the [R-02 changelog](../../CHANGELOG.md) and [area API attestation](computations/bench-area-api-attestation.md).

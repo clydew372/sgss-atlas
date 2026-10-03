@@ -3,6 +3,19 @@
 Browser data viewer for the Pokémon Sacred Gold & Storm Silver ROM hacks (CSCE 3420 semester project). Backend: Rust + Axum + PostgreSQL. Frontend: TypeScript browser. ROM extraction and schema ownership live in the sibling `../sgss-data` producer; Atlas imports its attested datasets.
 
 **Durable knowledge: `docs/knowledge/`. Read [`docs/knowledge/index.md`](docs/knowledge/index.md) before anything beyond a one-line edit.** Decisions there binding — cite, don't re-decide. `docs/knowledge/log.md`: running history.
+## Reference-first work
+
+Before any agent starts an assigned task or delegated slice — including
+requirements, architecture, construction, testing, review, documentation, or
+operations — classify its work areas using
+[`docs/knowledge/audits/reference-audit.md`](docs/knowledge/audits/reference-audit.md)
+and read the relevant chapter(s) from each matching source listed there. Use
+the source's contents or digest to select chapters; a book-level summary alone
+does not satisfy this requirement. For cross-cutting work, read chapters for
+every applicable area. This applies to the main session and every subagent;
+include this requirement in delegated task context. If a cited source or its
+relevant chapter is inaccessible, stop before substantive work and report the
+missing source. Name the source and chapter(s) read in the work summary.
 
 ## Layout
 
@@ -64,7 +77,7 @@ Stop and ask before: destructive filesystem/DB operations; promoting a concept f
 
 ## Commits
 
-Follow `~/MEGA/claude/CONTRIBUTING.md`: ≤50-char imperative summary, body explaining why/how/effects, one logical change per commit. Commit only after the gate passes + human approval.
+Follow `~/MEGA/prompts/claude/CONTRIBUTING.md`: ≤50-char imperative summary, body explaining why/how/effects, one logical change per commit. Commit only after the gate passes + human approval.
 
 ## Session hygiene
 

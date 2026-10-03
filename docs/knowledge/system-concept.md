@@ -11,7 +11,7 @@ sources:
     title: Original system concept and project objective
     author: human:clydew372
   - id: course-spec
-    resource: "scope: course document on the authoring workstation; outside this repository at /home/clydew372/Documents/CSCE3420_Team_Project.docx"
+    resource: "scope: course document on the authoring workstation; outside this repository at /home/clydew372/school/2026-fall/csce3420/CSCE3420_Team_Project.docx"
     title: CSCE 3420 Team Project specification and grading rubrics
     author: human:SayedKhushalShah
   - id: hack-docs

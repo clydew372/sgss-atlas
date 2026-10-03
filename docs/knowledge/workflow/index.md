@@ -9,6 +9,8 @@ the [artifact map](artifact-map.md) is the complete trigger-to-mechanism index.
 * [Artifact Map](artifact-map.md) - workflow artifacts, triggers, mechanisms, and owners.
 * [Definition of Done](definition-of-done.md) - completion obligations by change class.
 
+* [Reference-First Work](reference-reading.md) - mandatory source-chapter reading before any agent starts a task.
+
 # Classification and bundle maintenance
 
 * [Defect Taxonomy](defect-taxonomy.md) - classifies escaped defects and informs future obligations.

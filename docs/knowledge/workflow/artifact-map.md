@@ -15,6 +15,7 @@ across a work item is deleted or demoted, and the decision is recorded.
 | Artifact | Trigger | Mechanism | Path | Owner role |
 | --- | --- | --- | --- | --- |
 | Project truth | Always | Injected verbatim into every session | `AGENTS.md` | Main |
+| Reference-first work | Every assigned task or delegated slice | Agent directive plus source-selection procedure | `AGENTS.md`; `docs/knowledge/workflow/reference-reading.md` | Every agent |
 | Requirement elicitation | A new requirement or a vague ask | Skill body, loaded on demand | `.omp/skills/requirement-elicitation/SKILL.md` | Main |
 | Test design | Any behavior change | Skill body | `.omp/skills/test-design/SKILL.md` | Main |
 | Performance budget | A hot path or a performance claim | Skill body | `.omp/skills/performance-budget/SKILL.md` | Main |
