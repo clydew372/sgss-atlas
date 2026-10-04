@@ -617,6 +617,45 @@ struct AreaDetailRow {
     species_provenance: Option<SqlJson<Value>>,
 }
 
+/// Expand to the joined area/table/slot/species query decoded by `AreaDetailRow`.
+///
+/// The argument is the `areas` join, the only clause that differs between the
+/// single-area and page-member reads; `$1` is always the dataset id.
+macro_rules! area_detail_sql {
+    ($areas_join:literal) => {
+        concat!(
+            "SELECT d.hack AS dataset_hack,
+                    a.area_id, a.rom_name AS area_rom_name, a.region AS area_region,
+                    a.rom_matrix_member, a.rom_event_member,
+                    a.location_identity AS area_location_identity,
+                    a.encounter_source AS area_encounter_source,
+                    a.provenance AS area_provenance,
+                    t.provenance AS encounter_provenance,
+                    s.slot_index, s.method, s.time_of_day, s.rate_bp,
+                    s.species_id, s.form_id, s.min_level, s.max_level,
+                    sp.name AS species_name, sp.name_provenance AS species_provenance
+             FROM datasets d ",
+            $areas_join,
+            " LEFT JOIN encounter_tables t
+               ON t.dataset_id = a.dataset_id AND t.area_id = a.area_id
+             LEFT JOIN encounter_slots s
+               ON s.dataset_id = t.dataset_id AND s.area_id = t.area_id
+             LEFT JOIN species_forms sp
+               ON sp.dataset_id = s.dataset_id
+              AND sp.species_id = s.species_id AND sp.form_id = s.form_id
+             WHERE d.id = $1"
+        )
+    };
+}
+
+/// One area's rows; the left join keeps the dataset row when the area is absent. `$2` is the area id.
+const AREA_DETAIL_SQL: &str =
+    area_detail_sql!("LEFT JOIN areas a ON a.dataset_id = d.id AND a.area_id = $2");
+
+/// Every listed page member's rows; `$2` is the member area-id array.
+const PAGE_MEMBER_DETAIL_SQL: &str =
+    area_detail_sql!("JOIN areas a ON a.dataset_id = d.id AND a.area_id = ANY($2)");
+
 /// Deliberate JSON error returned by every API handler.
 #[derive(Debug)]
 #[expect(
@@ -838,37 +877,15 @@ pub(super) async fn area_detail(
     }
     let pool = require_pool(&state)?;
 
-    let rows = sqlx::query_as::<_, AreaDetailRow>(
-        "SELECT d.hack AS dataset_hack,
-                a.area_id, a.rom_name AS area_rom_name, a.region AS area_region,
-                a.rom_matrix_member, a.rom_event_member,
-                a.location_identity AS area_location_identity,
-                a.encounter_source AS area_encounter_source,
-                a.provenance AS area_provenance,
-                t.provenance AS encounter_provenance,
-                s.slot_index, s.method, s.time_of_day, s.rate_bp,
-                s.species_id, s.form_id, s.min_level, s.max_level,
-                sp.name AS species_name, sp.name_provenance AS species_provenance
-         FROM datasets d
-         LEFT JOIN areas a
-           ON a.dataset_id = d.id AND a.area_id = $2
-         LEFT JOIN encounter_tables t
-           ON t.dataset_id = a.dataset_id AND t.area_id = a.area_id
-         LEFT JOIN encounter_slots s
-           ON s.dataset_id = t.dataset_id AND s.area_id = t.area_id
-         LEFT JOIN species_forms sp
-           ON sp.dataset_id = s.dataset_id
-          AND sp.species_id = s.species_id AND sp.form_id = s.form_id
-         WHERE d.id = $1",
-    )
-    .bind(dataset_id.0)
-    .bind(i32::from(area_id.get()))
-    .fetch_all(pool)
-    .await
-    .map_err(|error| {
-        info!(%error, "area detail query failed");
-        ApiError::Internal
-    })?;
+    let rows = sqlx::query_as::<_, AreaDetailRow>(AREA_DETAIL_SQL)
+        .bind(dataset_id.0)
+        .bind(i32::from(area_id.get()))
+        .fetch_all(pool)
+        .await
+        .map_err(|error| {
+            info!(%error, "area detail query failed");
+            ApiError::Internal
+        })?;
 
     let row_count = rows.len();
     let mut rows = rows.into_iter();
@@ -1140,36 +1157,15 @@ pub(super) async fn location_detail(
     let detail_rows = if member_ids.is_empty() {
         Vec::new()
     } else {
-        sqlx::query_as::<_, AreaDetailRow>(
-            "SELECT d.hack AS dataset_hack,
-                    a.area_id, a.rom_name AS area_rom_name, a.region AS area_region,
-                    a.rom_matrix_member, a.rom_event_member,
-                    a.location_identity AS area_location_identity,
-                    a.encounter_source AS area_encounter_source,
-                    a.provenance AS area_provenance,
-                    t.provenance AS encounter_provenance,
-                    s.slot_index, s.method, s.time_of_day, s.rate_bp,
-                    s.species_id, s.form_id, s.min_level, s.max_level,
-                    sp.name AS species_name, sp.name_provenance AS species_provenance
-             FROM datasets d
-             JOIN areas a ON a.dataset_id = d.id AND a.area_id = ANY($2)
-             LEFT JOIN encounter_tables t
-               ON t.dataset_id = a.dataset_id AND t.area_id = a.area_id
-             LEFT JOIN encounter_slots s
-               ON s.dataset_id = t.dataset_id AND s.area_id = t.area_id
-             LEFT JOIN species_forms sp
-               ON sp.dataset_id = s.dataset_id
-              AND sp.species_id = s.species_id AND sp.form_id = s.form_id
-             WHERE d.id = $1",
-        )
-        .bind(dataset_id.0)
-        .bind(&member_ids)
-        .fetch_all(&mut *transaction)
-        .await
-        .map_err(|error| {
-            info!(%error, "location member encounter query failed");
-            ApiError::Internal
-        })?
+        sqlx::query_as::<_, AreaDetailRow>(PAGE_MEMBER_DETAIL_SQL)
+            .bind(dataset_id.0)
+            .bind(&member_ids)
+            .fetch_all(&mut *transaction)
+            .await
+            .map_err(|error| {
+                info!(%error, "location member encounter query failed");
+                ApiError::Internal
+            })?
     };
     let areas = member_details_from_rows(detail_rows, hack, &page.area_ids)?;
     transaction.commit().await.map_err(|error| {
