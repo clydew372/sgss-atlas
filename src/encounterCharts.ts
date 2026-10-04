@@ -1,4 +1,5 @@
 import type { EncounterSlot, Hack, SlotSpecies } from "./api";
+import { methodRank } from "./encounterMethods";
 
 export interface CombinedEncounterChart extends Omit<EncounterChart, "rows"> {
   readonly rows: readonly CombinedEncounterChartRow[];
@@ -147,22 +148,6 @@ export interface EncounterChart {
 }
 
 const SPLIT_TIMES = ["morning", "day", "night"] as const;
-const METHOD_ORDER = [
-  "grass",
-  "cave",
-  "building",
-  "surf",
-  "old_rod",
-  "good_rod",
-  "super_rod",
-  "rock_smash",
-  "swarm",
-  "surf_swarm",
-  "night_fishing",
-  "meridian_sound",
-  "pastoral_sound",
-] as const;
-const METHOD_RANK = new Map<string, number>(METHOD_ORDER.map((method, rank) => [method, rank]));
 
 interface MutableCell {
   rateBp: number;
@@ -209,8 +194,8 @@ function compareSlots(left: EncounterSlot, right: EncounterSlot): number {
 }
 
 function compareMethods(left: string, right: string): number {
-  const leftRank = METHOD_RANK.get(left) ?? Number.MAX_SAFE_INTEGER;
-  const rightRank = METHOD_RANK.get(right) ?? Number.MAX_SAFE_INTEGER;
+  const leftRank = methodRank(left);
+  const rightRank = methodRank(right);
   return leftRank - rightRank || compareText(left, right);
 }
 

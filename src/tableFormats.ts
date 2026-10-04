@@ -1,5 +1,6 @@
 import type { LocationSummary } from "./api";
 import formats from "./bulbapediaTableFormats.json";
+import { encounterMethod } from "./encounterMethods";
 
 /** Catch/div section kinds that Atlas encounter methods can fall under. */
 export type SectionKind = "surf" | "fishing" | "rock_smash" | "swarm" | "special";
@@ -92,18 +93,6 @@ export function locationPalette(name: string): LocationPalette {
   return palette;
 }
 
-const SECTION_BY_METHOD: Readonly<Record<string, SectionKind>> = {
-  surf: "surf",
-  old_rod: "fishing",
-  good_rod: "fishing",
-  super_rod: "fishing",
-  rock_smash: "rock_smash",
-  swarm: "swarm",
-  surf_swarm: "swarm",
-  night_fishing: "special",
-  meridian_sound: "special",
-  pastoral_sound: "special",
-};
 const DEFAULT_SECTION_ORDER: readonly SectionKind[] = [
   "surf",
   "fishing",
@@ -122,9 +111,9 @@ export function orderChartsForLocation<T extends { readonly method: string }>(
     ...DEFAULT_SECTION_ORDER.filter((kind) => !format.sectionOrder.includes(kind)),
   ];
   const rank = (method: string): number => {
-    if (["grass", "cave", "building"].includes(method)) return -1;
-    const kind = Object.hasOwn(SECTION_BY_METHOD, method) ? SECTION_BY_METHOD[method] : undefined;
-    return kind === undefined ? sections.length : sections.indexOf(kind);
+    const section = encounterMethod(method)?.section;
+    if (section === "ground") return -1;
+    return section === undefined ? sections.length : sections.indexOf(section);
   };
   return [...charts].sort((left, right) => rank(left.method) - rank(right.method));
 }
