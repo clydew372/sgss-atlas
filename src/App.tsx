@@ -1,12 +1,9 @@
-import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useId, useState } from "react";
 
-import {
-  fetchDatasets,
-  type AreaDetail,
-  type DatasetIdentity,
-  type SlotSpecies,
-  type LocationSummary,
-} from "./api";
+import { fetchDatasets, type DatasetIdentity, type SlotSpecies, type LocationSummary } from "./api";
+import { type LoadState, useAsyncResource } from "./asyncResource";
+import { associateMethodHeaders } from "./methodHeaders";
+import { type EncounterSection, memberFeedback, pageEncounterSections } from "./encounterSections";
 import presentation from "./bulbapediaPresentation.json";
 import {
   buildCombinedEncounterCharts,
@@ -15,25 +12,16 @@ import {
   type CombinedEncounterChart,
   type CombinedEncounterChartRow,
 } from "./encounterCharts";
-import {
-  encounterMethod,
-  isOverlayMethod,
-  methodCategory,
-  methodDivider,
-  type MethodDivider,
-} from "./encounterMethods";
-import { groupFloorTables } from "./floorTables";
+import { encounterMethod, isOverlayMethod, methodCategory } from "./encounterMethods";
 import { HACKS, hackName } from "./hacks";
 import { type LocationChoice, type LocationPageGroups, type ZoneGroup } from "./locationPages";
 import {
   FALLBACK_FORMAT,
   locationPalette,
   orderChartsForLocation,
-  tableFormatFor,
   type TableFormat,
 } from "./tableFormats";
 import {
-  failureMessage,
   loadLocationChoices,
   loadPairedDetail,
   type PairedDetail,
@@ -54,49 +42,7 @@ type EncounterPresentation = {
 };
 const encounterPresentation = presentation as EncounterPresentation;
 
-type LoadState<T> =
-  | { readonly kind: "idle" }
-  | { readonly kind: "loading" }
-  | { readonly kind: "ready"; readonly value: T }
-  | { readonly kind: "failed"; readonly message: string };
-
 const EMPTY_DATASETS: readonly DatasetIdentity[] = [];
-
-function useAsyncResource<T>(key: string | null, fetcher: () => Promise<T> | null): LoadState<T> {
-  const [resource, setResource] = useState<{
-    readonly key: string | null;
-    readonly state: LoadState<T>;
-  }>({ key: null, state: { kind: "idle" } });
-  const requestRef = useRef(0);
-
-  useEffect(() => {
-    const request = requestRef.current + 1;
-    requestRef.current = request;
-    const promise = fetcher();
-    if (promise === null) {
-      setResource({ key, state: { kind: "idle" } });
-    } else {
-      setResource({ key, state: { kind: "loading" } });
-      void promise
-        .then((value) => {
-          if (requestRef.current === request) {
-            setResource({ key, state: { kind: "ready", value } });
-          }
-        })
-        .catch((error: unknown) => {
-          if (requestRef.current === request) {
-            setResource({ key, state: { kind: "failed", message: failureMessage(error) } });
-          }
-        });
-    }
-    return () => {
-      if (requestRef.current === request) requestRef.current += 1;
-    };
-  }, [fetcher, key]);
-
-  if (key === null) return { kind: "idle" };
-  return resource.key === key ? resource.state : { kind: "loading" };
-}
 
 function PokemonSprite({
   species,
@@ -364,66 +310,6 @@ function EncounterChartRow({
   );
 }
 
-interface EncounterSection {
-  readonly label: string;
-  readonly entries: readonly {
-    readonly dataset: DatasetIdentity;
-    readonly detail: AreaDetail;
-  }[];
-  readonly format: TableFormat;
-  readonly heading?: string;
-  readonly feedback?: readonly string[];
-  /** Page tables separate normal, sound, and swarm charts within each member. */
-  readonly pageCategories?: boolean;
-}
-
-/** One chart with the divider row it opens and the header ids its cells reference. */
-interface AssociatedChart {
-  readonly chart: CombinedEncounterChart;
-  /** Divider row rendered before this chart; null when none opens here. */
-  readonly divider: (MethodDivider & { readonly id: string }) | null;
-  /** Space-separated floor and method header ids for this chart's cells. */
-  readonly groups: string;
-}
-
-/**
- * A divider opens only when its label or type differs from the previous chart's;
- * a chart without a divider ends the method association for the charts after it.
- */
-function associateMethodHeaders(
-  charts: readonly CombinedEncounterChart[],
-  format: TableFormat,
-  methodIdPrefix: string,
-  floorId: string | null,
-): readonly AssociatedChart[] {
-  const associated: AssociatedChart[] = [];
-  let previous: MethodDivider | null = null;
-  let methodId: string | null = null;
-  for (const [chartIndex, chart] of charts.entries()) {
-    const heading = methodDivider(chart.method, format);
-    let divider: AssociatedChart["divider"] = null;
-    if (
-      heading !== null &&
-      (previous === null || heading.label !== previous.label || heading.type !== previous.type)
-    ) {
-      methodId = `${methodIdPrefix}-${String(chartIndex)}`;
-      divider = { ...heading, id: methodId };
-    } else if (heading === null) {
-      methodId = null;
-    }
-    previous = heading;
-    associated.push({
-      chart,
-      divider,
-      groups: [
-        ...(floorId !== null ? [floorId] : []),
-        ...(methodId !== null ? [methodId] : []),
-      ].join(" "),
-    });
-  }
-  return associated;
-}
-
 function EncounterCharts({
   areaName,
   sections,
@@ -610,16 +496,6 @@ function EncounterCharts({
   );
 }
 
-function encounterFeedback(detail: AreaDetail): string | null {
-  const source = detail.area.encounter_source;
-  if (source.status === "no_table") return "No wild encounter table.";
-  if (source.status === "unresolved") return "Wild encounter source unresolved.";
-  if (source.inspection.status === "unresolved") return "Encounter table inspection unresolved.";
-  if (detail.encounters === null) return "No encounter data published for this table.";
-  if (detail.encounters.slots.length === 0) return "Published encounter table is empty.";
-  return null;
-}
-
 function MemberCharts({
   group,
   label,
@@ -631,17 +507,7 @@ function MemberCharts({
   readonly datasets: readonly DatasetIdentity[];
   readonly format: TableFormat;
 }): React.JSX.Element {
-  const feedback = HACKS.flatMap((hack) => {
-    const dataset = datasets.find((candidate) => candidate.game.hack === hack);
-    const entry = group.entries.find((candidate) => candidate.dataset.game.hack === hack);
-    const message =
-      dataset === undefined
-        ? "No published dataset is available."
-        : entry === undefined
-          ? "This zone is not published for this place in the selected dataset."
-          : encounterFeedback(entry.detail);
-    return message === null ? [] : [`${label} · ${hackName(hack)}: ${message}`];
-  });
+  const feedback = memberFeedback(group, label, datasets);
   const hasEncounters = group.entries.some(
     ({ detail }) => (detail.encounters?.slots.length ?? 0) > 0,
   );
@@ -668,97 +534,9 @@ export function PageCharts({
   readonly page: LocationSummary;
   readonly datasets: readonly DatasetIdentity[];
 }): React.JSX.Element | null {
-  const members = [...groups.pageLevel, ...groups.sections.flatMap((section) => section.members)];
-  const multipleMembers = new Set(members.map(({ key }) => key)).size > 1;
-  const memberLabel = (
-    group: ZoneGroup,
-    path?: readonly string[],
-    areaIds?: readonly number[],
-  ): string => {
-    const ids = areaIds ?? [group.entries[0]?.detail.area.id];
-    return [
-      page.canonical_title,
-      ...(path === undefined ? [] : [path.join(" → ")]),
-      ...(multipleMembers ? [`${ids.length > 1 ? "Zones" : "Zone"} ${ids.join(", ")}`] : []),
-    ].join(" · ");
-  };
-  const sections: EncounterSection[] = [];
-  for (const group of groups.pageLevel) {
-    const label = memberLabel(group);
-    sections.push({
-      label,
-      entries: group.entries,
-      format: tableFormatFor(page),
-      feedback: memberFeedback(group, label, datasets),
-      pageCategories: true,
-    });
-  }
-  for (const floorTable of groupFloorTables(groups.sections, page)) {
-    const { heading, floorLabel, sections: sourceSections, members: sectionMembers } = floorTable;
-    const locationHeading = floorLabel ?? heading;
-    const sourcePaths = sourceSections
-      .map(({ section }) => section.heading_path.join(" → "))
-      .join(" | ");
-    const owners = sourceSections[0]?.datasets ?? [];
-    const format =
-      floorLabel !== null &&
-      floorTable.format.walking !== undefined &&
-      /^B?\d+F(?:-B?\d+F)?$/.test(floorTable.format.walking.label)
-        ? { ...floorTable.format, walking: { ...floorTable.format.walking, label: floorLabel } }
-        : floorTable.format;
-    const missingOwners = datasets
-      .filter((dataset) => !owners.some((owner) => owner.id === dataset.id))
-      .map(
-        (dataset) =>
-          `${locationHeading} · ${sourcePaths} · ${hackName(dataset.game.hack)}: This section is not published in the selected dataset.`,
-      );
-    // A section with no visible members has no encounter-table content to render.
-    // In particular, do not replace filtered no-table rows with a placeholder row.
-    sectionMembers.forEach((group, memberIndex) => {
-      const areaIds = [
-        ...new Set(
-          sourceSections.flatMap((sourceSection) =>
-            (sourceSection.members[memberIndex]?.entries ?? []).map(({ detail }) => detail.area.id),
-          ),
-        ),
-      ];
-      const label = memberLabel(group, [sourcePaths], areaIds);
-      sections.push({
-        label,
-        entries: group.entries,
-        format,
-        heading:
-          sectionMembers.length > 1
-            ? `${locationHeading} · Zones ${areaIds.join(", ")}`
-            : locationHeading,
-        feedback: [
-          ...(memberIndex === 0 ? missingOwners : []),
-          ...memberFeedback(group, label, datasets),
-        ],
-        pageCategories: true,
-      });
-    });
-  }
+  const sections = pageEncounterSections(groups, page, datasets);
   if (sections.length === 0) return null;
   return <EncounterCharts areaName={page.canonical_title} sections={sections} />;
-}
-
-function memberFeedback(
-  group: ZoneGroup,
-  label: string,
-  datasets: readonly DatasetIdentity[],
-): readonly string[] {
-  return HACKS.flatMap((hack) => {
-    const dataset = datasets.find((candidate) => candidate.game.hack === hack);
-    const entry = group.entries.find((candidate) => candidate.dataset.game.hack === hack);
-    const message =
-      dataset === undefined
-        ? "No published dataset is available."
-        : entry === undefined
-          ? "This zone is not published for this place in the selected dataset."
-          : encounterFeedback(entry.detail);
-    return message === null ? [] : [`${label} · ${hackName(hack)}: ${message}`];
-  });
 }
 
 function EncounterDetailSection({

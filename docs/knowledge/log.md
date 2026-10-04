@@ -21,6 +21,19 @@
   reviewed Mt. Silver Cave on Bulbapedia.
 
 ## 2026-10-04
+* **Behavior-exact top-three refactors:** Consolidated repeated location SQL
+  projections and row conversions, moved App's request/header/section logic to
+  focused modules, and named the location membership checks. Compared 1,406
+  real-data API responses byte-for-byte (raw bodies had zero differences) and
+  all 89 location DOMs; normalized React `useId` tokens were the only rendered
+  differences. The multi-floor Mt. Silver Cave page rendered in Chromium with
+  no browser errors. The PostgreSQL lifecycle regression passed after its SQL
+  composition check caught and fixed an extra aggregate parenthesis. The final
+  `.githooks/pre-commit` gate passed; `bun test` passed 56 tests across 7 files.
+  Reference-first work read Fowler *Refactoring* 2nd ed. chs. 6 and 8; reviewed
+  the performance budget, serving architecture, workflow definition of done,
+  and reference audit.
+
 
 * **Top-three refactor sweep:** Moved the duplicate area/page-member projection
   into a compile-time SQL macro, central encounter-method facts into one

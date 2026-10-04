@@ -8,6 +8,11 @@ Notable changes, newest first. One entry per work item.
   checks into named functions. Kept validation order and runtime error text
   unchanged.
 
+## 2026-10-04 — Split App request and section logic
+
+* Moved the keyed request hook, method-header association, and page encounter
+  section assembly into focused modules. Kept the `PageCharts` export and
+  rendered structure unchanged.
 
 ## 2026-10-04 — Share location and list SQL projections
 
