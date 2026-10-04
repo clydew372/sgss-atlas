@@ -1,6 +1,22 @@
 # SGSS Atlas — Update Log
 
 
+## 2026-10-05
+
+* **Canonical-location consumer projection:** Added Atlas v9 persistence for
+  producer page/section/area identities and provenance, then exposed explicit
+  dataset-scoped location index and pinned page-detail routes. Exact zone tables
+  remain independent; raw area UI stays in place because required Mt. Silver
+  chamber-to-zone evidence is absent. The producer's complete 143-article local
+  source set was audited; both retail artifacts attested from the producer root
+  (15,820 records, 48,926 provenance entries, zero standard-data fallbacks).
+  API tests passed (11 passed; one lifecycle test requires PostgreSQL and is
+  ignored), and TypeScript typecheck passed. Runtime import/re-import and browser
+  proof are blocked: cluster role `clydew372` is absent; noninteractive
+  `sudo -u postgres` is unavailable. The canonical-page 150 ms p95 budget is
+  documented but unmeasured. Read Richards/Ford ch. 21, McConnell ch. 5, Beizer
+  ch. 10, and Pikus ch. 12; reviewed Mt. Silver Cave on Bulbapedia.
+
 ## 2026-10-03
 
 * **Documentation refactor:** Corrected the product and R-02 descriptions to

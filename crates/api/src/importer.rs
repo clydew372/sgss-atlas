@@ -1,4 +1,4 @@
-//! Validating and atomically publishing the area/encounter slice of a dataset.
+//! Validating and atomically publishing the area/encounter/location slice of a dataset.
 
 use anyhow::Context as _;
 use sgss_data::conformance::{self, Report};
@@ -25,13 +25,14 @@ pub struct ImportReceipt {
 /// Parse, attest, and atomically import one complete producer-supported dataset.
 ///
 /// The producer parser and attester run before migrations or data writes. Area,
-/// species/form names, encounter slots, and their field provenance are then
-/// replaced under the dataset's full identity in one transaction. Exact repeats
-/// keep their dataset UUID and do not accumulate child rows.
+/// species/form names, encounter slots, location pages/sections/memberships, and
+/// their field provenance are replaced under the dataset's full identity in one
+/// transaction. Exact repeats keep their dataset UUID and do not accumulate
+/// child rows.
 ///
 /// # Errors
 /// Returns an error for invalid JSON/schema/conformance, migration or database
-/// failures, or a dataset whose name provenance is absent after attestation.
+/// failures, or missing required producer provenance.
 pub async fn import_json(
     pool: &PgPool,
     document: &str,
@@ -97,6 +98,11 @@ async fn publish(
     .await
     .context("upserting dataset identity")?;
 
+    sqlx::query("DELETE FROM location_catalogs WHERE dataset_id = $1")
+        .bind(dataset_id)
+        .execute(&mut **transaction)
+        .await
+        .context("removing prior location catalog rows")?;
     sqlx::query("DELETE FROM areas WHERE dataset_id = $1")
         .bind(dataset_id)
         .execute(&mut **transaction)
@@ -110,6 +116,7 @@ async fn publish(
 
     insert_areas(transaction, dataset_id, dataset).await?;
     insert_species(transaction, dataset_id, dataset).await?;
+    insert_location_catalog(transaction, dataset_id, dataset).await?;
     insert_encounter_tables(transaction, dataset_id, dataset).await?;
 
     insert_slots(transaction, dataset_id, dataset).await?;
@@ -127,11 +134,7 @@ async fn publish(
     Ok(dataset_id)
 }
 
-/// Batch size keeps every dynamically bound statement well below PostgreSQL's
-/// parameter limit, including the 10 binds used by an encounter slot.
-const INSERT_BATCH_SIZE: usize = 500;
-
-/// Insert all area rows and their complete provenance groups in bounded batches.
+/// Insert all area rows and their complete producer metadata in bounded batches.
 async fn insert_areas(
     transaction: &mut Transaction<'_, Postgres>,
     dataset_id: Uuid,
@@ -143,7 +146,13 @@ async fn insert_areas(
         .map(|area| {
             Ok((
                 i32::from(area.area.get()),
-                &area.name,
+                &area.rom_name,
+                i32::from(area.rom_map.matrix_member),
+                i32::from(area.rom_map.event_member),
+                serde_json::to_value(&area.location_identity)
+                    .context("serializing area location identity")?,
+                serde_json::to_value(&area.encounter_source)
+                    .context("serializing area encounter source")?,
                 enum_text(&area.region)?,
                 serde_json::to_value(&area.provenance).context("serializing area provenance")?,
             ))
@@ -152,14 +161,21 @@ async fn insert_areas(
 
     for batch in rows.chunks(INSERT_BATCH_SIZE) {
         let mut query = QueryBuilder::<Postgres>::new(
-            "INSERT INTO areas (dataset_id, area_id, name, region, provenance) ",
+            "INSERT INTO areas (
+                 dataset_id, area_id, rom_name, rom_matrix_member, rom_event_member,
+                 location_identity, encounter_source, region, provenance
+             ) ",
         );
         query.push_values(
             batch.iter(),
-            |mut row, (area_id, name, region, provenance)| {
+            |mut row, (area_id, rom_name, matrix, event, identity, source, region, provenance)| {
                 row.push_bind(dataset_id)
                     .push_bind(area_id)
-                    .push_bind(name)
+                    .push_bind(rom_name)
+                    .push_bind(matrix)
+                    .push_bind(event)
+                    .push_bind(Json(identity))
+                    .push_bind(Json(source))
                     .push_bind(region)
                     .push_bind(Json(provenance));
             },
@@ -172,6 +188,206 @@ async fn insert_areas(
     }
     Ok(())
 }
+
+/// Persist the attested catalog, page/section order, and exact area memberships.
+async fn insert_location_catalog(
+    transaction: &mut Transaction<'_, Postgres>,
+    dataset_id: Uuid,
+    dataset: &Dataset,
+) -> anyhow::Result<()> {
+    let catalog = &dataset.location_catalog;
+    let category_revision = catalog.category_revision_id.to_string();
+    let membership_sha256 = serde_json::to_value(&catalog.membership_sha256)?
+        .as_str()
+        .context("producer membership digest did not serialize as text")?
+        .to_owned();
+    sqlx::query(
+        "INSERT INTO location_catalogs (
+             dataset_id, category_title, category_revision_id, category_permalink,
+             membership_sha256, provenance
+         ) VALUES ($1, $2, $3, $4, $5, $6)",
+    )
+    .bind(dataset_id)
+    .bind(&catalog.category_title)
+    .bind(category_revision)
+    .bind(&catalog.category_permalink)
+    .bind(membership_sha256)
+    .bind(Json(serde_json::to_value(&catalog.provenance)?))
+    .execute(&mut **transaction)
+    .await
+    .context("inserting location catalog")?;
+
+    insert_location_pages(transaction, dataset_id, dataset).await?;
+    insert_location_memberships(transaction, dataset_id, dataset).await?;
+    Ok(())
+}
+
+/// Insert pages in their producer ordinal with pinned source and article facts.
+async fn insert_location_pages(
+    transaction: &mut Transaction<'_, Postgres>,
+    dataset_id: Uuid,
+    dataset: &Dataset,
+) -> anyhow::Result<()> {
+    let catalog = &dataset.location_catalog;
+    let pages = catalog
+        .pages
+        .iter()
+        .enumerate()
+        .map(|(ordinal, page)| {
+            Ok((
+                i64::from(page.page_id),
+                i32::try_from(ordinal)?,
+                i32::from(page.namespace),
+                &page.canonical_title,
+                page.revision_id.to_string(),
+                &page.permalink,
+                enum_text(&page.source_kind)?,
+                &page.source_path,
+                serde_json::to_value(&page.source_sha256)?
+                    .as_str()
+                    .context("producer source digest did not serialize as text")?
+                    .to_owned(),
+                &page.readable_path,
+                serde_json::to_value(&page.readable_sha256)?
+                    .as_str()
+                    .context("producer readable digest did not serialize as text")?
+                    .to_owned(),
+                enum_text(&page.role)?,
+                serde_json::to_value(&page.coverage)?,
+                serde_json::to_value(&page.provenance)?,
+            ))
+        })
+        .collect::<anyhow::Result<Vec<_>>>()?;
+    for batch in pages.chunks(INSERT_BATCH_SIZE) {
+        let mut query = QueryBuilder::<Postgres>::new(
+            "INSERT INTO location_pages (
+                 dataset_id, page_id, ordinal, namespace, canonical_title, revision_id,
+                 permalink, source_kind, source_path, source_sha256, readable_path,
+                 readable_sha256, role, coverage, provenance
+             ) ",
+        );
+        query.push_values(batch.iter(), |mut row, page| {
+            row.push_bind(dataset_id)
+                .push_bind(page.0)
+                .push_bind(page.1)
+                .push_bind(page.2)
+                .push_bind(page.3)
+                .push_bind(&page.4)
+                .push_bind(page.5)
+                .push_bind(&page.6)
+                .push_bind(page.7)
+                .push_bind(&page.8)
+                .push_bind(page.9)
+                .push_bind(&page.10)
+                .push_bind(&page.11)
+                .push_bind(Json(&page.12))
+                .push_bind(Json(&page.13));
+        });
+        query
+            .build()
+            .execute(&mut **transaction)
+            .await
+            .context("inserting location page batch")?;
+    }
+    Ok(())
+}
+
+/// Insert ordered sections and exact page/section membership relations.
+async fn insert_location_memberships(
+    transaction: &mut Transaction<'_, Postgres>,
+    dataset_id: Uuid,
+    dataset: &Dataset,
+) -> anyhow::Result<()> {
+    let catalog = &dataset.location_catalog;
+    let mut sections = Vec::new();
+    let mut page_areas = Vec::new();
+    let mut section_areas = Vec::new();
+    for page in &catalog.pages {
+        let page_id = i64::from(page.page_id);
+        for area_id in &page.area_ids {
+            page_areas.push((page_id, i32::from(area_id.get())));
+        }
+        for (ordinal, section) in page.sections.iter().enumerate() {
+            let section_id = i64::from(section.section_id);
+            sections.push((
+                page_id,
+                section_id,
+                i32::try_from(ordinal)?,
+                serde_json::to_value(&section.heading_path)?,
+                serde_json::to_value(&section.coverage)?,
+                serde_json::to_value(&section.guide_scope)?,
+                serde_json::to_value(&section.provenance)?,
+            ));
+            for area_id in &section.area_ids {
+                section_areas.push((page_id, section_id, i32::from(area_id.get())));
+            }
+        }
+    }
+
+    for batch in sections.chunks(INSERT_BATCH_SIZE) {
+        let mut query = QueryBuilder::<Postgres>::new(
+            "INSERT INTO location_sections (
+                 dataset_id, page_id, section_id, ordinal, heading_path,
+                 coverage, guide_scope, provenance
+             ) ",
+        );
+        query.push_values(batch.iter(), |mut row, section| {
+            row.push_bind(dataset_id)
+                .push_bind(section.0)
+                .push_bind(section.1)
+                .push_bind(section.2)
+                .push_bind(Json(&section.3))
+                .push_bind(Json(&section.4))
+                .push_bind(Json(&section.5))
+                .push_bind(Json(&section.6));
+        });
+        query
+            .build()
+            .execute(&mut **transaction)
+            .await
+            .context("inserting location section batch")?;
+    }
+
+    for batch in page_areas.chunks(INSERT_BATCH_SIZE) {
+        let mut query = QueryBuilder::<Postgres>::new(
+            "INSERT INTO location_page_areas (dataset_id, page_id, area_id) ",
+        );
+        query.push_values(batch.iter(), |mut row, (page_id, area_id)| {
+            row.push_bind(dataset_id)
+                .push_bind(page_id)
+                .push_bind(area_id);
+        });
+        query
+            .build()
+            .execute(&mut **transaction)
+            .await
+            .context("inserting location page membership batch")?;
+    }
+
+    for batch in section_areas.chunks(INSERT_BATCH_SIZE) {
+        let mut query = QueryBuilder::<Postgres>::new(
+            "INSERT INTO location_section_areas (
+                 dataset_id, page_id, section_id, area_id
+             ) ",
+        );
+        query.push_values(batch.iter(), |mut row, (page_id, section_id, area_id)| {
+            row.push_bind(dataset_id)
+                .push_bind(page_id)
+                .push_bind(section_id)
+                .push_bind(area_id);
+        });
+        query
+            .build()
+            .execute(&mut **transaction)
+            .await
+            .context("inserting location section membership batch")?;
+    }
+    Ok(())
+}
+
+/// Batch size keeps every dynamically bound statement well below PostgreSQL's
+/// parameter limit, including the 10 binds used by an encounter slot.
+const INSERT_BATCH_SIZE: usize = 500;
 
 /// Insert species/form display names with the producer's name provenance.
 async fn insert_species(

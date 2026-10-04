@@ -54,12 +54,12 @@ alone. A clean runner therefore lacks an authoritative source and immutable
 revision; CI readiness requires the human to provide the producer distribution
 or access strategy and revision. Local verification uses the sibling checkout.
 
-Import reads the complete producer-supported input (currently schema v8) and calls `Dataset::parse`, then
+Import reads the complete producer-supported input (currently schema v9) and calls `Dataset::parse`, then
 `conformance::attest`, which validates every published family, including
 `area_connections`, `battle_occurrences`, and `item_acquisitions`. Atlas persists
-only the area/encounter serving projection; the other families do not create
-Atlas tables or API surfaces. Both checks finish before any publication
-transaction begins.
+the area/encounter slice and normalized location catalog/page/section/membership
+projection; other families do not create Atlas tables or API surfaces. Both checks
+finish before any publication transaction begins.
 
 The transaction upserts the exact dataset identity, replaces its projected
 children, and commits once. `schema_version` is part of identity: older stored
@@ -80,22 +80,31 @@ The dataset and area data routes are:
 * `GET /api/datasets` — all imported identity records, without facts or counts.
   `?published=true` requests only the publication pointer's identity per hack.
 * `GET /api/areas?dataset_id=<uuid>&hack=<hack>[&region=<region>]` — area id,
-  name, and region for one explicitly scoped dataset; `region` is a database
+  ROM name, and region for one explicitly scoped dataset; `region` is a database
   filter. `fields=encounter_presence` additionally requests `has_encounters`,
-  calculated by slot existence in the bounded list query. Zero-share slots
-  count; a table marker without slots does not. Unrequested identity JSON is unchanged.
-* `GET /api/areas/{id}?dataset_id=<uuid>&hack=<hack>&fields=slots` — area id,
-  name, region, and `encounters`. `encounters` is `null` if no encounter record
-  was published; otherwise it contains the source's slots and the record-level
-  `slots` provenance. Each slot retains its original slot index, method, time,
-  basis-point share, species/form, levels, and the species-name provenance.
+  calculated by slot existence. Zero-share slots count; a table marker without
+  slots does not.
+* `GET /api/areas/{id}?dataset_id=<uuid>&hack=<hack>&fields=slots` — exact ROM
+  zone name, map members, tagged location/encounter states, area provenance, and
+  `encounters`. `encounters` is `null` when no encounter record was published;
+  otherwise it includes source slots and record provenance.
+* `GET /api/locations?dataset_id=<uuid>&hack=<hack>` — all canonical page
+  summaries and raw-zone metadata/presence for the selected dataset. It omits
+  detailed source provenance and slot payloads.
+* `GET /api/locations/{page_id}?dataset_id=<uuid>&hack=<hack>&revision_id=<decimal-u64>&fields=slots`
+  — one pinned page, every section/membership, and each page-member zone's
+  independent exact-area encounter payload.
 
-`hack` and `dataset_id` are both required and must identify the same dataset.
-Malformed ids/query values receive JSON 400 responses. Unknown datasets or
-areas receive JSON 404 responses. API paths must not fall through to the static
-HTML service. Detail is one SQL query with left joins; list is one query after a
-fixed dataset-identity check. No database access occurs inside a slot or area
-loop.
+`hack` and `dataset_id` are required and must identify the same dataset. Page and
+revision identity are explicit; revision ids remain decimal strings. Malformed
+ids/query values receive JSON 400 responses. Unknown datasets/pages/areas receive
+JSON 404 responses. Location reads on history without a v9 catalog return 503
+(`canonical locations require a v9 import`); historical area facts are never
+backfilled with invented v9 state. API paths do not fall through to the static
+HTML service. Each location request uses one read-only repeatable-read
+transaction and no more than three set-based data SELECTs; exact-area detail is
+one joined query. No database access occurs inside page, section, area, or slot
+loops, and slots are never joined through section membership.
 
 Operational routes are `GET /api/health` (process liveness), `GET /api/version`
 (build identity; see [R-01](../requirements/r01-version-endpoint.md)), and
@@ -103,24 +112,11 @@ Operational routes are `GET /api/health` (process liveness), `GET /api/version`
 is unconfigured or unreachable. These operational API routes remain available;
 the player-facing page does not render a service-status panel or fetch them.
 
-The browser requests published identities and automatically uses each hack's
-exact publication. There are no dataset/version dropdowns. One flat Area
-selector spans encounter-bearing Johto/Kanto/Postgame choices, with no region
-menu or grouping. Both complete area lists are requested with encounter-presence
-intent; an exact choice remains only if at least one matching owner has slots.
-Every matching owner is retained for detail reads so an unpublished or empty
-counterpart remains truthful. No per-area detail fetch is needed to filter.
-Both list reads and selected area detail reads remain parallel and explicitly
-scoped by dataset/hack. Composition stays browser-only, without a joined API or
-cross-hack persistence. Version context stays in captions. State is keyed to the
-published pair and area; a stale response cannot replace newer state. A request
-failure blocks incomplete comparison and provides retry.
-
-Only area choices with the same numeric id, exact name, and region in both
-datasets may be shared. A name or zone id alone is insufficient; unmatched
-areas remain selectable for their owning hack when they have slots. A missing
-publication, missing area, unpublished table, and published empty table remain
-distinct per-hack states and do not imply in-game unavailability.
+The browser continues to use the existing one-flat-area selector and exact-area
+detail path until the producer publishes source-backed wiki room-to-zone
+bindings for the required cave chambers. Location index/detail are available
+for the coordinated future selector, but canonical grouped-page UI and feature
+acceptance remain gated; guide aliases and prose locators are not substitutes.
 
 One Bulbapedia-style table presents Pokémon, a Games group with Sacred Gold and
 Storm Silver cells, Location, Levels, and Rate. Sources remain in the scoped API, not visible disclosures. A colored
@@ -188,25 +184,37 @@ Blast radius: the browser ships with this API, but the HTTP contract is public
 and should remain minimal. No count, slot-order promise, capacity, or data
 completeness claim is added.
 
+The location index and page-detail routes are new public affordances. Bottleneck
+likelihood: the index is required for navigation boot and page detail returns
+every member table for the selected article, so explicit dataset/hack/revision
+scope and a fixed-query read are justified. Blast radius: Atlas's browser is the
+coordinated consumer, while persisted location identities and this HTTP contract
+outlive one browser build. Neither route promises order beyond producer ordinals,
+counts, encounter completeness, or merged cross-hack data.
+
 The public Rust entry points `import_json` and `migrate_database` are package
 interfaces shared by the API and import command. Bottleneck likelihood: low;
 they run once per import or service startup, not per request. Blast radius:
 limited to the Atlas API package's binary callers, which must change together
 with either signature.
 
-The combined TypeScript projection is an internal UI/test interface. Bottleneck
-likelihood: low, evaluated for one selected area's two finite slot lists.
-Blast radius: the encounter renderer and its projection tests; no HTTP/schema
-contract changes. Its inputs and intermediate maps are per-call; output facts
-are readonly, and it exposes no source records under a shared game label.
+The existing combined TypeScript area projection is an internal UI/test
+interface. Bottleneck likelihood: low, evaluated for one selected area's two
+finite slot lists. Blast radius: the encounter renderer and its projection
+tests; no HTTP/schema contract changes. Its inputs and intermediate maps are
+per-call; output facts are readonly, and it exposes no source records under a
+shared game label. Canonical page composition remains gated on producer-owned
+chamber bindings.
 
 # Performance disposition
 
 The design keeps the existing bulk-query, index-only, and PostgreSQL-source-of-
-truth decisions available. The area-detail p95 budget is 150 ms end-to-end; the
-local benchmark records the request count and p95 over a populated area. Timing
-is an observation on the workstation, not a deployment guarantee. No allocation
-claim is made for SQLx row decoding or Axum JSON serialization.
+truth decisions available. Area-detail p95 is budgeted at 150 ms end-to-end.
+Canonical page detail uses the same 150 ms local p95 ceiling over a populated
+page, including response parsing; the bounded set-based query must not trade
+completeness for latency. Timing is a workstation observation, not a deployment
+guarantee. No allocation claim is made for SQLx row decoding or Axum JSON
+serialization.
 
 # Testability
 

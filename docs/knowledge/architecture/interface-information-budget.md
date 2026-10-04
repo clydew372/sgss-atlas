@@ -1,7 +1,7 @@
 ---
 type: Interface Contract
 title: Interface Information Budget
-description: Minimum-information responses and intent-bearing requests applied to the implemented area-list and area-detail API.
+description: Minimum-information responses and intent-bearing requests applied to dataset, area, and canonical-location HTTP contracts.
 tags: [architecture, interfaces, performance, api]
 status: draft
 generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-24T00:00:00Z }
@@ -9,47 +9,50 @@ generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-24T00:00:00Z }
 
 # The interface
 
-`GET /api/areas/{id}` returns one area with its encounter data. This interface
-exposes both directions of the information budget: the server answers and the
-browser asks.
+Dataset, area, and location routes expose both directions of the information
+budget: the server answers only the scoped request, and the browser states its
+intent.
 
-Every area request names both `dataset_id` and `hack`; the pair must identify
-the same imported dataset. `GET /api/datasets?published=true` explicitly requests
+Every area/location request names both `dataset_id` and `hack`; the pair must
+identify the same imported dataset. Page detail also names a page ID and exact
+decimal-string revision. `GET /api/datasets?published=true` explicitly requests
 server-owned publications; an unfiltered dataset request still returns history.
-Area routes never silently choose a newer dataset or merge identities.
+Routes never silently choose a newer dataset or merge identities.
 
 # Serving side — minimum information
 
 The response promises only what the caller asked for:
 
-* Area identity, display name, region, and the encounter slots.
+* Area identity, ROM name, region, map members, tagged identity/source state,
+  provenance, and requested encounter slots.
+* Canonical page title/revision, section paths, exact memberships, pinned source
+  metadata, and independent member-zone encounter details on page detail.
 * Slot rates as basis points, an exact integer, with no float formatting.
-* **No total slot count, no slot ordering guarantee, no capacity or layout
-  field, and no "encounters are complete" flag.**
+* No total slot count, slot ordering guarantee, capacity or layout field, or
+  encounter-completeness flag.
 
-Why the refusals matter: a published count lets clients stop requesting the
-slot list and depend on it; a published ordering becomes a contract the query
-plan must then preserve; a capacity field forecloses ever computing slots in a
-different representation. Each of those is a promise that cannot be retracted
-once a client relies on it.
+Those refusals avoid contracts that bind query plans or imply facts the producer
+does not attest.
 
 # Requesting side — maximum information
 
 The caller states intent, so the server may choose a cheaper plan:
 
-* `?fields=slots` on area detail — requests encounter data rather than
-  presentation metadata.
-* `?region=<region>` on area listing — asks PostgreSQL to filter the dataset's
-  areas instead of the browser post-filtering them.
+* `?fields=slots` on area and page detail — requests encounter facts with the
+  selected location rather than receiving them during navigation boot.
+* `?region=<region>` on area listing — asks PostgreSQL to filter a legacy or
+  direct area-list consumer's dataset instead of the browser post-filtering.
 * `?fields=encounter_presence` on area listing — requests one slot-existence
   boolean per identity without fetching every area's detail. Zero-rate slots
-  count; absent and empty lists do not. The unrequested response stays unchanged.
+  count; absent and empty lists do not.
 * `?published=true` on dataset listing — resolves the atomically imported
   publication per hack instead of making the browser guess from version text.
+* `/api/locations` requests the full page/zone navigation index without slots;
+  the exact page-detail request fetches all page members at once.
 
-The implemented contract has no search or ordering query. Those examples are
-not API affordances today; add intent parameters only when a requirement and
-budget justify them.
+The API has no search or pagination parameters: current index/page consumption
+requires the complete attested catalog and every page member. Add further
+affordances only when a requirement and budget justify them.
 
 # The resolution rule
 
@@ -64,17 +67,18 @@ affordance you can add later over the promise you cannot retract.
 # Entitlement
 
 A richer affordance is added only when both factors are named:
-1. **Likelihood of being a bottleneck**, from stated requirements. Area detail
-   is requested when a user selects an area, so explicit `fields=slots` and a
-   bounded joined query are justified.
-2. **Blast radius.** The HTTP surface is consumed by a browser client shipped in
-   the same deploy, so API changes are coordinated; the persistent database
-   schema has a wider lifetime and is extended deliberately.
-   Published-only identity and encounter-presence requests are justified by
-   the single Area control's boot path (likelihood) and one browser shipped
-   with the API (blast radius). Publication storage outlives the client and is
-   constrained and migrated independently. Neither response promises ordering,
-   a count, positive-rate availability, or encounter completeness.
+1. **Likelihood of being a bottleneck**, from stated requirements. Area and
+   page details are requested on selection and can include many slots, so
+   explicit `fields=slots` and bounded set-based queries are justified.
+   Location index is required at browser boot and omits detailed provenance and
+   slots.
+2. **Blast radius.** The HTTP surface has one coordinated browser consumer, but
+   the location projection and API contract outlive a browser build; migrate and
+   update the decoder together. Publication storage remains an independent,
+   constrained migration.
+
+Neither response promises ordering outside stored producer ordinals, a count,
+positive-rate availability, or encounter completeness.
 
 # Testability
 

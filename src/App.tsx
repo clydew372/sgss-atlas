@@ -49,7 +49,7 @@ function hackName(hack: Hack): string {
 }
 
 function areaKey(area: AreaSummary): string {
-  return JSON.stringify([area.id, area.name, area.region]);
+  return JSON.stringify([area.id, area.rom_name, area.region]);
 }
 
 interface AreaChoice {
@@ -102,9 +102,7 @@ function buildAreaChoices(
   }
   return retainedChoices.sort(
     (left, right) =>
-      left.area.id - right.area.id ||
-      left.area.name.localeCompare(right.area.name) ||
-      left.area.region.localeCompare(right.area.region),
+      left.area.id - right.area.id || left.area.rom_name.localeCompare(right.area.rom_name),
   );
 }
 
@@ -583,7 +581,7 @@ function EncounterDetailSection({
       {choice !== null && ready !== null && (
         <div className="area-detail">
           <h3>
-            {choice.area.name} · {REGION_LABELS[choice.area.region]}
+            {choice.area.rom_name} · {REGION_LABELS[choice.area.region]}
           </h3>
           {HACKS.map((hack) => {
             const dataset = datasets.find((candidate) => candidate.game.hack === hack);
@@ -605,7 +603,7 @@ function EncounterDetailSection({
             );
           })}
           {ready.entries.some(({ detail }) => (detail.encounters?.slots.length ?? 0) > 0) && (
-            <EncounterCharts areaName={choice.area.name} entries={ready.entries} />
+            <EncounterCharts areaName={choice.area.rom_name} entries={ready.entries} />
           )}
         </div>
       )}
@@ -666,7 +664,7 @@ export function App(): React.JSX.Element {
   );
   const areaNameCounts = new Map<string, number>();
   for (const { area } of choices) {
-    areaNameCounts.set(area.name, (areaNameCounts.get(area.name) ?? 0) + 1);
+    areaNameCounts.set(area.rom_name, (areaNameCounts.get(area.rom_name) ?? 0) + 1);
   }
   const publishedHacks: Record<Hack, boolean> = {
     sacred_gold: false,
@@ -696,9 +694,9 @@ export function App(): React.JSX.Element {
               <option value="">Choose an area</option>
               {choices.map((candidate) => (
                 <option key={candidate.key} value={candidate.key}>
-                  {areaNameCounts.get(candidate.area.name) === 1
-                    ? candidate.area.name
-                    : `${candidate.area.name} — Zone ${String(candidate.area.id)} · ${candidate.area.region}`}
+                  {areaNameCounts.get(candidate.area.rom_name) === 1
+                    ? candidate.area.rom_name
+                    : `${candidate.area.rom_name} — Zone ${String(candidate.area.id)} · ${candidate.area.region}`}
                   {candidate.datasets.length === 1
                     ? ` · ${candidate.datasets.map((dataset) => hackName(dataset.game.hack)).join("")}`
                     : ""}

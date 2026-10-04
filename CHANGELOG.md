@@ -2,6 +2,25 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-05 — Import canonical locations
+
+* Added the v9 location catalog migration/import projection and explicit
+  `/api/locations` index/page-detail routes. Pinned decimal revisions, page and
+  section ordinals, source provenance, map resources, tagged source states,
+  memberships, and exact zone encounter facts remain dataset-scoped. Raw area
+  selection stays active; canonical grouped UI is gated on producer-backed
+  chamber bindings.
+* Both actual retail v9 artifacts passed the producer `attest` command: 15,820
+  records and 48,926 provenance entries each, with zero standard-data fallbacks.
+  Rust API tests passed (11 passed, one PostgreSQL lifecycle regression ignored),
+  and frontend typecheck passed. Database import/re-import, API/browser smoke,
+  and page-detail latency remain unverified: this environment's PostgreSQL
+  cluster has no `clydew372` role, and noninteractive `sudo -u postgres` is not
+  available.
+* Read Richards/Ford *Fundamentals of Software Architecture* ch. 21, McConnell
+  *Code Complete* ch. 5, Beizer *Software Testing Techniques* ch. 10, and Pikus
+  *Parametric Thinking* ch. 12; reviewed Bulbapedia's Mt. Silver Cave article.
+
 ## 2026-10-03 — Progressive-discovery documentation
 
 * Aligned the system concept and R-02 with automatic dataset publication and

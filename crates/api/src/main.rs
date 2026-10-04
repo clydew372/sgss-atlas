@@ -48,6 +48,8 @@ pub fn router(state: AppState, static_dir: &PathBuf) -> Router {
         .route("/datasets", get(area::list_datasets))
         .route("/areas", get(area::list_areas))
         .route("/areas/{id}", get(area::area_detail))
+        .route("/locations", get(area::location_index))
+        .route("/locations/{page_id}", get(area::location_detail))
         .fallback(area::api_not_found)
         .with_state(state);
 
