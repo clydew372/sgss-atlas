@@ -70,3 +70,16 @@ to acquire them again, or use `--palettes-only` to refresh palette sources witho
 downloading icons. Reference HTML, wikitext, CSS, and measured styles used for
 the table work are organized under
 `~/.cache/sgss-atlas/references/bulbapedia/johto-route-31/`.
+
+Location-specific header, border, footer, time-header and method-divider formats
+are derived from every pinned article in
+`~/.cache/sgss-data/references/bulbapedia/articles/inventory.tsv`.
+Regenerate with `bun run scripts/derive-bulbapedia-table-formats.ts`; verify
+against the cached sources offline with the same command plus `--check`.
+HTML-only snapshots are supplemented with their exact revisions' wikitext in
+`~/.cache/sgss-atlas/references/bulbapedia/wikitext/`; template revisions are
+cached alongside it. The script uses Bun's standard APIs, with no third-party
+dependencies. The generated catalog records all 143 articles, including the 42
+without HGSS Catch tables, and resolves 141 tables across the other 101 pages.
+These formats are decorative; encounter data and game availability remain the
+producer's facts. A time header stays visible when hack rates require it.

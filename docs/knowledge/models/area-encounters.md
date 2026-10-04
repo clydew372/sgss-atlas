@@ -154,6 +154,25 @@ Inspect the built surface at desktop and 320px widths.
 7. Keyboard users can reach the labelled Area control, species/method links,
    and horizontal chart scroll region; focus remains visible.
 
+## Location-format decision table
+
+The oracle is each pinned article's HGSS `Catch/header`/`Catch/div` calls and
+the referenced `Locationcolor` templates, not its vanilla encounter values.
+Independent wikitext derivation and the rendered DOM establish theme, header
+and divider fidelity; gameplay facts continue to use the producer oracle.
+
+| Condition | Required display |
+| --- | --- |
+| Exact article revision and section has a covered table label | Use that section's theme and time-header flag. |
+| Combined floor heading covers the section leaf | Use the combined table; do not confuse 1F with B1F. |
+| Qualified section leaf starts with a table floor label | Use that floor's table, e.g. 1F before rival battle. |
+| No section match; source tables agree on theme | Use the article's first table format. |
+| No section match; source table themes differ | Use the article's infobox type; do not invent subarea bindings. |
+| Unknown revision/page or no HGSS table | Use the template's documented road default. |
+| Source includes the time header | Keep Morning/Day/Night headers, even if all shares merge. |
+| Source omits it and all split rows have three equal, present shares | Use one header row; rates span three columns. |
+| Source omits it but a split row has missing or unequal shares | Keep time headers and exact cells; no vanilla-style collapse of hack facts. |
+
 # Model review
 
 The import sequence has reachable parse/attest failures before the database

@@ -108,8 +108,8 @@ button {
 }
 
 .encounter-chart {
-  background: #75c977;
-  border: 2px solid #4aa14d;
+  background: var(--location-med);
+  border: 2px solid var(--location-dark);
   border-radius: 10px;
   border-collapse: separate;
   border-spacing: 2px;
@@ -135,8 +135,8 @@ button {
 }
 
 .encounter-chart thead th {
-  background: #a2e0a3;
-  color: #000000;
+  background: var(--location-light);
+  color: var(--location-text);
   font-weight: 700;
   padding: 1px 1em;
   white-space: nowrap;
@@ -181,13 +181,10 @@ button {
 }
 
 .encounter-chart tbody tr.method-row th {
-  background: #a2e0a3;
+  background: var(--div-light);
+  color: var(--div-text);
   font-weight: 700;
   text-align: center;
-}
-
-.encounter-chart tbody tr.water-section th {
-  background: #74acf5;
 }
 
 .encounter-chart .game-cell {
@@ -298,7 +295,7 @@ button {
 }
 
 .encounter-chart tfoot td {
-  background: #75c977;
+  background: var(--location-light);
   border: 0;
   height: 0.35rem;
   padding: 0;

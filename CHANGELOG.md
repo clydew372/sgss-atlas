@@ -23,6 +23,33 @@ Notable changes, newest first. One entry per work item.
   *Code Complete* ch. 5, Beizer *Software Testing Techniques* ch. 10, and Pikus
   *Parametric Thinking* ch. 12; reviewed Bulbapedia's Mt. Silver Cave article.
 
+## 2026-10-04 — Match location-specific table formats
+
+* Walked all 143 cached Bulbapedia articles: 141 HGSS Catch tables across 101
+  pages; 42 articles have no HGSS Catch table. Generated a revision-scoped
+  catalog with section/floor coverage, 17 palettes, time-header flags, divider
+  colors/order, source references and hashes, plus an offline derivation check.
+* Replaced the global Route 31 palette with each location/section's own
+  header, border, frame, footer and divider styling. Mt. Silver Cave's upper
+  mountainside uses snow; 1F puts Special Pokémon before Surfing/Fishing.
+  Cinnabar Island uses the source's yellow volcano header text.
+* Preserved per-zone encounter facts and SG/SS presence semantics. Four
+  source-no-time tables retain time headings because the hack's shares differ
+  by time. Safari Zone has no published subarea binding; its page-level table
+  uses the article's land infobox theme instead of guessing a vanilla subarea.
+* Independently compared the complete rendered crosswalk corpus with the
+  catalog: 143 matching article revisions, 141 tables, zero theme/header
+  differences. Production-browser sweep: all 89 locations and 135 tables,
+  zero palette/header/divider-order/grid differences; largest table 52 body
+  rows. Settled time icons loaded; at 320px keyboard horizontal scrolling
+  worked with visible focus and no document overflow.
+* Source review exposed non-black switch parsing and source-divider ordering
+  defects; corrected both with regressions. Build, 35 Bun tests, and offline
+  derivation check passed. Scripts use standard Bun APIs, no third-party
+  libraries. Read Tidwell *Designing Interfaces* ch. 7, Norman *The Design of
+  Everyday Things* ch. 1, McConnell *Code Complete* ch. 7 and Beizer *Software
+  Testing Techniques* ch. 10.
+
 ## 2026-10-04 — Publish additional room identities
 
 * The producer's updated v9 crosswalk maps 395 of the 451 formerly unresolved

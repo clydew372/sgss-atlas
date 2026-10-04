@@ -10,6 +10,7 @@ import {
   type DatasetIdentity,
   type Hack,
   type SlotSpecies,
+  type LocationSummary,
 } from "./api";
 import presentation from "./bulbapediaPresentation.json";
 import {
@@ -26,6 +27,13 @@ import {
   type LocationPageGroups,
   type ZoneGroup,
 } from "./locationPages";
+import {
+  FALLBACK_FORMAT,
+  locationPalette,
+  orderChartsForLocation,
+  tableFormatFor,
+  type TableFormat,
+} from "./tableFormats";
 type EncounterIcon = {
   readonly filename: string;
   readonly width: number;
@@ -168,16 +176,35 @@ const OVERLAY_METHODS = new Set([
 const OVERLAY_DESCRIPTION =
   "Partial replacement slot shares, not encounter frequency or per-rod probability.";
 
-function methodSection(method: string): { readonly label: string; readonly water: boolean } | null {
+/** Catch/div row for a method: Bulbapedia's label and the location's div color. */
+function methodSection(
+  method: string,
+  format: TableFormat,
+): { readonly label: string; readonly type: string } | null {
+  const { divs, theme } = format;
   if (["grass", "cave", "building"].includes(method)) return null;
-  if (method === "surf") return { label: "Surfing", water: true };
+  if (method === "surf") return { label: "Surfing", type: divs.surf ?? "water" };
   if (["old_rod", "good_rod", "super_rod"].includes(method)) {
-    return { label: "Fishing", water: true };
+    return { label: "Fishing", type: divs.fishing ?? "water" };
   }
+  if (method === "rock_smash") return { label: "Rock Smash", type: divs.rock_smash ?? theme };
+  if (method === "swarm") return { label: "Swarm", type: divs.swarm ?? theme };
+  if (method === "surf_swarm") return { label: "Swarm", type: divs.surf ?? "water" };
   if (OVERLAY_METHODS.has(method)) {
-    return { label: "Special Pokémon", water: false };
+    return { label: "Special Pokémon", type: divs.special ?? theme };
   }
-  return { label: methodLabel(method), water: false };
+  return { label: methodLabel(method), type: theme };
+}
+
+/** CSS custom properties carrying one Locationcolor palette. */
+function paletteStyle(name: string, prefix: string): React.CSSProperties {
+  const palette = locationPalette(name);
+  return {
+    [`--${prefix}-dark`]: `#${palette.dark}`,
+    [`--${prefix}-med`]: `#${palette.med}`,
+    [`--${prefix}-light`]: `#${palette.light}`,
+    [`--${prefix}-text`]: `#${palette.text}`,
+  };
 }
 
 function MethodLocation({ method }: { readonly method: string }): React.JSX.Element {
@@ -251,6 +278,20 @@ function formatChartRate(rateBp: number): string {
   return formatBasisPoints(rateBp).replace(/\.?0+%$/, "%");
 }
 
+/** The one share a split row publishes for Morning, Day, and Night, if equal. */
+function sharedTimeRate(
+  row: CombinedEncounterChartRow,
+  chart: Pick<CombinedEncounterChart, "timeFamily">,
+): number | null {
+  const morningCell = row.cells["morning"];
+  return chart.timeFamily === "split" &&
+    morningCell != null &&
+    row.cells["day"]?.rateBp === morningCell.rateBp &&
+    row.cells["night"]?.rateBp === morningCell.rateBp
+    ? morningCell.rateBp
+    : null;
+}
+
 function EncounterChartRow({
   row,
   chart,
@@ -263,14 +304,7 @@ function EncounterChartRow({
     return cell == null ? [] : [cell];
   });
   const levels = formatLevels(presentCells[0]?.levels ?? []).replaceAll("–", "-");
-  const morningCell = row.cells["morning"];
-  const equalTimeRate =
-    chart.timeFamily === "split" &&
-    morningCell != null &&
-    row.cells["day"]?.rateBp === morningCell.rateBp &&
-    row.cells["night"]?.rateBp === morningCell.rateBp
-      ? morningCell.rateBp
-      : null;
+  const equalTimeRate = sharedTimeRate(row, chart);
   const speciesStyle =
     row.species.form === 0 ? encounterPresentation.species[String(row.species.id)] : undefined;
   const speciesWikiUrl = `https://bulbapedia.bulbagarden.net/wiki/${encodeURIComponent(
@@ -374,19 +408,34 @@ function EncounterChartRow({
 function EncounterCharts({
   areaName,
   entries,
+  format,
 }: {
   readonly areaName: string;
   readonly entries: readonly {
     readonly dataset: DatasetIdentity;
     readonly detail: AreaDetail;
   }[];
+  readonly format: TableFormat;
 }): React.JSX.Element {
-  const charts = buildCombinedEncounterCharts(
-    entries.map(({ dataset, detail }) => ({
-      hack: dataset.game.hack,
-      slots: detail.encounters?.slots ?? [],
-    })),
+  const charts = orderChartsForLocation(
+    buildCombinedEncounterCharts(
+      entries.map(({ dataset, detail }) => ({
+        hack: dataset.game.hack,
+        slots: detail.encounters?.slots ?? [],
+      })),
+    ),
+    format,
   );
+  // Bulbapedia omits the time row for "4"/"no" headers; keep it when a published
+  // row still differs by time, because those cells are unreadable without it.
+  const timeRow =
+    format.timeRow ||
+    charts.some(
+      (chart) =>
+        chart.timeFamily === "split" &&
+        chart.rows.some((row) => sharedTimeRate(row, chart) === null),
+    );
+  const headingRows = timeRow ? 2 : 1;
 
   return (
     <div
@@ -395,7 +444,12 @@ function EncounterCharts({
       tabIndex={0}
       aria-label={`${areaName} wild Pokémon table; scroll horizontally`}
     >
-      <table className="encounter-chart" aria-label={`${areaName} wild Pokémon`}>
+      <table
+        className="encounter-chart"
+        aria-label={`${areaName} wild Pokémon`}
+        data-theme={format.theme}
+        style={paletteStyle(format.theme, "location")}
+      >
         <colgroup>
           <col />
           <col span={2} />
@@ -405,16 +459,16 @@ function EncounterCharts({
         </colgroup>
         <thead>
           <tr>
-            <th scope="col" rowSpan={2} className="pokemon-heading">
+            <th scope="col" rowSpan={headingRows} className="pokemon-heading">
               Pokémon
             </th>
-            <th scope="colgroup" rowSpan={2} colSpan={2}>
+            <th scope="colgroup" rowSpan={headingRows} colSpan={2}>
               Games
             </th>
-            <th scope="col" rowSpan={2}>
+            <th scope="col" rowSpan={headingRows}>
               Location
             </th>
-            <th scope="col" rowSpan={2}>
+            <th scope="col" rowSpan={headingRows}>
               Levels
             </th>
             <th
@@ -427,28 +481,31 @@ function EncounterCharts({
               Rate
             </th>
           </tr>
-          <tr>
-            {(["morning", "day", "night"] as const).map((time) => {
-              const icon = encounterPresentation.icons[time];
-              return (
-                <th scope="col" className={`time-heading ${time}-heading`} key={time}>
-                  <img
-                    src={`/encounter-icons/bulbagarden/${icon.filename}`}
-                    width={icon.width}
-                    height={icon.height}
-                    alt={timeLabel(time)}
-                  />
-                </th>
-              );
-            })}
-          </tr>
+          {timeRow && (
+            <tr>
+              {(["morning", "day", "night"] as const).map((time) => {
+                const icon = encounterPresentation.icons[time];
+                return (
+                  <th scope="col" className={`time-heading ${time}-heading`} key={time}>
+                    <img
+                      src={`/encounter-icons/bulbagarden/${icon.filename}`}
+                      width={icon.width}
+                      height={icon.height}
+                      alt={timeLabel(time)}
+                    />
+                  </th>
+                );
+              })}
+            </tr>
+          )}
         </thead>
         {charts.map((chart, chartIndex) => {
-          const section = methodSection(chart.method);
-          const previous = charts[chartIndex - 1];
+          const section = methodSection(chart.method, format);
+          const previousChart = charts[chartIndex - 1];
+          const previous = previousChart ? methodSection(previousChart.method, format) : null;
           const showSection =
             section !== null &&
-            section.label !== (previous ? methodSection(previous.method)?.label : undefined);
+            (section.label !== previous?.label || section.type !== previous.type);
           const groupLabel = `${methodLabel(chart.method)} · ${
             chart.timeFamily === "split" ? "Morning, Day, Night" : timeLabel(chart.times[0] ?? "")
           }`;
@@ -458,8 +515,8 @@ function EncounterCharts({
               aria-label={groupLabel}
             >
               {showSection && (
-                <tr className={`method-row${section.water ? " water-section" : ""}`}>
-                  <th scope="rowgroup" colSpan={8}>
+                <tr className="method-row" data-div={section.type}>
+                  <th scope="rowgroup" colSpan={8} style={paletteStyle(section.type, "div")}>
                     {section.label}
                   </th>
                 </tr>
@@ -498,10 +555,12 @@ function MemberCharts({
   group,
   label,
   datasets,
+  format,
 }: {
   readonly group: ZoneGroup;
   readonly label: string;
   readonly datasets: readonly DatasetIdentity[];
+  readonly format: TableFormat;
 }): React.JSX.Element {
   return (
     <div className="zone-detail">
@@ -521,7 +580,7 @@ function MemberCharts({
         );
       })}
       {group.entries.some(({ detail }) => (detail.encounters?.slots.length ?? 0) > 0) && (
-        <EncounterCharts areaName={label} entries={group.entries} />
+        <EncounterCharts areaName={label} entries={group.entries} format={format} />
       )}
     </div>
   );
@@ -529,18 +588,18 @@ function MemberCharts({
 
 function PageCharts({
   groups,
-  title,
+  page,
   datasets,
 }: {
   readonly groups: LocationPageGroups;
-  readonly title: string;
+  readonly page: LocationSummary;
   readonly datasets: readonly DatasetIdentity[];
 }): React.JSX.Element {
   const members = [...groups.pageLevel, ...groups.sections.flatMap((section) => section.members)];
   const multipleMembers = new Set(members.map(({ key }) => key)).size > 1;
   const memberLabel = (group: ZoneGroup, path?: readonly string[]): string =>
     [
-      title,
+      page.canonical_title,
       ...(path === undefined ? [] : [path.join(" → ")]),
       ...(multipleMembers ? [`Zone ${String(group.entries[0]?.detail.area.id)}`] : []),
     ].join(" · ");
@@ -552,6 +611,7 @@ function PageCharts({
           group={group}
           label={memberLabel(group)}
           datasets={datasets}
+          format={tableFormatFor(page)}
         />
       ))}
       {groups.sections.map(({ key, section, members: sectionMembers, datasets: owners }) => (
@@ -572,6 +632,7 @@ function PageCharts({
               group={group}
               label={memberLabel(group, section.heading_path)}
               datasets={datasets}
+              format={tableFormatFor(page, section.heading_path)}
             />
           ))}
         </div>
@@ -621,17 +682,14 @@ function EncounterDetailSection({
             )}
           </h3>
           {choice.kind === "page" && ready.kind === "page" && (
-            <PageCharts
-              groups={ready.groups}
-              title={choice.page.canonical_title}
-              datasets={datasets}
-            />
+            <PageCharts groups={ready.groups} page={choice.page} datasets={datasets} />
           )}
           {choice.kind === "zone" && ready.kind === "zone" && (
             <MemberCharts
               group={ready.group}
               label={`${choice.area.rom_name} — Zone ${String(choice.area.id)}`}
               datasets={datasets}
+              format={FALLBACK_FORMAT}
             />
           )}
         </div>

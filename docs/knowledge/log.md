@@ -22,6 +22,34 @@
 
 ## 2026-10-04
 
+* **Location-specific table formatting:** Audited all 143 cached articles;
+  resolved 141 HGSS Catch tables on 101 pages and recorded 42 no-table articles.
+  Generated section-aware, revision-matched table themes/time headers/divider
+  colors and source order; no producer/API/database facts changed. Independent
+  comparison with all 143 complete rendered crosswalk snapshots found zero
+  theme/time-header differences across 141 source tables. Source reviewer found
+  black fallback text incorrectly replacing volcano yellow and global method
+  order incorrectly moving Mt. Silver 1F Special below water methods; fixed both
+  and kept syntax/ordering regressions. Final live sweep checked 89 choices and
+  135 tables: zero palette/header/divider-order/grid differences, maximum 52
+  body rows. Desktop was 1280×900; settled Route 28 icons/sprites loaded; 320px
+  Cerulean Cave stayed 320px wide and focused ArrowRight scrolled horizontally.
+  Four vanilla no-time tables retain time headers for unequal hack shares.
+  Safari Zone remains page-level: uses its land infobox, not a guessed subarea.
+  UI reviewer inspected parent screenshots/DOM, not an independent browser;
+  its initial blank-icon capture was resolved by settled-image proof.
+  Build, 35 Bun tests, offline derivation check and the full shared gate passed;
+  one Rust database lifecycle test remains explicitly ignored without its
+  dedicated test database. No browser console/errors; owned proof tab closed.
+  No third-party script dependencies. Read Tidwell ch. 7, Norman ch. 1,
+  McConnell ch. 7 and
+  Beizer ch. 10; source reviewer read Wiegers/Beatty ch. 13 and Beizer chs. 6, 9;
+  UI reviewer read Krug chs. 3, 6, 12 and Tidwell chs. 7, 9.
+  Iteration drift sweep: removed unused template-argument bookkeeping and the
+  global table-theme assumption; kept template syntax in a tested helper and
+  catalog drift detectable by offline `--check`. Producer ownership, measured
+  API/encoding paths, suppressions and prompt-shaped artifacts are unchanged.
+
 * **Caption-free encounter tables:** Removed descriptive zone/game-version
   captions at the user's request, plus their unused CSS. Place/section headings,
   encounter facts and nonvisual table/scroll-region labels remain. Built the

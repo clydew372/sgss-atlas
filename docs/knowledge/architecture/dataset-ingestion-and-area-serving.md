@@ -25,6 +25,9 @@ sources:
     resource: "scope: sibling sgss-data v9 room crosswalk; mapping commit ea261a0 and current receipt 092268a"
     title: "Pinned Bulbapedia room labels correlated to HGSS map resources and ROM zones"
     author: human:clydew372
+  - id: table-formats
+    resource: "scope: pinned 143-article Bulbapedia inventory at ~/.cache/sgss-data/references/bulbapedia/articles/inventory.tsv; derived catalog src/bulbapediaTableFormats.json"
+    title: Location-specific HeartGold/SoulSilver Catch table formats
 ---
 
 # Context
@@ -129,6 +132,7 @@ remain unresolved. The browser renders the exact page and section names from
 those identities and retains raw ROM-name/Zone-ID fallbacks only for unresolved
 encounter-bearing areas. It never infers room labels from `rom_name`, guide
 aliases, prose locators, or encounter similarity.[^room-identities]
+
 One Bulbapedia-style table presents Pokémon, a Games group with Sacred Gold and
 Storm Silver cells, Location, Levels, and Rate. Sources remain in the scoped API, not visible disclosures. A colored
 game label means the exact published row exists; a muted label means no matching
@@ -142,6 +146,40 @@ record. Original slots and provenance stay associated with each dataset in API
 responses and the single-hack aggregation.
 Rate values remain integer basis points representing published slot shares, not
 encounter frequency; overlay shares are never normalized.
+
+### Location-specific table formatting
+
+`scripts/derive-bulbapedia-table-formats.ts` walks the producer's complete pinned
+143-article inventory, including explicit entries for articles without HGSS
+Catch tables. It supplements incomplete raw-HTML snapshots with the exact
+revision's wikitext and derives 141 HGSS tables across 101 pages, resolving
+17 location/type palettes through pinned `Locationcolor` templates. The
+committed JSON records source revisions, wikitext hashes, heading coverage,
+header theme, time-header flag, and method-divider types. This is a frontend
+presentation catalog, not a competing encounter extractor or dataset schema.
+
+Lookup requires matching page ID and revision. A section's leaf heading selects
+an exact covered table label, then a qualified floor label; combined floor
+headings retain each covered floor. Without a section match, agreeing themes
+use the first table's format; mixed themes use the article's own infobox type.
+This preserves Mt. Silver Cave's snowy upper mountainside. Johto Safari Zone's
+published zone is page-level, not bound to any of its twelve vanilla subareas:
+it uses the article's land infobox theme, not a guessed Peak/Desert/Wetland.
+Unknown page/revision and no-HGSS-table cases use `Catch/header`'s road default.
+
+CSS uses the resolved dark/medium/light/text colors for borders, frame, header,
+footer and individual method dividers. Method divisions distinguish Surfing,
+Fishing, Rock Smash, Swarm and Special Pokémon. Existing chart groups follow the
+selected table's source divider sequence; missing source categories append in
+deterministic order and intra-category chart order stays stable. Overlays remain
+separate method groups and their shares are unchanged. A source omitting time headings
+gets one header row only if every split row can merge all three equal, present
+shares. Any unequal or missing split cell keeps the time header for legibility.
+The two game columns remain SG/SS; vanilla availability legend text is not
+copied because absence means no matching published row, not impossibility.
+The lookup/palette exports have one coordinated frontend consumer, low
+bottleneck likelihood (in-memory presentation only), and frontend-only blast
+radius; no HTTP or persistence interface changes.
 
 ### Navigation boundary choice
 

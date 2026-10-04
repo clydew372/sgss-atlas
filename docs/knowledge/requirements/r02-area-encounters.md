@@ -83,7 +83,11 @@ limits are recorded in the architecture and linked attestations.
 
 The served slice excludes geographic artwork, items, events, evolutions,
 trainers, tutors, breeding, occurrence identity, and appearance-flag changes.
-The presentation follows the cited
-[Route 31](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_31) and
-[Mt. Silver](https://bulbapedia.bulbagarden.net/wiki/Mt._Silver) table forms;
-Bulbapedia encounter values and HG/SS availability are not Atlas facts.
+The presentation follows each location's pinned Bulbapedia HeartGold/SoulSilver
+Catch table forms, not one global Route 31 style. Match header/border/footer
+palettes, section-specific themes, and method-divider colors. Honor the source's
+time-header choice unless hack rows require separate time cells; never hide a
+time distinction to imitate a vanilla table. Bulbapedia encounter values and
+HG/SS availability are not Atlas facts. Producer-unbound subareas do not acquire
+new identities from table styling; a page-level combined zone uses the article
+default, not a guessed subarea.
