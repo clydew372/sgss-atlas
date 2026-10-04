@@ -15,6 +15,14 @@ Notable changes, newest first. One entry per work item.
   when validating paired detail responses. Added coverage for each zone identity
   field and both visible page metadata fields; response behavior is unchanged.
 
+## 2026-10-04 — Decode database enums through serde
+
+* Replaced manual hack/region decoder tables with the producer's snake-case
+  serde representation, retaining the zero-allocation SQL region spelling and
+  internal-error mapping. Added a wire-spelling round-trip test.
+* Read Fowler *Refactoring* chs. 3–4 and Beizer *Software Testing Techniques*
+  ch. 9.
+
 ## 2026-10-04 — Consolidate top refactor findings
 
 * Gathered encounter-method ordering, dividers, Location labels, links, overlay

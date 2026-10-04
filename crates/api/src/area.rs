@@ -747,7 +747,7 @@ pub(super) async fn list_datasets(
                     version: row.producer_version,
                 },
                 game: GameView {
-                    hack: parse_hack(&row.hack)?,
+                    hack: decode_enum(&row.hack)?,
                     hack_version: row.hack_version,
                     rom_title: row.rom_title,
                     game_code: row.game_code,
@@ -838,7 +838,7 @@ pub(super) async fn list_areas(
             (Some(area_id), Some(rom_name), Some(region)) => areas.push(AreaListItem {
                 id: area_id_from_database(area_id)?,
                 rom_name,
-                region: parse_region(&region)?,
+                region: decode_enum(&region)?,
                 has_encounters: include_encounter_presence.then_some(row.has_encounters),
             }),
             (None, None, None) => {}
@@ -1034,7 +1034,7 @@ pub(super) async fn location_index(
         areas.push(LocationAreaSummary {
             id: area_id_from_database(row.area_id)?,
             rom_name: row.rom_name,
-            region: parse_region(&row.region)?,
+            region: decode_enum(&row.region)?,
             rom_map: RomMapView {
                 matrix_member: u16::try_from(matrix_member).map_err(|_| ApiError::Internal)?,
                 event_member: u16::try_from(event_member).map_err(|_| ApiError::Internal)?,
@@ -1223,9 +1223,10 @@ fn decode_json<T: serde::de::DeserializeOwned>(value: Value) -> Result<T, ApiErr
     serde_json::from_value(value).map_err(|_| ApiError::Internal)
 }
 
-/// Decode producer enum text using the shared wire representation.
+/// Decode producer enum text using the shared wire representation without allocating.
 fn decode_enum<T: serde::de::DeserializeOwned>(value: &str) -> Result<T, ApiError> {
-    decode_json(serde_json::json!(value))
+    T::deserialize(serde::de::value::StrDeserializer::<serde::de::value::Error>::new(value))
+        .map_err(|_| ApiError::Internal)
 }
 
 /// Decode the query-built section array into typed location facts.
@@ -1324,25 +1325,6 @@ fn require_pool(state: &AppState) -> Result<&PgPool, ApiError> {
     state.pool.as_ref().ok_or(ApiError::Unavailable)
 }
 
-/// Convert the producer hack identity spelling read from PostgreSQL.
-fn parse_hack(value: &str) -> Result<Hack, ApiError> {
-    match value {
-        "sacred_gold" => Ok(Hack::SacredGold),
-        "storm_silver" => Ok(Hack::StormSilver),
-        _ => Err(ApiError::Internal),
-    }
-}
-
-/// Convert the producer region spelling read from PostgreSQL.
-fn parse_region(value: &str) -> Result<Region, ApiError> {
-    match value {
-        "johto" => Ok(Region::Johto),
-        "kanto" => Ok(Region::Kanto),
-        "postgame" => Ok(Region::Postgame),
-        _ => Err(ApiError::Internal),
-    }
-}
-
 /// Return a producer enum's SQL spelling without allocating a formatted string.
 const fn region_text(region: Region) -> &'static str {
     match region {
@@ -1402,7 +1384,7 @@ fn area_from_row(row: &mut AreaDetailRow) -> Result<AreaView, ApiError> {
     Ok(AreaView {
         id: area_id_from_database(area_id)?,
         rom_name,
-        region: parse_region(&region)?,
+        region: decode_enum(&region)?,
         rom_map: RomMapView {
             matrix_member: u16::try_from(matrix_member).map_err(|_| ApiError::Internal)?,
             event_member: u16::try_from(event_member).map_err(|_| ApiError::Internal)?,
@@ -1498,6 +1480,9 @@ mod tests {
     use uuid::Uuid;
 
     use crate::{AppState, DEFAULT_STATIC_DIR, router};
+    use sgss_data::model::{Hack, Region};
+
+    use super::{ApiError, decode_enum, region_text};
 
     const VALID_FIXTURE: &str =
         include_str!("../../../../sgss-data/fixtures/dataset-v3/valid.json");
@@ -1861,5 +1846,22 @@ mod tests {
             assert_eq!(status, StatusCode::BAD_REQUEST);
             assert!(body.is_some());
         }
+    }
+
+    /// SQL filter spellings and producer hack spellings round-trip through wire decoding.
+    #[test]
+    fn enum_database_spellings_round_trip_through_wire_decoding() {
+        for region in [Region::Johto, Region::Kanto, Region::Postgame] {
+            assert!(
+                matches!(decode_enum::<Region>(region_text(region)), Ok(decoded) if decoded == region)
+            );
+        }
+        for hack in [Hack::SacredGold, Hack::StormSilver] {
+            assert!(matches!(decode_enum::<Hack>(hack.as_str()), Ok(decoded) if decoded == hack));
+        }
+        assert!(matches!(
+            decode_enum::<Region>("Johto"),
+            Err(ApiError::Internal)
+        ));
     }
 }
