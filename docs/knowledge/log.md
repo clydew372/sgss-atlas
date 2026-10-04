@@ -21,6 +21,15 @@
   reviewed Mt. Silver Cave on Bulbapedia.
 
 ## 2026-10-04
+
+* **Progressive-discovery documentation:** Split revision-pinned location table
+  formatting from the serving contract, linked it from the architecture index
+  and README, and removed duplicated inventory detail. Removed duplicate
+  API/browser model obligations and an obsolete snapshot count; documented exact
+  page, raw-zone, and page-member pairing identities. Clarified scope-descriptor
+  provenance and index summaries. No product behavior changed. Read OKF v0.2
+  §§4.2, 5.1–5.2, 8–9, McConnell *Code Complete* ch. 32, and Fowler
+  *Refactoring* 2nd ed. ch. 2.
 * **Behavior-exact top-three refactors:** Consolidated repeated location SQL
   projections and row conversions, moved App's request/header/section logic to
   focused modules, and named the location membership checks. Compared 1,406

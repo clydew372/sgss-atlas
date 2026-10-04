@@ -4,7 +4,7 @@ title: Area Encounters
 description: Decision tables and state transitions that partition the R-02 import, API, and paired-browser behavior.
 tags: [model, data-flow, state-graph, domain-partition]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-03T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-04T23:13:34Z }
 sources:
   - id: requirement
     resource: /requirements/r02-area-encounters.md
@@ -68,28 +68,12 @@ and an explicit successful import establishes publication.
 | Neither eligible page nor raw area has slots | Omit it; absent or empty tables alone do not create a choice. |
 | Index or required selected-detail request fails | Block partial/stale content and expose retry. Retry refreshes publication and index as well as detail. |
 
-Choices are paired only by exact canonical page ID plus pinned revision, or by
-the documented exact raw-zone facts. Page-member facts pair only for the same
-exact zone identity. A page's sections and memberships are display groupings:
-each member retains its own source table and slots, even when it appears under
-multiple authoritative sections. Rates are never concatenated or summed across
-zones. The current retail oracle yields 66 eligible mapped pages and 57 raw
-fallbacks (123 choices); these are receipts for those artifacts, not constants.
-
-API obligations: published-only identities versus historical listing; location
-index/page reads; encounter-presence calculation by slot existence; unchanged
-unrequested identity response; constant-query presence calculation. Browser
-obligations: exact filtered union, one native Area control, missing/empty
-counterparts, retry refresh, delayed-response exclusion, keyboard selection,
-and desktop/320px containment.
-
-API obligations: published-only identities versus historical listing; malformed
-publication/field queries; encounter-presence requests with absent, empty, zero,
-and positive slot lists; unchanged unrequested identity response; constant-query
-presence calculation. Browser obligations: exact filtered union against API/DB,
-one native Area control, published game/version text, one-hack/no-hack publication,
-empty choices, missing/empty counterparts, retry, delayed-response exclusion,
-keyboard selection, and desktop/320px containment.
+Canonical page choices pair only by page ID and pinned revision, with title and
+permalink required to agree. Raw non-mapped choices pair by zone ID, ROM name,
+region, both ROM-map member identities, and location-identity status. Within a
+page detail, member facts pair by zone ID, ROM name, region, and both ROM-map
+member identities; each member must also map back to the page and its declared
+sections. Rates are never concatenated or summed across zones.
 
 ## Paired-table decision table
 
@@ -99,8 +83,8 @@ facts; absence is never a claim about in-game availability.
 
 | Condition | Required display/action |
 | --- | --- |
-| Both published datasets contain the same area id, exact name, and region, with slots in at least one | One shared choice is offered; fetch both datasets' details, including any empty/unpublished counterpart. |
-| Area identity does not match all three fields, or exists in only one dataset | Offer the owning dataset's choice only if it has slots; never join by name or id alone. |
+| Both indexes contain the same page ID and revision, with matching title/permalink and at least one mapped member with slots in either dataset | Offer one page choice and include each matching page owner, even when that owner's member has no slots. |
+| A non-mapped zone has the same ID, ROM name, region, ROM-map member identities, and identity status | Pair that exact raw-zone choice only when it has slots; never join zones by name or ID alone. |
 | Same display row facts are identical across hacks, including method, exact time family/literal, species id/form/name, presence versus zero, rates, and complete levels | One row may show both game labels; do not add rates. |
 | Any paired row fact differs | Keep separate hack-specific display rows and preserve each source value. |
 | A dataset or matching area is absent | Show that per-hack state; never infer that encounters are unavailable. |

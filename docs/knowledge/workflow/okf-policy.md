@@ -4,7 +4,7 @@ title: Bundle Policy
 description: The decisions OKF v0.2 leaves open, fixed for this project.
 tags: [workflow, okf, knowledge]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-04T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-04T23:13:34Z }
 sources:
   - id: okf-spec
     resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md
@@ -29,13 +29,14 @@ when the file is missing:
   repository. Checked.
 * **relative path**, resolved against the citing concept. Checked.
 
-A source this repository cannot contain gets a **scope descriptor** instead,
-written `scope: <what it is>; outside this repository at <path>`. §5.1 allows a
-descriptor for an artifact a consumer cannot follow, which is every corpus in
-the [reference audit](../audits/reference-audit.md): a copyrighted book, a
-course document, the hack's own documents, and the ROM library are deliberately
-not mirrored here, and the descriptor keeps the path a human needs to find
-them.
+A source this repository cannot contain gets a **scope descriptor** using
+OKF §5.1's scope/population form. Name the material and its external repository,
+system, archive, collection, or path; include a concrete path when one is known
+and useful, but never invent an unavailable locator. Session-origin
+requirements may name the session and state that no durable source artifact is
+available. Scope descriptors preserve what is known while making their
+retrieval limits explicit; they are not substitutes for a followable resource
+when one exists.
 
 `file://` is **rejected**, not resolved. It names a file on the machine running
 the validator, so a bundle citing one passes on the author's workstation and
@@ -90,10 +91,13 @@ failure.
 
 # `index.md` versus `log.md`
 
-`index.md` answers "what exists here and why would I open it" and is updated
-in the same change that adds or removes a concept; the validator fails when it
-is not. `log.md` answers "what changed and when", is newest-first, and replaces
-standups: one entry per work item, naming the decision or the defect class.
+`index.md` answers "what is here, and which concept should I open?" Each index
+lists every direct concept and child directory with a concise, accurate
+description; entries follow the hierarchy so readers can navigate one level at
+a time. Descriptions SHOULD match the linked concept's `description`.
+`log.md` answers "what changed and when", is newest-first, and records one
+entry per work item. The validator checks index links, direct-concept coverage,
+and log ordering; reviewers check that summaries and routes remain useful.
 
 # Attested computations
 

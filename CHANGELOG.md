@@ -2,6 +2,13 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-04 — Refine progressive documentation
+
+* Split pinned location-table formatting into a focused OKF concept and added
+  its architecture-index route. Removed duplicate browser/API model obligations
+  and an outdated snapshot count; clarified source-scope and index-summary
+  policies. No product behavior changed.
+
 ## 2026-10-04 — Name canonical membership checks
 
 * Extracted the mapped-to-page predicate and the index/page-detail membership

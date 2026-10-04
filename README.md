@@ -70,6 +70,6 @@ downloading icons. Source material is cached locally under
 
 Location-specific table formats are generated from the pinned article inventory
 with `bun run scripts/derive-bulbapedia-table-formats.ts` and checked with the
-same command plus `--check`. These formats control presentation only; encounter
-facts remain producer data. The generated catalog includes all 143 inventory
-articles, including articles without HGSS Catch tables.
+same command plus `--check`. They control presentation only; the
+[Location Table Formatting concept](docs/knowledge/architecture/location-table-formatting.md)
+documents their source boundary and lookup behavior.

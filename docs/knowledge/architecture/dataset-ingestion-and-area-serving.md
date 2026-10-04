@@ -4,7 +4,7 @@ title: Dataset Ingestion and Area Serving
 description: The Atlas boundary to the producer-supported sgss-data schema, PostgreSQL publication, and the explicit area/encounter HTTP contract.
 tags: [architecture, dataset, database, api, provenance]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-09-24T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-04T23:10:25Z }
 sources:
   - id: producer-schema
     resource: "scope: current schema model and attester in the sibling sgss-data repository"
@@ -168,58 +168,11 @@ encounter frequency; overlay shares are never normalized.
 
 ### Location-specific table formatting
 
-`scripts/derive-bulbapedia-table-formats.ts` walks the producer's complete pinned
-143-article inventory, including explicit entries for articles without HGSS
-Catch tables. It supplements incomplete raw-HTML snapshots with the exact
-revision's wikitext and derives 141 HGSS tables across 101 pages, resolving
-17 location/type palettes through pinned `Locationcolor` templates. The
-committed JSON records source revisions, wikitext hashes, heading coverage,
-header theme, time-header flag, and method-divider types. This is a frontend
-presentation catalog, not a competing encounter extractor or dataset schema.
-
-Lookup requires matching page ID and revision. A section's leaf heading selects
-an exact covered table label, then a qualified floor label; combined floor
-headings retain each covered floor. Without a section match, agreeing themes
-use the first table's format; mixed themes use the article's own infobox type.
-This preserves Mt. Silver Cave's snowy upper mountainside. Johto Safari Zone's
-published zone is page-level, not bound to any of its twelve vanilla subareas:
-it uses the article's land infobox theme, not a guessed Peak/Desert/Wetland.
-Unknown page/revision and no-HGSS-table cases use `Catch/header`'s road default.
-
-CSS uses the resolved dark/medium/light/text colors for borders, frame, header,
-footer and individual method dividers. Method divisions distinguish Surfing,
-Fishing, Rock Smash, Swarm and Special Pokémon. Existing chart groups follow the
-selected table's source divider sequence; missing source categories append in
-deterministic order and intra-category chart order stays stable. Overlays remain
-separate method groups and their shares are unchanged. A source omitting time
-headings may use one header row only when all displayed split rows have three
-equal, present shares. If any split-time cell anywhere in the unified table is
-missing or unequal, keep one table-wide time header and exact cells for every
-section. The two game columns remain SG/SS; vanilla availability legend text is
-not copied because absence means no matching published row, not impossibility.
-The lookup/palette exports have one coordinated frontend consumer, low bottleneck
-likelihood (in-memory presentation only), and frontend-only blast radius; no
-HTTP or persistence interface changes.
-
-`groupFloorTables` compares each member's complete paired display projection,
-dataset/source states and resolved format, retaining original sections and
-memberships while representing verified equal floors as one internal
-range-labelled section. Section coverage must be verified; unresolved
-guide-block applicability does not invalidate a verified floor name or change
-its published ROM facts. Ranges cover only consecutive, equal floors. Bell Tower
-therefore renders 2F–3F, 4F–5F, 6F, 7F–9F and 10F as internal sections of one
-location table, not vanilla's single 2F–10F display: 5F/6F swarm species and
-9F/10F levels differ. Celestial Tower is a layout reference only, never an SGSS
-factual or floor-grouping oracle.
-
-Pinned `Catch/entryhs` location parameters supply optional walking labels/icons.
-Floor ranges are expanded for format lookup, including ranges inside `Catch/div`.
-Ground rows use the actual rendered floor/range and locally served stairs image;
-water, rods and overlays keep their method presentation. Internal producer
-`cave` methods are not rewritten to make a tower look correct. The added icon
-uses the existing asset manifest/checksum workflow. Floor grouping and walking
-metadata have one coordinated frontend consumer, low bottleneck likelihood
-and frontend-only blast radius; no HTTP, schema or source-provenance cutover.
+The frontend resolves table palettes, headers, method dividers, floor ranges,
+and walking labels from the pinned article revision. This catalog changes
+presentation only; producer-owned encounter facts and provenance remain
+unchanged. Lookup, fallback, and rendering details live in
+[Location Table Formatting](location-table-formatting.md).
 
 ### Navigation boundary choice
 
