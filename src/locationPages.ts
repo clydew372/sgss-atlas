@@ -63,7 +63,7 @@ function pageIdentity(page: Pick<LocationSummary, "page_id" | "revision_id">): s
   return JSON.stringify(["page", page.page_id, page.revision_id]);
 }
 
-function zoneIdentity(
+export function zoneIdentity(
   area: Pick<LocationAreaSummary, "id" | "rom_name" | "region" | "rom_map" | "location_identity">,
 ): string {
   return JSON.stringify([

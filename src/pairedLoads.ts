@@ -3,6 +3,8 @@ import { ApiError, fetchArea, fetchLocation, fetchLocations, type DatasetIdentit
 import { hackName } from "./hacks";
 import {
   buildLocationChoices,
+  samePageMetadata,
+  zoneIdentity,
   groupLocationDetails,
   type LocationChoice,
   type LocationPageGroups,
@@ -67,10 +69,7 @@ async function loadPageDetail(
           dataset.id,
           dataset.game.hack,
         );
-        if (
-          detail.page.canonical_title !== choice.page.canonical_title ||
-          detail.page.permalink !== choice.page.permalink
-        ) {
+        if (!samePageMetadata(detail.page, choice.page)) {
           throw new ApiError("The returned place does not match the selected place.");
         }
         return { dataset, detail };
@@ -88,15 +87,7 @@ async function loadZoneDetail(
     choice.datasets.map((dataset) =>
       withHackFailurePrefix(dataset, async () => {
         const detail = await fetchArea(choice.area.id, dataset.id, dataset.game.hack);
-        const area = detail.area;
-        if (
-          area.id !== choice.area.id ||
-          area.rom_name !== choice.area.rom_name ||
-          area.region !== choice.area.region ||
-          area.rom_map.matrix_member !== choice.area.rom_map.matrix_member ||
-          area.rom_map.event_member !== choice.area.rom_map.event_member ||
-          area.location_identity.status !== choice.area.location_identity.status
-        ) {
+        if (zoneIdentity(detail.area) !== zoneIdentity(choice.area)) {
           throw new ApiError("The returned zone does not match the selected zone.");
         }
         return { dataset, detail };

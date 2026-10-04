@@ -9,6 +9,12 @@ Notable changes, newest first. One entry per work item.
   page-level membership checks; added characterization coverage for missing
   reciprocal membership and duplicate section IDs.
 
+## 2026-10-04 — Reuse paired location identity checks
+
+* Reused the location projection's zone identity and page-metadata comparisons
+  when validating paired detail responses. Added coverage for each zone identity
+  field and both visible page metadata fields; response behavior is unchanged.
+
 ## 2026-10-04 — Consolidate top refactor findings
 
 * Gathered encounter-method ordering, dividers, Location labels, links, overlay
