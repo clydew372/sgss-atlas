@@ -112,12 +112,19 @@ Operational routes are `GET /api/health` (process liveness), `GET /api/version`
 is unconfigured or unreachable. These operational API routes remain available;
 the player-facing page does not render a service-status panel or fetch them.
 
-The browser continues to use the existing one-flat-area selector and exact-area
-detail path until the producer publishes source-backed wiki room-to-zone
-bindings for the required cave chambers. Location index/detail are available
-for the coordinated future selector, but canonical grouped-page UI and feature
-acceptance remain gated; guide aliases and prose locators are not substitutes.
+The browser uses one flat Area selector of eligible mapped pages plus raw
+non-mapped slot-bearing zones. Selecting a page loads its complete page detail
+and renders every published section and member table together. Verified
+canonical page titles and exact section `heading_path` values provide the
+navigation labels; one section's membership never merges encounter slots from
+different zones. Raw fallback labels retain the ROM name and zone ID.
 
+The producer has not supplied source-backed bindings for the `Expert Belt
+chamber` and `Moltres's chamber` names to their ROM zones. Those specific
+Bulbapedia chamber labels are therefore not claimed or inferred from guide
+aliases, prose locators, or encounter similarity. This upstream naming gap does
+not gate grouped-page UI using the already verified page titles and section
+headings; do not invent either missing heading or binding.
 One Bulbapedia-style table presents Pokémon, a Games group with Sacred Gold and
 Storm Silver cells, Location, Levels, and Rate. Sources remain in the scoped API, not visible disclosures. A colored
 game label means the exact published row exists; a muted label means no matching
@@ -198,13 +205,16 @@ they run once per import or service startup, not per request. Blast radius:
 limited to the Atlas API package's binary callers, which must change together
 with either signature.
 
-The existing combined TypeScript area projection is an internal UI/test
-interface. Bottleneck likelihood: low, evaluated for one selected area's two
-finite slot lists. Blast radius: the encounter renderer and its projection
-tests; no HTTP/schema contract changes. Its inputs and intermediate maps are
-per-call; output facts are readonly, and it exposes no source records under a
-shared game label. Canonical page composition remains gated on producer-owned
-chamber bindings.
+The browser's canonical-page projection and exact-zone fallback projection are
+internal UI/test interfaces. Bottleneck likelihood: one index is needed at
+browse boot and selected page detail contains all member tables; selection
+loads per page/revision owner rather than per section or member. Blast radius:
+the browser and projection tests. Member tables retain independent facts and
+rates; shared section membership affects display placement only. A shared
+browse-refresh epoch keys publication, index and detail resources: Retry
+refreshes all three, and a ready response renders only when its dataset pair,
+selection and epoch match current state. Delayed responses cannot replace the
+current selection.
 
 # Performance disposition
 

@@ -22,8 +22,8 @@ Everything else is cold and is designed for clarity.
 | --- | --- | --- | --- | --- |
 | Area-list response encoding | Heap allocations per response, over 200 calls | 0 after warm-up | Micro-benchmark, attested | Measured |
 | Area-list response encoding | Median encode time, 256 areas | <= 40 µs | Micro-benchmark, attested | Measured |
-| Area-detail query | p95 end-to-end HTTP latency, including JSON parsing | <= 150 ms | `bun run bench:areas`, nearest-rank p95 after 10 warmups over 200 requests | Latest recorded: 1.91 ms on schema-v4 data; current schema and deployment unmeasured |
-| Canonical page detail | p95 end-to-end HTTP latency, full response parsed | <= 150 ms | 10 warmups, nearest-rank p95 over 200 local requests on a populated current-schema database | Pending v9 import/API runtime |
+| Area-detail query | p95 end-to-end HTTP latency, including JSON parsing | <= 150 ms | `bun run bench:areas`, nearest-rank p95 after 10 warmups over 200 requests | v9 Sacred Gold zone 122: 8.48 ms, local development binary; deployment unmeasured |
+| Canonical page detail | p95 end-to-end HTTP latency, full response parsed | <= 150 ms | 10 warmups, nearest-rank p95 over 200 local requests on a populated current-schema database | v9 Sacred Gold cave page 295251/revision 4554313: 42.20 ms, 212,896 bytes; local development binary |
 
 # Rules
 

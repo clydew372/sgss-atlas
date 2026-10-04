@@ -40,12 +40,27 @@ is nearest-rank p95. The script exits unsuccessfully when the p95 exceeds 150 ms
 
 # Observed result
 
+On 2026-10-04, Sacred Gold V1.05 schema v9 dataset
+`13f6dfe7-9dca-4201-81cc-a41af0dd9b6e`, zone 122, measured 8.48 ms p95:
+10 warmups, 200 sequential requests, JSON parsing included, `meets_budget: true`
+against 150 ms. The API was a development binary at
+`http://100.113.1.80:8080`, requested from the same workstation, backed by local
+PostgreSQL 18 at `127.0.0.1:55432`. This is not remote-client/deployment latency.
+
+The same running process/database's complete cave-page endpoint
+`/api/locations/295251?dataset_id=13f6dfe7-9dca-4201-81cc-a41af0dd9b6e&hack=sacred_gold&revision_id=4554313&fields=slots`
+measured 42.20 ms nearest-rank p95 after 10 warmups over 200 sequential fetches.
+Each sample consumed the full text and parsed JSON, checking page identity and
+all eight member areas. Response size was 212,896 bytes; the 150 ms budget held.
+This page receipt used a throwaway evaluator, not the area-only attester above.
+
+
 The original 2026-09-24 measurement used schema-v3 data: local Storm Silver
 V1.05, zone 60, 10 warmups, 200 requests, and a 5.27 ms p95 against the 150 ms
 threshold. It is historical and does not establish current schema-version
 performance.
 
-The latest recorded run used the local Storm Silver V1.05 schema-v4 dataset
+A historical run used the local Storm Silver V1.05 schema-v4 dataset
 `3899d473-8635-491a-aefd-5d6c84488d53`, zone 60, from a populated PostgreSQL
 cluster. The receipt reported 10 warmups, 200 requests, a 1.91 ms p95, and
 `meets_budget: true` against 150 ms. This is a workstation observation, not a

@@ -68,11 +68,6 @@ export interface RomMapResources {
   readonly event_member: number;
 }
 
-/** List-only encounter presence used to filter navigable area choices. */
-export interface AreaListSummary extends AreaSummary {
-  readonly has_encounters: boolean;
-}
-
 export interface LocationSectionSummary {
   readonly section_id: number;
   readonly heading_path: readonly string[];
@@ -465,18 +460,6 @@ function decodeAreaSummary(value: unknown, label: string): AreaSummary {
   };
 }
 
-function decodeAreaListSummary(value: unknown, label: string): AreaListSummary {
-  const area = readObject(value, label);
-  const hasEncounters = area["has_encounters"];
-  if (typeof hasEncounters !== "boolean") {
-    throw new ApiError(`${label}.has_encounters is not a boolean`);
-  }
-  return {
-    ...decodeAreaSummary(area, label),
-    has_encounters: hasEncounters,
-  };
-}
-
 function decodeSlot(value: unknown, label: string): EncounterSlot {
   const slot = readObject(value, label);
   const species = readObject(slot["species"], `${label}.species`);
@@ -518,22 +501,6 @@ export async function fetchDatasets(): Promise<readonly DatasetIdentity[]> {
     seenHacks[dataset.game.hack] = true;
   }
   return datasets;
-}
-
-/** Read all published areas for one dataset and hack, without region filtering. */
-export async function fetchAreas(
-  datasetId: string,
-  hack: Hack,
-): Promise<readonly AreaListSummary[]> {
-  const query = new URLSearchParams({
-    dataset_id: datasetId,
-    hack,
-    fields: "encounter_presence",
-  });
-  const body = readObject(await fetchJson(`/api/areas?${query.toString()}`), "area list");
-  return readArray(body["areas"], "area list.areas").map((area) =>
-    decodeAreaListSummary(area, "area"),
-  );
 }
 
 /** Decode one exact-zone response, shared by standalone and page-member reads. */

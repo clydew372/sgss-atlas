@@ -3,18 +3,23 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ApiError,
   fetchArea,
-  fetchAreas,
   fetchDatasets,
+  fetchLocation,
+  fetchLocations,
   type AreaDetail,
-  type AreaSummary,
   type DatasetIdentity,
-  type AreaListSummary,
   type Hack,
   type SlotSpecies,
 } from "./api";
 import presentation from "./bulbapediaPresentation.json";
 import { buildCombinedEncounterCharts, formatBasisPoints, formatLevels } from "./encounterCharts";
-
+import {
+  buildLocationChoices,
+  groupLocationDetails,
+  type LocationChoice,
+  type LocationPageGroups,
+  type ZoneGroup,
+} from "./locationPages";
 type EncounterIcon = {
   readonly filename: string;
   readonly width: number;
@@ -38,128 +43,57 @@ type LoadState<T> =
 
 const EMPTY_DATASETS: readonly DatasetIdentity[] = [];
 const HACKS: readonly Hack[] = ["sacred_gold", "storm_silver"];
-const REGION_LABELS: Readonly<Record<AreaSummary["region"], string>> = {
-  johto: "Johto",
-  kanto: "Kanto",
-  postgame: "Postgame",
-};
+interface PairedLocations {
+  readonly key: string;
+  readonly choices: readonly LocationChoice[];
+}
 
 function hackName(hack: Hack): string {
   return hack === "sacred_gold" ? "Sacred Gold" : "Storm Silver";
 }
 
-function areaKey(area: AreaSummary): string {
-  return JSON.stringify([area.id, area.rom_name, area.region]);
-}
-
-interface AreaChoice {
-  readonly key: string;
-  readonly area: AreaSummary;
-  readonly datasets: readonly DatasetIdentity[];
-}
-function buildAreaChoices(
-  lists: readonly {
-    readonly dataset: DatasetIdentity;
-    readonly areas: readonly AreaListSummary[];
-  }[],
-): readonly AreaChoice[] {
-  const choices = new Map<
-    string,
-    {
-      key: string;
-      area: AreaSummary;
-      datasets: DatasetIdentity[];
-      hasEncounters: boolean;
-    }
-  >();
-  for (const { dataset, areas } of lists) {
-    for (const area of areas) {
-      const key = areaKey(area);
-      const existing = choices.get(key);
-      if (existing) {
-        existing.datasets.push(dataset);
-        existing.hasEncounters ||= area.has_encounters;
-      } else {
-        const { has_encounters, ...summary } = area;
-        choices.set(key, {
-          key,
-          area: summary,
-          datasets: [dataset],
-          hasEncounters: has_encounters,
-        });
-      }
-    }
-  }
-  const retainedChoices: AreaChoice[] = [];
-  for (const candidate of choices.values()) {
-    if (candidate.hasEncounters) {
-      retainedChoices.push({
-        key: candidate.key,
-        area: candidate.area,
-        datasets: candidate.datasets,
-      });
-    }
-  }
-  return retainedChoices.sort(
-    (left, right) =>
-      left.area.id - right.area.id || left.area.rom_name.localeCompare(right.area.rom_name),
-  );
-}
-
-interface PairedAreas {
-  readonly key: string;
-  readonly choices: readonly AreaChoice[];
-}
-
-interface PairedDetail {
-  readonly key: string;
-  readonly entries: readonly { readonly dataset: DatasetIdentity; readonly detail: AreaDetail }[];
-}
+type PairedDetail =
+  | { readonly key: string; readonly kind: "page"; readonly groups: LocationPageGroups }
+  | { readonly key: string; readonly kind: "zone"; readonly group: ZoneGroup };
 
 function failureMessage(error: unknown): string {
   return error instanceof ApiError ? error.message : "The request could not be completed.";
 }
 
-function useAsyncResource<T>(
-  fetcher: () => Promise<T> | null,
-  initialState: LoadState<T> = { kind: "idle" },
-): readonly [LoadState<T>, () => void] {
-  const [state, setState] = useState<LoadState<T>>(initialState);
-  const [revision, setRevision] = useState(0);
+function useAsyncResource<T>(key: string | null, fetcher: () => Promise<T> | null): LoadState<T> {
+  const [resource, setResource] = useState<{
+    readonly key: string | null;
+    readonly state: LoadState<T>;
+  }>({ key: null, state: { kind: "idle" } });
   const requestRef = useRef(0);
-  const reload = useCallback(() => {
-    setRevision((current) => current + 1);
-  }, []);
 
   useEffect(() => {
     const request = requestRef.current + 1;
     requestRef.current = request;
     const promise = fetcher();
     if (promise === null) {
-      setState({ kind: "idle" });
+      setResource({ key, state: { kind: "idle" } });
     } else {
-      setState({ kind: "loading" });
+      setResource({ key, state: { kind: "loading" } });
       void promise
         .then((value) => {
           if (requestRef.current === request) {
-            setState({ kind: "ready", value });
+            setResource({ key, state: { kind: "ready", value } });
           }
         })
         .catch((error: unknown) => {
           if (requestRef.current === request) {
-            setState({ kind: "failed", message: failureMessage(error) });
+            setResource({ key, state: { kind: "failed", message: failureMessage(error) } });
           }
         });
     }
-
     return () => {
-      if (requestRef.current === request) {
-        requestRef.current += 1;
-      }
+      if (requestRef.current === request) requestRef.current += 1;
     };
-  }, [fetcher, revision]);
+  }, [fetcher, key]);
 
-  return [state, reload];
+  if (key === null) return { kind: "idle" };
+  return resource.key === key ? resource.state : { kind: "loading" };
 }
 
 function PokemonSprite({
@@ -335,16 +269,7 @@ function EncounterCharts({
       tabIndex={0}
       aria-label={`${areaName} wild Pokémon table; scroll horizontally`}
     >
-      <table className="encounter-chart">
-        <caption className="visually-hidden">
-          {areaName} wild Pokémon,{" "}
-          {entries
-            .map(
-              ({ dataset }) =>
-                `${hackName(dataset.game.hack)} version ${dataset.game.hack_version}`,
-            )
-            .join(" and ")}
-        </caption>
+      <table className="encounter-chart" aria-label={`${areaName} wild Pokémon`}>
         <colgroup>
           <col />
           <col span={2} />
@@ -542,20 +467,114 @@ function EncounterCharts({
   );
 }
 
+function encounterFeedback(detail: AreaDetail): string | null {
+  const source = detail.area.encounter_source;
+  if (source.status === "no_table") return "No wild encounter table.";
+  if (source.status === "unresolved") return "Wild encounter source unresolved.";
+  if (source.inspection.status === "unresolved") return "Encounter table inspection unresolved.";
+  if (detail.encounters === null) return "No encounter data published for this table.";
+  if (detail.encounters.slots.length === 0) return "Published encounter table is empty.";
+  return null;
+}
+
+function MemberCharts({
+  group,
+  label,
+  datasets,
+}: {
+  readonly group: ZoneGroup;
+  readonly label: string;
+  readonly datasets: readonly DatasetIdentity[];
+}): React.JSX.Element {
+  return (
+    <div className="zone-detail">
+      {HACKS.map((hack) => {
+        const dataset = datasets.find((candidate) => candidate.game.hack === hack);
+        const entry = group.entries.find((candidate) => candidate.dataset.game.hack === hack);
+        const message =
+          dataset === undefined
+            ? "No published dataset is available."
+            : entry === undefined
+              ? "This zone is not published for this place in the selected dataset."
+              : encounterFeedback(entry.detail);
+        return message === null ? null : (
+          <p className="empty-state" key={hack}>
+            {label} · {hackName(hack)}: {message}
+          </p>
+        );
+      })}
+      {group.entries.some(({ detail }) => (detail.encounters?.slots.length ?? 0) > 0) && (
+        <EncounterCharts areaName={label} entries={group.entries} />
+      )}
+    </div>
+  );
+}
+
+function PageCharts({
+  groups,
+  title,
+  datasets,
+}: {
+  readonly groups: LocationPageGroups;
+  readonly title: string;
+  readonly datasets: readonly DatasetIdentity[];
+}): React.JSX.Element {
+  const members = [...groups.pageLevel, ...groups.sections.flatMap((section) => section.members)];
+  const multipleMembers = new Set(members.map(({ key }) => key)).size > 1;
+  const memberLabel = (group: ZoneGroup, path?: readonly string[]): string =>
+    [
+      title,
+      ...(path === undefined ? [] : [path.join(" → ")]),
+      ...(multipleMembers ? [`Zone ${String(group.entries[0]?.detail.area.id)}`] : []),
+    ].join(" · ");
+  return (
+    <>
+      {groups.pageLevel.map((group) => (
+        <MemberCharts
+          key={group.key}
+          group={group}
+          label={memberLabel(group)}
+          datasets={datasets}
+        />
+      ))}
+      {groups.sections.map(({ key, section, members: sectionMembers, datasets: owners }) => (
+        <div className="location-section" key={key}>
+          <h4>{section.heading_path.join(" → ")}</h4>
+          {datasets
+            .filter((dataset) => !owners.some((owner) => owner.id === dataset.id))
+            .map((dataset) => (
+              <p className="empty-state" key={dataset.id}>
+                {hackName(dataset.game.hack)}: This section is not published in the selected
+                dataset.
+              </p>
+            ))}
+          {sectionMembers.length === 0 && <p>No mapped encounter zones.</p>}
+          {sectionMembers.map((group) => (
+            <MemberCharts
+              key={group.key}
+              group={group}
+              label={memberLabel(group, section.heading_path)}
+              datasets={datasets}
+            />
+          ))}
+        </div>
+      ))}
+    </>
+  );
+}
+
 function EncounterDetailSection({
   detailState,
   datasets,
   choice,
   selectionKey,
   onRetry,
-  areaSelectionAvailable,
 }: {
   readonly detailState: LoadState<PairedDetail>;
   readonly datasets: readonly DatasetIdentity[];
-  readonly choice: AreaChoice | null;
-  readonly selectionKey: string;
+  readonly choice: LocationChoice | null;
+  readonly selectionKey: string | null;
   readonly onRetry: () => void;
-  readonly areaSelectionAvailable: boolean;
 }): React.JSX.Element {
   const ready =
     choice !== null && detailState.kind === "ready" && detailState.value.key === selectionKey
@@ -564,11 +583,8 @@ function EncounterDetailSection({
   return (
     <section aria-labelledby="detail-heading">
       <h2 id="detail-heading">Wild Pokémon</h2>
-      {choice === null && areaSelectionAvailable && (
-        <p>Select an encounter-bearing area to view its charts.</p>
-      )}
       {choice !== null && ready === null && detailState.kind !== "failed" && (
-        <p role="status">Loading encounter table…</p>
+        <p role="status">Loading encounter tables…</p>
       )}
       {choice !== null && detailState.kind === "failed" && (
         <p role="alert">
@@ -581,29 +597,25 @@ function EncounterDetailSection({
       {choice !== null && ready !== null && (
         <div className="area-detail">
           <h3>
-            {choice.area.rom_name} · {REGION_LABELS[choice.area.region]}
+            {choice.kind === "page" ? (
+              <a href={choice.page.permalink}>{choice.page.canonical_title}</a>
+            ) : (
+              `${choice.area.rom_name} — Zone ${String(choice.area.id)}`
+            )}
           </h3>
-          {HACKS.map((hack) => {
-            const dataset = datasets.find((candidate) => candidate.game.hack === hack);
-            const entry = ready.entries.find((candidate) => candidate.dataset.game.hack === hack);
-            const message =
-              dataset === undefined
-                ? "No published dataset is available."
-                : entry === undefined
-                  ? "This area is not published in the selected dataset."
-                  : entry.detail.encounters === null
-                    ? "No encounter table was published for this area."
-                    : entry.detail.encounters.slots.length === 0
-                      ? "The published encounter table is empty."
-                      : null;
-            return message === null ? null : (
-              <p className="empty-state" key={hack}>
-                {hackName(hack)}: {message}
-              </p>
-            );
-          })}
-          {ready.entries.some(({ detail }) => (detail.encounters?.slots.length ?? 0) > 0) && (
-            <EncounterCharts areaName={choice.area.rom_name} entries={ready.entries} />
+          {choice.kind === "page" && ready.kind === "page" && (
+            <PageCharts
+              groups={ready.groups}
+              title={choice.page.canonical_title}
+              datasets={datasets}
+            />
+          )}
+          {choice.kind === "zone" && ready.kind === "zone" && (
+            <MemberCharts
+              group={ready.group}
+              label={`${choice.area.rom_name} — Zone ${String(choice.area.id)}`}
+              datasets={datasets}
+            />
           )}
         </div>
       )}
@@ -611,66 +623,122 @@ function EncounterDetailSection({
   );
 }
 
+function choiceLabel(choice: LocationChoice, titleCounts: ReadonlyMap<string, number>): string {
+  const label =
+    choice.kind === "zone"
+      ? `${choice.area.rom_name} — Zone ${String(choice.area.id)}`
+      : (titleCounts.get(choice.page.canonical_title) ?? 0) > 1
+        ? `${choice.page.canonical_title} — Page ${String(choice.page.page_id)} · Revision ${choice.page.revision_id}`
+        : choice.page.canonical_title;
+  return choice.datasets.length === 1
+    ? `${label} · ${choice.datasets.map((dataset) => hackName(dataset.game.hack)).join("")}`
+    : label;
+}
+
 export function App(): React.JSX.Element {
-  const [selectedAreaKey, setSelectedAreaKey] = useState("");
-  const [datasetState, reloadDatasets] = useAsyncResource(
+  const [selectedKey, setSelectedKey] = useState("");
+  const [refreshEpoch, setRefreshEpoch] = useState(0);
+  const retry = useCallback(() => {
+    setRefreshEpoch((current) => current + 1);
+  }, []);
+  const datasetKey = JSON.stringify(["datasets", refreshEpoch]);
+  const datasetState = useAsyncResource(
+    datasetKey,
     useCallback(() => fetchDatasets(), []),
-    { kind: "loading" },
   );
   const datasets = datasetState.kind === "ready" ? datasetState.value : EMPTY_DATASETS;
-  const listKey = JSON.stringify(datasets.map(({ id, game }) => [id, game.hack]));
-  const [areaState, reloadAreas] = useAsyncResource<PairedAreas>(
+  const listKey =
+    datasetState.kind === "ready" && datasets.length > 0
+      ? JSON.stringify([refreshEpoch, datasets.map(({ id, game }) => [id, game.hack])])
+      : null;
+  const locationState = useAsyncResource<PairedLocations>(
+    listKey,
     useCallback(() => {
-      if (datasetState.kind !== "ready" || datasets.length === 0) return null;
+      if (listKey === null) return null;
       return Promise.all(
         datasets.map(async (dataset) => {
           try {
-            return {
-              dataset,
-              areas: await fetchAreas(dataset.id, dataset.game.hack),
-            };
+            return { dataset, index: await fetchLocations(dataset.id, dataset.game.hack) };
           } catch (error: unknown) {
             throw new ApiError(`${hackName(dataset.game.hack)}: ${failureMessage(error)}`);
           }
         }),
-      ).then((lists) => ({ key: listKey, choices: buildAreaChoices(lists) }));
-    }, [datasetState, datasets, listKey]),
+      ).then((lists) => ({ key: listKey, choices: buildLocationChoices(lists) }));
+    }, [datasets, listKey]),
   );
-  const matchingAreas = areaState.kind === "ready" && areaState.value.key === listKey;
-  const choices = matchingAreas ? areaState.value.choices : [];
-  const choice = choices.find((candidate) => candidate.key === selectedAreaKey) ?? null;
-  const detailKey = JSON.stringify([listKey, selectedAreaKey]);
-  const [detailState, reloadDetail] = useAsyncResource<PairedDetail>(
+  const matchingLocations = locationState.kind === "ready" && locationState.value.key === listKey;
+  const choices = matchingLocations ? locationState.value.choices : [];
+  const choice = choices.find((candidate) => candidate.key === selectedKey) ?? choices[0] ?? null;
+  useEffect(() => {
+    if (matchingLocations) setSelectedKey(choice?.key ?? "");
+  }, [matchingLocations, choice?.key]);
+  const detailKey = choice === null ? null : JSON.stringify([listKey, choice.key]);
+  const detailState = useAsyncResource<PairedDetail>(
+    detailKey,
     useCallback(() => {
-      if (areaState.kind !== "ready" || areaState.value.key !== listKey) return null;
-      const current = areaState.value.choices.find(
-        (candidate) => candidate.key === selectedAreaKey,
-      );
-      if (current === undefined) return null;
+      if (choice === null || detailKey === null) return null;
+      const current = choice;
+      if (current.kind === "page") {
+        return Promise.all(
+          current.datasets.map(async (dataset) => {
+            try {
+              const detail = await fetchLocation(
+                current.page.page_id,
+                current.page.revision_id,
+                dataset.id,
+                dataset.game.hack,
+              );
+              if (
+                detail.page.canonical_title !== current.page.canonical_title ||
+                detail.page.permalink !== current.page.permalink
+              ) {
+                throw new ApiError("The returned place does not match the selected place.");
+              }
+              return { dataset, detail };
+            } catch (error: unknown) {
+              throw new ApiError(`${hackName(dataset.game.hack)}: ${failureMessage(error)}`);
+            }
+          }),
+        ).then((entries) => ({
+          key: detailKey,
+          kind: "page" as const,
+          groups: groupLocationDetails(entries),
+        }));
+      }
       return Promise.all(
         current.datasets.map(async (dataset) => {
           try {
             const detail = await fetchArea(current.area.id, dataset.id, dataset.game.hack);
-            if (areaKey(detail.area) !== current.key) {
-              throw new ApiError("The returned area does not match the selected area.");
+            const area = detail.area;
+            if (
+              area.id !== current.area.id ||
+              area.rom_name !== current.area.rom_name ||
+              area.region !== current.area.region ||
+              area.rom_map.matrix_member !== current.area.rom_map.matrix_member ||
+              area.rom_map.event_member !== current.area.rom_map.event_member ||
+              area.location_identity.status !== current.area.location_identity.status
+            ) {
+              throw new ApiError("The returned zone does not match the selected zone.");
             }
             return { dataset, detail };
           } catch (error: unknown) {
             throw new ApiError(`${hackName(dataset.game.hack)}: ${failureMessage(error)}`);
           }
         }),
-      ).then((entries) => ({ key: detailKey, entries }));
-    }, [areaState, listKey, selectedAreaKey, detailKey]),
+      ).then((entries) => ({
+        key: detailKey,
+        kind: "zone" as const,
+        group: { key: current.key, entries },
+      }));
+    }, [choice, detailKey]),
   );
-  const areaNameCounts = new Map<string, number>();
-  for (const { area } of choices) {
-    areaNameCounts.set(area.rom_name, (areaNameCounts.get(area.rom_name) ?? 0) + 1);
+  const titleCounts = new Map<string, number>();
+  for (const candidate of choices) {
+    if (candidate.kind === "page") {
+      const title = candidate.page.canonical_title;
+      titleCounts.set(title, (titleCounts.get(title) ?? 0) + 1);
+    }
   }
-  const publishedHacks: Record<Hack, boolean> = {
-    sacred_gold: false,
-    storm_silver: false,
-  };
-  for (const dataset of datasets) publishedHacks[dataset.game.hack] = true;
 
   return (
     <main>
@@ -678,28 +746,22 @@ export function App(): React.JSX.Element {
         <p className="site-name">SGSS Atlas</p>
         <h1>Wild encounters</h1>
       </header>
-
       <section aria-labelledby="browse-heading">
         <h2 id="browse-heading">Browse an area</h2>
         <div className="controls">
           <label>
             Area
             <select
-              value={selectedAreaKey}
-              disabled={!matchingAreas || choices.length === 0}
+              value={choice?.key ?? ""}
+              disabled={!matchingLocations || choices.length === 0}
               onChange={(event) => {
-                setSelectedAreaKey(event.currentTarget.value);
+                setSelectedKey(event.currentTarget.value);
               }}
             >
-              <option value="">Choose an area</option>
+              {choices.length === 0 && <option value="">Choose an area</option>}
               {choices.map((candidate) => (
                 <option key={candidate.key} value={candidate.key}>
-                  {areaNameCounts.get(candidate.area.rom_name) === 1
-                    ? candidate.area.rom_name
-                    : `${candidate.area.rom_name} — Zone ${String(candidate.area.id)} · ${candidate.area.region}`}
-                  {candidate.datasets.length === 1
-                    ? ` · ${candidate.datasets.map((dataset) => hackName(dataset.game.hack)).join("")}`
-                    : ""}
+                  {choiceLabel(candidate, titleCounts)}
                 </option>
               ))}
             </select>
@@ -714,13 +776,12 @@ export function App(): React.JSX.Element {
               .join(" · ")}
           </p>
         )}
-
         <div className="feedback" aria-live="polite">
           {datasetState.kind === "loading" && <p role="status">Loading published datasets…</p>}
           {datasetState.kind === "failed" && (
             <p role="alert">
               Could not load published datasets: {datasetState.message}{" "}
-              <button type="button" onClick={reloadDatasets}>
+              <button type="button" onClick={retry}>
                 Retry
               </button>
             </p>
@@ -729,41 +790,37 @@ export function App(): React.JSX.Element {
             <p role="status">No published datasets are available.</p>
           )}
           {datasetState.kind === "ready" &&
-            HACKS.filter((hack) => !publishedHacks[hack]).map((hack) => (
-              <p role="status" key={hack}>
-                No published dataset is available for {hackName(hack)}.
-              </p>
-            ))}
-          {areaState.kind === "loading" && <p role="status">Loading encounter-bearing areas…</p>}
-          {areaState.kind === "failed" && (
+            HACKS.filter((hack) => !datasets.some((dataset) => dataset.game.hack === hack)).map(
+              (hack) => (
+                <p role="status" key={hack}>
+                  No published dataset is available for {hackName(hack)}.
+                </p>
+              ),
+            )}
+          {locationState.kind === "loading" && (
+            <p role="status">Loading encounter-bearing areas…</p>
+          )}
+          {locationState.kind === "failed" && (
             <p role="alert">
-              Could not load areas: {areaState.message}{" "}
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedAreaKey("");
-                  reloadAreas();
-                }}
-              >
+              Could not load areas: {locationState.message}{" "}
+              <button type="button" onClick={retry}>
                 Retry
               </button>
             </p>
           )}
-          {matchingAreas && choices.length === 0 && (
+          {matchingLocations && choices.length === 0 && (
             <p role="status">
               No areas with published encounter slots are available in the published datasets.
             </p>
           )}
         </div>
       </section>
-
       <EncounterDetailSection
         detailState={detailState}
         datasets={datasets}
         choice={choice}
         selectionKey={detailKey}
-        onRetry={reloadDetail}
-        areaSelectionAvailable={matchingAreas && choices.length > 0}
+        onRetry={retry}
       />
     </main>
   );

@@ -35,7 +35,8 @@ main {
 
 h1,
 h2,
-h3 {
+h3,
+h4 {
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
@@ -98,6 +99,10 @@ button {
   overscroll-behavior-x: contain;
 }
 
+.zone-detail {
+  margin-block: 1.5rem;
+}
+
 .encounter-table-scroll {
   width: max-content;
 }
@@ -117,14 +122,6 @@ button {
   padding: 0;
   table-layout: auto;
   width: 500px;
-}
-
-.encounter-chart caption {
-  background: #ffffff;
-  color: #1c252f;
-  font-weight: 400;
-  padding: 0;
-  text-align: left;
 }
 
 .encounter-chart th,
@@ -310,16 +307,6 @@ button {
 .encounter-chart tfoot td {
   border-bottom-left-radius: 10px;
   border-bottom-right-radius: 10px;
-}
-
-.visually-hidden {
-  clip: rect(0, 0, 0, 0);
-  clip-path: inset(50%);
-  height: 1px;
-  overflow: hidden;
-  position: absolute;
-  white-space: nowrap;
-  width: 1px;
 }
 
 @media (max-width: 22rem) {

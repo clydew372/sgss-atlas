@@ -7,9 +7,9 @@ Notable changes, newest first. One entry per work item.
 * Added the v9 location catalog migration/import projection and explicit
   `/api/locations` index/page-detail routes. Pinned decimal revisions, page and
   section ordinals, source provenance, map resources, tagged source states,
-  memberships, and exact zone encounter facts remain dataset-scoped. Raw area
-  selection stays active; canonical grouped UI is gated on producer-backed
-  chamber bindings.
+  memberships, and exact zone encounter facts remain dataset-scoped. At that
+  implementation point the raw selector was retained; the grouped UI gate was
+  amended by the user authorization recorded in the 2026-10-04 entry.
 * Both actual retail v9 artifacts passed producer attestation and imported into
   an isolated user-owned PostgreSQL cluster. Live readiness returned reachable;
   both location indexes returned 143 pages, 540 areas, and 135 slot-bearing
@@ -17,11 +17,58 @@ Notable changes, newest first. One entry per work item.
   Mt. Silver Cave zone 122's charts. That first detail request exposed a missing
   SQL projection for `encounter_source`; the query and lifecycle regression were
   fixed, and the ignored import/re-import, presence, identity-switch and rollback
-  test passed on PostgreSQL. Page-detail p95 remains unmeasured; canonical grouped
-  UI remains gated on producer-backed chamber bindings.
+  test passed on PostgreSQL. Page-detail p95 was unmeasured at that time; see
+  later runtime evidence rather than treating that observation as current.
 * Read Richards/Ford *Fundamentals of Software Architecture* ch. 21, McConnell
   *Code Complete* ch. 5, Beizer *Software Testing Techniques* ch. 10, and Pikus
   *Parametric Thinking* ch. 12; reviewed Bulbapedia's Mt. Silver Cave article.
+
+## 2026-10-04 — Remove descriptive table captions
+
+* Removed repeated place/section/zone/game-version sentences above encounter
+  tables. Place and section headings and encounter facts remain unchanged;
+  tables retain nonvisual accessible names. Removed unused caption styles.
+* Built and exercised the live cave page: all six section headings and seven
+  tables remain, with zero visible captions or rejected descriptive sentences.
+* Applied the previously read UI references: Tidwell ch. 7, Norman ch. 1, and
+  Krug ch. 12.
+
+## 2026-10-04 — Group verified canonical locations
+
+* Replaced raw-zone navigation with one flat Area selector of eligible canonical
+  Bulbapedia pages plus exact raw non-mapped slot-bearing fallbacks. Selecting a
+  place renders every published section and member table together; tables and
+  rates remain independent per zone. Captions visibly identify place, section,
+  zone when needed, and game/version; page links use pinned producer permalinks.
+* The current retail oracle has 66 eligible mapped pages and 57 raw fallbacks
+  (123 paired choices). These counts describe the inspected artifacts, not
+  permanent product constants.
+* Grouped UI may use verified canonical page titles and published section
+  `heading_path` values. Source-backed bindings for the `Expert Belt chamber`
+  and `Moltres's chamber` remain unavailable from the producer; those names
+  must not be guessed from aliases or prose locators. This naming limitation
+  no longer blocks grouped pages, as explicitly authorized by the user.
+* Updated browser-state semantics so Retry refreshes publication, indexes, and
+  detail under one browse-refresh epoch, and stale keyed responses cannot
+  replace the current selection.
+* Browser verified cave sections and seven independent tables, Mt. Silver's
+  page-level table, raw Lake of Rage zone 88, keyboard selection/scrolling, and
+  no page overflow at 320px. Offline selection hid stale charts; Retry refreshed
+  publication, both indexes, and detail. Delayed cave responses could not
+  replace Mt. Silver. Isolated browser interception sensitized empty/unresolved
+  sources, missing counterparts, and white colspan-3 present-zero cells.
+* All 66 eligible pages per hack matched producer metadata/memberships and
+  encounter tuples (82 member zones, 3,559 slots per hack). Local end-to-end
+  p95 with full JSON parsing was 42.20 ms for the cave page and 8.48 ms for zone
+  122 (10 warmups, 200 samples; running development binary; 150 ms threshold).
+  Projection/chart regressions passed: 25 tests. Domain review also found a
+  missing reverse section-membership check; failing-before/passing-after
+  regressions and browser interception now prove malformed indexes fail closed.
+* Read Wiegers/Beatty *Software Requirements* ch. 7, Richards/Ford
+  *Fundamentals of Software Architecture* ch. 21, McConnell *Code Complete*
+  ch. 5, Beizer *Software Testing Techniques* ch. 10, Tidwell *Designing
+  Interfaces* ch. 7, Norman *The Design of Everyday Things* ch. 1, and Krug
+  *Don't Make Me Think* ch. 12.
 
 ## 2026-10-03 — Progressive-discovery documentation
 

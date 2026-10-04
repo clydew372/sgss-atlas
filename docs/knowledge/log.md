@@ -6,8 +6,8 @@
 * **Canonical-location consumer projection:** Added Atlas v9 persistence for
   producer page/section/area identities and provenance, then exposed explicit
   dataset-scoped location index and pinned page-detail routes. Exact zone tables
-  remain independent; raw area UI stays in place because required Mt. Silver
-  chamber-to-zone evidence is absent. The producer's complete 143-article local
+  remain independent; the raw area UI was retained at this implementation point
+  because chamber evidence was absent. The producer's complete 143-article local
   source set was audited; both retail artifacts attested from the producer root
   (15,820 records, 48,926 provenance entries, zero standard-data fallbacks).
   Both retail artifacts imported into an isolated user-owned PostgreSQL cluster;
@@ -15,10 +15,48 @@
   hack. Browser loaded the flat selector and rendered Mt. Silver Cave zone 122.
   Runtime exposed a missing `encounter_source` SELECT alias; fixed it and
   corrected the fixture regression's expected catalog counts. The PostgreSQL
-  lifecycle regression now passes. Canonical page p95 remains unmeasured and
-  grouped UI remains gated on source-backed chamber bindings.
+  lifecycle regression passed. At that time canonical page p95 was unmeasured
+  and grouped UI was gated; see the amended scope and proof in the 2026-10-04 entry.
   Read Richards/Ford ch. 21, McConnell ch. 5, Beizer ch. 10, and Pikus ch. 12;
   reviewed Mt. Silver Cave on Bulbapedia.
+
+## 2026-10-04
+
+* **Caption-free encounter tables:** Removed descriptive zone/game-version
+  captions at the user's request, plus their unused CSS. Place/section headings,
+  encounter facts and nonvisual table/scroll-region labels remain. Built the
+  frontend and verified the live cave's 3F surface: six section headings, seven
+  tables, zero captions and no rejected descriptive text. Applied previously
+  read Tidwell ch. 7, Norman ch. 1 and Krug ch. 12.
+
+* **Verified canonical grouped navigation:** User explicitly authorized grouped
+  pages using current verified titles/headings without waiting for the missing
+  Expert Belt/Moltres chamber bindings. Replaced raw-area browser composition
+  with canonical choices and independent page/section/member tables; retained
+  unresolved/non-applicable slot-bearing ROM-name/Zone-ID fallbacks. Removed
+  obsolete browser area-list helpers and hidden-caption CSS. Retry refreshes
+  publication/indexes/details together; keyed state suppresses stale responses
+  before effects run. No producer mapping, table fact, or migration changed.
+  Browser proved one cave choice, six sections, seven independent charts, Summit
+  no-table, Mt. Silver page-level member, raw Lake of Rage zone 88, keyboard
+  scrolling and no page overflow at 320px. Offline failures/Retry and delayed old
+  page responses were sensitized. Isolated browser interception exercised empty
+  and unresolved sources, missing counterparts, equal present zeros, and corrupt
+  reverse section membership. Domain review exposed the missing reverse check;
+  two regressions failed before the fix and passed afterward. All 25 projection
+  and chart tests passed. Read-only comparison matched all 66 eligible pages per
+  hack (82 members, 3,559 slot tuples); cave area/table/species/section provenance
+  also matched source. Local HTTP/full-JSON p95: cave 42.20 ms, zone 122 8.48 ms
+  (10 warmups, 200 samples, development binary, 150 ms threshold).
+  Independent browser-enabled UI review passed desktop and 320px canonical/raw
+  navigation, captions, links, artwork, keyboard reachability and table scrolling.
+  Its review tab was closed; missing chamber labels were explicitly excluded.
+  Read Wiegers/Beatty *Software Requirements* ch. 7, Richards/Ford
+  *Fundamentals of Software Architecture* ch. 21, McConnell *Code Complete*
+  ch. 5, Beizer *Software Testing Techniques* ch. 10, Tidwell *Designing
+  Interfaces* ch. 7, Norman *The Design of Everyday Things* ch. 1, and Krug
+  *Don't Make Me Think* ch. 12. The feature cutover removed its obsolete helpers;
+  iteration drift audit found no new suppressions or producer-ownership changes.
 
 ## 2026-10-03
 

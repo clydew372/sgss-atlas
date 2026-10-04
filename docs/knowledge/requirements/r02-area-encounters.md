@@ -22,10 +22,13 @@ Atlas MUST accept a dataset only after the producer's supported parser and
 full-document conformance attester accept it. A successful import atomically
 stores the area/encounter projection and publishes that dataset for its hack.
 The browser MUST use the published Sacred Gold and Storm Silver datasets
-automatically, offer one flat selector of areas with slots in either dataset,
-and present their published encounter facts together without changing their
-meaning. Origins remain available through the scoped API. ROM extraction and
-schema ownership remain with `sgss-data`.
+automatically and offer one flat Area selector containing eligible canonical
+pages plus exact raw-zone fallbacks for non-mapped slot-bearing areas. Selecting
+a page presents every declared section and independent member encounter table
+on one page; facts from different zones are never combined into one table.
+Encounter facts remain faithful to their published meaning. Origins remain
+available through the scoped API. ROM extraction and schema ownership remain
+with `sgss-data`.
 
 The [ingestion and serving architecture](../architecture/dataset-ingestion-and-area-serving.md)
 defines the authoritative import, persistence, HTTP, and display contracts.
@@ -51,11 +54,11 @@ limits are recorded in the architecture and linked attestations.
 | AC-2 | Imported identities and projected facts remain dataset-scoped, preserve source values and provenance, and coexist across distinct schema-version identities. | Query imported fixtures and retail data; compare a populated projection with its source document. |
 | AC-3 | Re-import replaces the same identity's projection without duplicates; importing a distinct identity preserves existing datasets. | Repeat and cross-identity import against an isolated PostgreSQL database. |
 | AC-4 | Publication changes atomically on successful import, preserves history, and never guesses among ambiguous historical identities. | Import success/rollback, history, and migration cases. |
-| AC-5 | Dataset and area routes require explicit identity scope, return deliberate JSON 400/404 responses, and do not fall through to static HTML. | Exercise route boundary cases against the running API. |
-| AC-6 | Missing publication/area/table, published-empty data, zero-share slots, failures, retries, and late responses retain distinct behavior. | API fixtures and running-browser state transitions. |
-| AC-7 | The browser uses the published pair, exposes one encounter-bearing Area selector and one accessible paired table, preserves distinctions in identity, rows, levels, rates, and accessibility, and adds no provenance, service-status, legend, or explanatory panels. | Compare choices and rendered facts with both scoped APIs; inspect the running surface and keyboard behavior. |
+| AC-5 | Dataset, area, and canonical-location routes require explicit identity scope, return deliberate JSON 400/404 responses, and do not fall through to static HTML. | Exercise route boundary cases against the running API. |
+| AC-6 | Missing publication/page/member/table, published-empty data, zero-share slots, failures, retries, and late responses retain distinct behavior; retry refreshes publication and index, and stale responses cannot replace the current selection. | API fixtures and running-browser state transitions. |
+| AC-7 | The browser uses the published pair, offers one flat Area selector of eligible canonical pages and raw non-mapped slot-bearing fallbacks, renders all page sections and member tables independently without descriptive table captions, and preserves encounter facts without cross-zone rate merging. | Compare choices and rendered facts with both scoped APIs; inspect the running surface and keyboard behavior. |
 | AC-8 | Atlas has no competing ROM extraction/schema owner; imports use the sibling `sgss-data` producer. | Workspace and command review. |
-| AC-9 | Area detail query count is bounded independently of slot count and the documented local p95 budget holds. | Query instrumentation and the [area API attestation](../computations/bench-area-api-attestation.md). |
+| AC-9 | Area and canonical page detail query counts are bounded independently of slot count and the documented local p95 budgets hold. | Query instrumentation and the [area API attestation](../computations/bench-area-api-attestation.md). |
 
 # Correctness boundaries
 

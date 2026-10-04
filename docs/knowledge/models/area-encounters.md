@@ -49,7 +49,7 @@ input must never reach publication; a committed row must retain its source.
   99.99%, and 100%. Values outside producer range cannot parse. Trimming decimal
   zeros is presentation only; published zero never becomes an absent-cell dash.
 
-## Published dataset and encounter-bearing navigation
+## Published dataset and location navigation
 
 Publication is server-owned, not the first identity in an unordered API list.
 Each successful import atomically publishes that exact dataset for its hack;
@@ -63,16 +63,31 @@ and an explicit successful import establishes publication.
 | Published identity exists for each hack | Use those two exact identities automatically, regardless of API order or version text; render no dataset/version dropdown. |
 | One hack has no publication | Keep the available hack usable and identify the missing publication without falling back to history. |
 | Neither hack has a publication | Disable Area and show the no-published-dataset state. |
-| Matching area has at least one slot in either published dataset | Offer one exact id/name/region choice; fetch every matching published dataset's detail, including an empty or unpublished counterpart. |
-| Matching area has no slots in either dataset | Omit the choice, whether its table is absent or published empty. |
-| A slot has zero basis-point share | It still counts as a published slot; retain the area. |
-| List fails, or no retained choices exist | Expose retry or the no-encounter-area state respectively; do not show partial or stale choices. |
+| A canonical page has at least one mapped member with a slot in either published hack | Offer the page; include matching-page owners even when that owner's members have no slots. |
+| A non-mapped area has slots | Offer it as a raw ROM-name/zone fallback, preserving unresolved or not-applicable identity status; zero-share slots count. |
+| Neither eligible page nor raw area has slots | Omit it; absent or empty tables alone do not create a choice. |
+| Index or required selected-detail request fails | Block partial/stale content and expose retry. Retry refreshes publication and index as well as detail. |
+
+Choices are paired only by exact canonical page ID plus pinned revision, or by
+the documented exact raw-zone facts. Page-member facts pair only for the same
+exact zone identity. A page's sections and memberships are display groupings:
+each member retains its own source table and slots, even when it appears under
+multiple authoritative sections. Rates are never concatenated or summed across
+zones. The current retail oracle yields 66 eligible mapped pages and 57 raw
+fallbacks (123 choices); these are receipts for those artifacts, not constants.
+
+API obligations: published-only identities versus historical listing; location
+index/page reads; encounter-presence calculation by slot existence; unchanged
+unrequested identity response; constant-query presence calculation. Browser
+obligations: exact filtered union, one native Area control, missing/empty
+counterparts, retry refresh, delayed-response exclusion, keyboard selection,
+and desktop/320px containment.
 
 API obligations: published-only identities versus historical listing; malformed
 publication/field queries; encounter-presence requests with absent, empty, zero,
 and positive slot lists; unchanged unrequested identity response; constant-query
 presence calculation. Browser obligations: exact filtered union against API/DB,
-one native Area control, both game/version captions, one-hack/no-hack publication,
+one native Area control, published game/version text, one-hack/no-hack publication,
 empty choices, missing/empty counterparts, retry, delayed-response exclusion,
 keyboard selection, and desktop/320px containment.
 
@@ -120,18 +135,22 @@ Inspect the built surface at desktop and 320px widths.
 1. Initial → published identities loading → identities loaded or retryable
    failure. No dataset/version controls exist.
 2. Each hack uses only its server-published identity; game and version remain
-   identified in encounter table captions. Missing publication never selects history.
-3. Published dataset pair → fetch both complete area lists with encounter
-   presence in parallel, without a region query. One flat Area selector retains
-   choices with at least one slot in either dataset, across all three regions.
-   Shared choices require identical id/name/region and retain all matching owners.
-4. Selected area → fetch matching published datasets' details in parallel
-   through the scoped routes. State is keyed to published pair and area.
-5. Details ready → paired table; missing publication/area, unpublished table,
-   published empty table, and request failure remain distinct per-hack states.
-   Failures block a partial table and offer retry.
-6. Published pair or area changes invalidate prior detail state. Late responses
-   cannot overwrite newer selections.
+   identified above the tables, not in table captions. Missing publication never
+   selects history.
+3. Published pair → fetch both location indexes in parallel, without a region
+   query. Build one flat Area selector from eligible mapped pages and raw
+   non-mapped slot-bearing fallbacks.
+4. Selecting a page fetches one complete page detail per matching page/revision
+   owner; selecting a raw zone fetches its exact-area detail per exact owner.
+   No section/member request fan-out occurs. State keys include the pair,
+   selection and browse-refresh epoch.
+5. Retry increments the shared browse-refresh epoch, refreshing publication,
+   indexes and selected detail. Ready data whose key does not match the current
+   pair/selection/epoch cannot render; late responses cannot replace newer state.
+6. Ready page details render all sections and independent member tables; raw
+   details render their own table. Missing members/publication, no-table,
+   published-empty, unresolved source/inspection, and request failure remain
+   distinct. Any required pair request failure blocks partial paired content.
 7. Keyboard users can reach the labelled Area control, species/method links,
    and horizontal chart scroll region; focus remains visible.
 

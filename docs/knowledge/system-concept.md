@@ -27,16 +27,23 @@ sources:
 # Purpose
 
 Atlas presents the currently published Sacred Gold and Storm Silver datasets
-through one flat selector of Johto, Kanto, and Postgame areas with slots in at
-least one hack. One paired encounter table keeps differences distinct and makes
-identical published facts comparable without adding rates. Producer provenance
-remains inspectable through each dataset's scoped API. Atlas consumes complete
-producer-attested datasets but persists and serves only the area/encounter
-projection.[^producer-contract]
+through one flat selector of eligible canonical pages and raw non-mapped
+slot-bearing zones. A selected page presents all its declared sections and
+independent member encounter tables together; facts from different zones are
+never merged into one table. One paired encounter presentation keeps differences
+distinct and makes identical published facts comparable without adding rates.
+Producer provenance remains inspectable through each dataset's scoped API.
+Atlas consumes complete producer-attested datasets but persists and serves only
+the area/encounter and canonical-location projection.[^producer-contract]
 
-The browser is an area and encounter viewer, not a geographic map or general
-game guide. It automatically uses each hack's publication; there are no version
-or region controls. The displayed table follows Bulbapedia styling, not its
+The browser is an area, canonical-location, and encounter viewer, not a
+geographic map or general game guide. It automatically uses each hack's
+publication; there are no version or region controls. Verified canonical page
+titles and section heading paths label grouped pages. The producer has not
+supplied the source-backed bindings needed to label the `Expert Belt chamber`
+or `Moltres's chamber` by those names; neither is inferred from guide aliases
+or prose locators. This limitation does not block grouped UI using the verified
+titles and headings. The displayed tables follow Bulbapedia styling, not its
 encounter values. Atlas does not claim that the shipped guide agrees with
 ROM-derived facts.[^hack-docs]
 
