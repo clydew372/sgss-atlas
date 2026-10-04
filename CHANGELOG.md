@@ -10,18 +10,37 @@ Notable changes, newest first. One entry per work item.
   memberships, and exact zone encounter facts remain dataset-scoped. At that
   implementation point the raw selector was retained; the grouped UI gate was
   amended by the user authorization recorded in the 2026-10-04 entry.
-* Both actual retail v9 artifacts passed producer attestation and imported into
-  an isolated user-owned PostgreSQL cluster. Live readiness returned reachable;
-  both location indexes returned 143 pages, 540 areas, and 135 slot-bearing
-  areas. Browser verification loaded the published flat selector and rendered
-  Mt. Silver Cave zone 122's charts. That first detail request exposed a missing
-  SQL projection for `encounter_source`; the query and lifecycle regression were
-  fixed, and the ignored import/re-import, presence, identity-switch and rollback
-  test passed on PostgreSQL. Page-detail p95 was unmeasured at that time; see
-  later runtime evidence rather than treating that observation as current.
+* The initial import used the then-current v9 artifacts: both passed producer
+  attestation and imported into an isolated user-owned PostgreSQL cluster. Live
+  readiness returned reachable; both indexes returned 143 pages, 540 areas, and
+  135 slot-bearing areas. Browser rendered Mt. Silver Cave zone 122's charts.
+  That first detail request exposed a missing SQL projection for
+  `encounter_source`; the query and lifecycle regression were fixed, and the
+  ignored import/re-import, presence, identity-switch and rollback test passed
+  on PostgreSQL. Page-detail p95 was unmeasured at that time; see later runtime
+  evidence rather than treating that observation as current.
 * Read Richards/Ford *Fundamentals of Software Architecture* ch. 21, McConnell
   *Code Complete* ch. 5, Beizer *Software Testing Techniques* ch. 10, and Pikus
   *Parametric Thinking* ch. 12; reviewed Bulbapedia's Mt. Silver Cave article.
+
+## 2026-10-04 — Publish additional room identities
+
+* The producer's updated v9 crosswalk maps 395 of the 451 formerly unresolved
+  zones to pinned article identities; 484 of 540 areas are now mapped overall
+  (252 section-level, 232 article-level), with 56 unresolved. Both current V1.05
+  datasets attested at 15,950 records, 49,380 provenance entries, and zero
+  standard-data fallbacks.
+* Imported both artifacts into a new isolated PostgreSQL cluster; the prior
+  populated smoke database was not touched. Both live indexes returned 143
+  pages, 540 areas, 484 mapped areas, and 214 named sections. The site exposed
+  89 page choices; Bell Tower rendered 11 section paths, and Ruins of Alph
+  rendered 16 headings with five independent encounter tables. At 320px the
+  document stayed 320px wide and tables scrolled inside focusable regions.
+  Browser console and page errors were empty.
+* Existing grouped-page UI consumes these producer names without schema, API,
+  or UI-code changes. Read Tidwell *Designing Interfaces* chs. 2, 3, and 7,
+  Norman *The Design of Everyday Things* ch. 1, and Krug *Don't Make Me Think*
+  ch. 6.
 
 ## 2026-10-04 — Remove descriptive table captions
 
@@ -40,14 +59,14 @@ Notable changes, newest first. One entry per work item.
   place renders every published section and member table together; tables and
   rates remain independent per zone. Captions visibly identify place, section,
   zone when needed, and game/version; page links use pinned producer permalinks.
-* The current retail oracle has 66 eligible mapped pages and 57 raw fallbacks
-  (123 paired choices). These counts describe the inspected artifacts, not
+* At that time, the inspected artifacts had 66 eligible mapped pages and 57 raw
+  fallbacks (123 paired choices). These counts describe that data snapshot, not
   permanent product constants.
-* Grouped UI may use verified canonical page titles and published section
-  `heading_path` values. Source-backed bindings for the `Expert Belt chamber`
-  and `Moltres's chamber` remain unavailable from the producer; those names
-  must not be guessed from aliases or prose locators. This naming limitation
-  no longer blocks grouped pages, as explicitly authorized by the user.
+* The initial grouped-UI cutover used only the verified page titles and section
+  headings available in that snapshot. The source-backed `Expert Belt chamber`
+  and `Moltres's chamber` identities were added to the producer crosswalk in the
+  preceding `Publish additional room identities` update; neither name was guessed
+  from aliases or prose locators.
 * Updated browser-state semantics so Retry refreshes publication, indexes, and
   detail under one browse-refresh epoch, and stale keyed responses cannot
   replace the current selection.
@@ -57,10 +76,10 @@ Notable changes, newest first. One entry per work item.
   publication, both indexes, and detail. Delayed cave responses could not
   replace Mt. Silver. Isolated browser interception sensitized empty/unresolved
   sources, missing counterparts, and white colspan-3 present-zero cells.
-* All 66 eligible pages per hack matched producer metadata/memberships and
-  encounter tuples (82 member zones, 3,559 slots per hack). Local end-to-end
-  p95 with full JSON parsing was 42.20 ms for the cave page and 8.48 ms for zone
-  122 (10 warmups, 200 samples; running development binary; 150 ms threshold).
+* At that time, all 66 eligible pages per hack matched producer metadata and
+  memberships (82 member zones, 3,559 slots per hack). Local end-to-end p95 with
+  full JSON parsing was 42.20 ms for the cave page and 8.48 ms for zone 122
+  (10 warmups, 200 samples; running development binary; 150 ms threshold).
   Projection/chart regressions passed: 25 tests. Domain review also found a
   missing reverse section-membership check; failing-before/passing-after
   regressions and browser interception now prove malformed indexes fail closed.

@@ -74,6 +74,22 @@
   Techniques* chs. 6, 10; Norman ch. 1; and Tidwell ch. 11. No producer facts,
   migrations, measured hot paths, or suppressions changed.
 
+* **Published producer room identities:** The producer's v9 crosswalk maps 395
+  of the 451 formerly unresolved zones; 484 of 540 are now mapped overall (252
+  section-level, 232 article-level), with 56 unresolved. Re-extracted both V1.05
+  images and attested each dataset at 15,950 records, 49,380 provenance entries,
+  and zero standard-data fallbacks. Imported both into a new isolated PostgreSQL
+  cluster; the populated smoke database was untouched. Each live index returned
+  143 pages, 540 areas, 484 mapped areas, and 214 sections. The running site
+  exposed 89 page choices; Bell Tower rendered 11 exact section paths, and Ruins
+  of Alph rendered 16 headings with five independent encounter tables. At 320px
+  the document remained 320px wide and tables scrolled in focusable regions;
+  browser console and page errors were empty. Existing UI consumes producer
+  headings directly; no API, schema, or UI-code change was needed. Read Tidwell
+  *Designing Interfaces* chs. 2, 3, 7; Norman *The Design of Everyday Things*
+  ch. 1; and Krug *Don't Make Me Think* ch. 6. Producer crosswalk commit
+  `ea261a0`; its current room-identity receipt is at `092268a`.
+
 ## 2026-10-03
 
 * **Documentation refactor:** Corrected the product and R-02 descriptions to

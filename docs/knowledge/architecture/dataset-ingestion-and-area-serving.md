@@ -21,6 +21,10 @@ sources:
     resource: "scope: shipped Pokemon Locations V1.05 document; outside this repository at /mnt/data12/games/roms/Sacred Gold & Storm Silver V1.05/Documents/Pokemon Locations.pdf"
     title: ROM-versus-document encounter cross-check
     author: human:drayano
+  - id: producer-room-identities
+    resource: "scope: sibling sgss-data v9 room crosswalk; mapping commit ea261a0 and current receipt 092268a"
+    title: "Pinned Bulbapedia room labels correlated to HGSS map resources and ROM zones"
+    author: human:clydew372
 ---
 
 # Context
@@ -119,12 +123,12 @@ canonical page titles and exact section `heading_path` values provide the
 navigation labels; one section's membership never merges encounter slots from
 different zones. Raw fallback labels retain the ROM name and zone ID.
 
-The producer has not supplied source-backed bindings for the `Expert Belt
-chamber` and `Moltres's chamber` names to their ROM zones. Those specific
-Bulbapedia chamber labels are therefore not claimed or inferred from guide
-aliases, prose locators, or encounter similarity. This upstream naming gap does
-not gate grouped-page UI using the already verified page titles and section
-headings; do not invent either missing heading or binding.
+The producer's v9 crosswalk now supplies source-backed identities for 484 of 540
+ROM areas: 252 map to named article sections and 232 to article-level pages; 56
+remain unresolved. The browser renders the exact page and section names from
+those identities and retains raw ROM-name/Zone-ID fallbacks only for unresolved
+encounter-bearing areas. It never infers room labels from `rom_name`, guide
+aliases, prose locators, or encounter similarity.[^room-identities]
 One Bulbapedia-style table presents Pokémon, a Games group with Sacred Gold and
 Storm Silver cells, Location, Levels, and Rate. Sources remain in the scoped API, not visible disclosures. A colored
 game label means the exact published row exists; a muted label means no matching
@@ -241,3 +245,5 @@ serialization.
   is a real disposable database for integration checks; browser requests use the
   running Atlas API; ROM images are inputs only to the producer's local
   runbook.
+[^room-identities]: Producer-owned v9 room crosswalk and location audit in sibling
+  `sgss-data`, at revisions `ea261a0` and `092268a`.

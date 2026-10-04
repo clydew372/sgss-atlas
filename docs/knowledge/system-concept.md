@@ -22,6 +22,10 @@ sources:
     resource: "scope: producer-supported model and conformance attester in the sibling sgss-data repository"
     title: Producer-owned dataset schema and attestation boundary
     author: human:clydew372
+  - id: producer-room-identities
+    resource: "scope: sibling sgss-data v9 room crosswalk; mapping commit ea261a0 and current receipt 092268a"
+    title: "Pinned Bulbapedia room labels correlated to HGSS map resources and ROM zones"
+    author: human:clydew372
 ---
 
 # Purpose
@@ -38,12 +42,13 @@ the area/encounter and canonical-location projection.[^producer-contract]
 
 The browser is an area, canonical-location, and encounter viewer, not a
 geographic map or general game guide. It automatically uses each hack's
-publication; there are no version or region controls. Verified canonical page
-titles and section heading paths label grouped pages. The producer has not
-supplied the source-backed bindings needed to label the `Expert Belt chamber`
-or `Moltres's chamber` by those names; neither is inferred from guide aliases
-or prose locators. This limitation does not block grouped UI using the verified
-titles and headings. The displayed tables follow Bulbapedia styling, not its
+publication; there are no version or region controls. The producer now supplies
+source-backed canonical identities for 484 of 540 ROM areas: 252 are linked to
+named article sections and 232 to article-level pages; 56 remain unresolved.
+The UI renders verified page titles and exact section heading paths, with raw
+ROM-name/Zone-ID fallbacks only for unresolved encounter-bearing areas. It does
+not infer names from ROM labels, guide aliases, or encounter similarity.
+[^room-identities] The displayed tables follow Bulbapedia styling, not its
 encounter values. Atlas does not claim that the shipped guide agrees with
 ROM-derived facts.[^hack-docs]
 
@@ -115,3 +120,5 @@ for the API and persistence contract.
 [^hack-docs]: Sacred Gold & Storm Silver Pokémon Locations.
 [^course-spec]: CSCE 3420 Team Project specification and grading rubrics.
 [^producer-contract]: Version-aware dataset parsing and full-document attestation.
+[^room-identities]: Producer-owned v9 room crosswalk and location audit in sibling
+  `sgss-data`, at revisions `ea261a0` and `092268a`.
