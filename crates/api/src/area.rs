@@ -1098,35 +1098,9 @@ pub(super) async fn location_detail(
     if !page_row.has_catalog {
         return Err(ApiError::CanonicalLocationsUnavailable);
     }
-    let stored_page_id = page_row
-        .page_id
-        .ok_or(ApiError::NotFound("location page revision not found"))?;
-    let summary = LocationSummary {
-        page_id: LocationPageId::from_database(stored_page_id)?.0,
-        revision_id: LocationRevisionId::parse(
-            page_row
-                .revision_id
-                .ok_or(ApiError::NotFound("location page revision not found"))?,
-        )
-        .map_err(|_| ApiError::Internal)?
-        .0,
-        canonical_title: required_page_value(page_row.canonical_title)?,
-        permalink: required_page_value(page_row.permalink)?,
-        role: decode_enum(&required_page_value(page_row.role)?)?,
-        coverage: decode_json(
-            page_row
-                .coverage
-                .ok_or(ApiError::NotFound("location page revision not found"))?
-                .0,
-        )?,
-        area_ids: decode_json(
-            page_row
-                .area_ids
-                .ok_or(ApiError::NotFound("location page revision not found"))?
-                .0,
-        )?,
-        sections: Vec::new(),
-    };
+    if page_row.page_id.is_none() {
+        return Err(ApiError::NotFound("location page revision not found"));
+    }
     let section_values = sqlx::query_scalar::<_, SqlJson<Value>>(
         "SELECT COALESCE(jsonb_agg(
                     jsonb_build_object(
@@ -1156,39 +1130,9 @@ pub(super) async fn location_detail(
         ApiError::Internal
     })?;
     let sections = decode_sections(section_values.0)?;
-    let summary = LocationSummary {
-        sections: sections.iter().map(LocationSectionView::summary).collect(),
-        ..summary
-    };
-    let page = LocationPageView {
-        page_id: summary.page_id,
-        namespace: u16::try_from(
-            page_row
-                .namespace
-                .ok_or(ApiError::NotFound("location page revision not found"))?,
-        )
-        .map_err(|_| ApiError::Internal)?,
-        canonical_title: summary.canonical_title,
-        revision_id: summary.revision_id,
-        permalink: summary.permalink,
-        source_kind: decode_enum(&required_page_value(page_row.source_kind)?)?,
-        source_path: required_page_value(page_row.source_path)?,
-        source_sha256: required_page_value(page_row.source_sha256)?,
-        readable_path: required_page_value(page_row.readable_path)?,
-        readable_sha256: required_page_value(page_row.readable_sha256)?,
-        role: summary.role,
-        coverage: summary.coverage,
-        area_ids: summary.area_ids.clone(),
-        sections,
-        provenance: decode_json(
-            page_row
-                .provenance
-                .ok_or(ApiError::NotFound("location page revision not found"))?
-                .0,
-        )?,
-    };
+    let page = page_view_from_row(page_row, sections)?;
 
-    let member_ids = summary
+    let member_ids = page
         .area_ids
         .iter()
         .map(|area_id| i32::from(area_id.get()))
@@ -1227,34 +1171,7 @@ pub(super) async fn location_detail(
             ApiError::Internal
         })?
     };
-    let mut member_details = std::collections::HashMap::with_capacity(summary.area_ids.len());
-    for mut row in detail_rows {
-        if row.dataset_hack != hack.as_str() {
-            return Err(ApiError::Internal);
-        }
-        let area_id = row.area_id.ok_or(ApiError::Internal)?;
-        if let std::collections::hash_map::Entry::Vacant(entry) = member_details.entry(area_id) {
-            let area = area_from_row(&mut row)?;
-            let provenance = row.encounter_provenance.take().map(|value| value.0);
-            entry.insert((area, provenance, Vec::new()));
-        }
-        let (_, _, slots) = member_details.get_mut(&area_id).ok_or(ApiError::Internal)?;
-        if let Some(slot) = slot_from_row(row)? {
-            slots.push(slot);
-        }
-    }
-    let mut areas = Vec::with_capacity(summary.area_ids.len());
-    for area_id in &summary.area_ids {
-        let key = i32::from(area_id.get());
-        let (area, encounter_provenance, slots) =
-            member_details.remove(&key).ok_or(ApiError::Internal)?;
-        let encounters =
-            encounter_provenance.map(|provenance| EncounterTableView { provenance, slots });
-        areas.push(AreaDetail { area, encounters });
-    }
-    if !member_details.is_empty() {
-        return Err(ApiError::Internal);
-    }
+    let areas = member_details_from_rows(detail_rows, hack, &page.area_ids)?;
     transaction.commit().await.map_err(|error| {
         info!(%error, "location detail transaction commit failed");
         ApiError::Internal
@@ -1327,6 +1244,70 @@ fn decode_sections(value: Value) -> Result<Vec<LocationSectionView>, ApiError> {
 /// Require a non-null column for an existing producer page.
 fn required_page_value<T>(value: Option<T>) -> Result<T, ApiError> {
     value.ok_or(ApiError::NotFound("location page revision not found"))
+}
+
+/// Build the pinned page view from its matched detail row and decoded sections.
+fn page_view_from_row(
+    row: LocationPageDetailRow,
+    sections: Vec<LocationSectionView>,
+) -> Result<LocationPageView, ApiError> {
+    Ok(LocationPageView {
+        page_id: LocationPageId::from_database(required_page_value(row.page_id)?)?.0,
+        namespace: u16::try_from(required_page_value(row.namespace)?)
+            .map_err(|_| ApiError::Internal)?,
+        canonical_title: required_page_value(row.canonical_title)?,
+        revision_id: LocationRevisionId::parse(required_page_value(row.revision_id)?)
+            .map_err(|_| ApiError::Internal)?
+            .0,
+        permalink: required_page_value(row.permalink)?,
+        source_kind: decode_enum(&required_page_value(row.source_kind)?)?,
+        source_path: required_page_value(row.source_path)?,
+        source_sha256: required_page_value(row.source_sha256)?,
+        readable_path: required_page_value(row.readable_path)?,
+        readable_sha256: required_page_value(row.readable_sha256)?,
+        role: decode_enum(&required_page_value(row.role)?)?,
+        coverage: decode_json(required_page_value(row.coverage)?.0)?,
+        area_ids: decode_json(required_page_value(row.area_ids)?.0)?,
+        sections,
+        provenance: decode_json(required_page_value(row.provenance)?.0)?,
+    })
+}
+
+/// Group joined member rows into one independent area detail per page member, in page order.
+fn member_details_from_rows(
+    rows: Vec<AreaDetailRow>,
+    hack: Hack,
+    area_ids: &[AreaId],
+) -> Result<Vec<AreaDetail>, ApiError> {
+    let mut member_details = std::collections::HashMap::with_capacity(area_ids.len());
+    for mut row in rows {
+        if row.dataset_hack != hack.as_str() {
+            return Err(ApiError::Internal);
+        }
+        let area_id = row.area_id.ok_or(ApiError::Internal)?;
+        if let std::collections::hash_map::Entry::Vacant(entry) = member_details.entry(area_id) {
+            let area = area_from_row(&mut row)?;
+            let provenance = row.encounter_provenance.take().map(|value| value.0);
+            entry.insert((area, provenance, Vec::new()));
+        }
+        let (_, _, slots) = member_details.get_mut(&area_id).ok_or(ApiError::Internal)?;
+        if let Some(slot) = slot_from_row(row)? {
+            slots.push(slot);
+        }
+    }
+    let mut areas = Vec::with_capacity(area_ids.len());
+    for area_id in area_ids {
+        let key = i32::from(area_id.get());
+        let (area, encounter_provenance, slots) =
+            member_details.remove(&key).ok_or(ApiError::Internal)?;
+        let encounters =
+            encounter_provenance.map(|provenance| EncounterTableView { provenance, slots });
+        areas.push(AreaDetail { area, encounters });
+    }
+    if !member_details.is_empty() {
+        return Err(ApiError::Internal);
+    }
+    Ok(areas)
 }
 /// Return a JSON 404 for an unmatched API path instead of the SPA index page.
 #[expect(
