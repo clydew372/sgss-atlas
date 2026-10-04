@@ -20,6 +20,7 @@ import {
   type CombinedEncounterChart,
   type CombinedEncounterChartRow,
 } from "./encounterCharts";
+import { groupFloorTables } from "./floorTables";
 import {
   buildLocationChoices,
   groupLocationDetails,
@@ -207,16 +208,27 @@ function paletteStyle(name: string, prefix: string): React.CSSProperties {
   };
 }
 
-function MethodLocation({ method }: { readonly method: string }): React.JSX.Element {
-  const icon = Object.hasOwn(encounterPresentation.icons, method)
-    ? encounterPresentation.icons[method]
-    : undefined;
+function MethodLocation({
+  method,
+  walking,
+}: {
+  readonly method: string;
+  readonly walking: TableFormat["walking"];
+}): React.JSX.Element {
+  const ground = ["grass", "cave", "building"].includes(method) ? walking : undefined;
+  const icon =
+    ground?.icon ??
+    (Object.hasOwn(encounterPresentation.icons, method)
+      ? encounterPresentation.icons[method]
+      : undefined);
   const isRod = ["old_rod", "good_rod", "super_rod"].includes(method);
-  const label = isRod
-    ? "Fishing"
-    : Object.hasOwn(METHOD_LABELS, method)
-      ? methodLabel(method).replace(/ \(.+\)$/, "")
-      : method;
+  const label =
+    ground?.label ??
+    (isRod
+      ? "Fishing"
+      : Object.hasOwn(METHOD_LABELS, method)
+        ? methodLabel(method).replace(/ \(.+\)$/, "")
+        : method);
   const qualifier = isRod
     ? methodLabel(method)
     : method === "swarm"
@@ -228,7 +240,8 @@ function MethodLocation({ method }: { readonly method: string }): React.JSX.Elem
           : method === "pastoral_sound"
             ? "Thursday"
             : null;
-  const title = Object.hasOwn(METHOD_LINKS, method) ? METHOD_LINKS[method] : undefined;
+  const title =
+    ground === undefined && Object.hasOwn(METHOD_LINKS, method) ? METHOD_LINKS[method] : undefined;
   return (
     <table
       className="location-layout"
@@ -295,9 +308,11 @@ function sharedTimeRate(
 function EncounterChartRow({
   row,
   chart,
+  walking,
 }: {
   readonly row: CombinedEncounterChartRow;
   readonly chart: Pick<CombinedEncounterChart, "method" | "timeFamily" | "times">;
+  readonly walking: TableFormat["walking"];
 }): React.JSX.Element {
   const presentCells = chart.times.flatMap((time) => {
     const cell = row.cells[time];
@@ -360,7 +375,7 @@ function EncounterChartRow({
         );
       })}
       <td className="location-cell">
-        <MethodLocation method={chart.method} />
+        <MethodLocation method={chart.method} walking={walking} />
       </td>
       <td className="levels-cell">{levels}</td>
       {equalTimeRate !== null ? (
@@ -506,7 +521,11 @@ function EncounterCharts({
           const showSection =
             section !== null &&
             (section.label !== previous?.label || section.type !== previous.type);
-          const groupLabel = `${methodLabel(chart.method)} · ${
+          const locationLabel =
+            ["grass", "cave", "building"].includes(chart.method) && format.walking !== undefined
+              ? format.walking.label
+              : methodLabel(chart.method);
+          const groupLabel = `${locationLabel} · ${
             chart.timeFamily === "split" ? "Morning, Day, Night" : timeLabel(chart.times[0] ?? "")
           }`;
           return (
@@ -526,6 +545,7 @@ function EncounterCharts({
                   key={`${row.species.id}-${row.species.form}-${rowIndex}`}
                   row={row}
                   chart={chart}
+                  walking={format.walking}
                 />
               ))}
             </tbody>
@@ -597,12 +617,19 @@ function PageCharts({
 }): React.JSX.Element {
   const members = [...groups.pageLevel, ...groups.sections.flatMap((section) => section.members)];
   const multipleMembers = new Set(members.map(({ key }) => key)).size > 1;
-  const memberLabel = (group: ZoneGroup, path?: readonly string[]): string =>
-    [
+  const memberLabel = (
+    group: ZoneGroup,
+    path?: readonly string[],
+    areaIds?: readonly number[],
+  ): string => {
+    const ids = areaIds ?? [group.entries[0]?.detail.area.id];
+    return [
       page.canonical_title,
       ...(path === undefined ? [] : [path.join(" → ")]),
-      ...(multipleMembers ? [`Zone ${String(group.entries[0]?.detail.area.id)}`] : []),
+      ...(multipleMembers ? [`${ids.length > 1 ? "Zones" : "Zone"} ${ids.join(", ")}`] : []),
     ].join(" · ");
+  };
+  const floorTables = groupFloorTables(groups.sections, page);
   return (
     <>
       {groups.pageLevel.map((group) => (
@@ -614,29 +641,51 @@ function PageCharts({
           format={tableFormatFor(page)}
         />
       ))}
-      {groups.sections.map(({ key, section, members: sectionMembers, datasets: owners }) => (
-        <div className="location-section" key={key}>
-          <h4>{section.heading_path.join(" → ")}</h4>
-          {datasets
-            .filter((dataset) => !owners.some((owner) => owner.id === dataset.id))
-            .map((dataset) => (
-              <p className="empty-state" key={dataset.id}>
-                {hackName(dataset.game.hack)}: This section is not published in the selected
-                dataset.
-              </p>
-            ))}
-          {sectionMembers.length === 0 && <p>No mapped encounter zones.</p>}
-          {sectionMembers.map((group) => (
-            <MemberCharts
-              key={group.key}
-              group={group}
-              label={memberLabel(group, section.heading_path)}
-              datasets={datasets}
-              format={tableFormatFor(page, section.heading_path)}
-            />
-          ))}
-        </div>
-      ))}
+      {floorTables.map(
+        ({ key, heading, floorLabel, sections, members: sectionMembers, format }) => {
+          const owners = sections[0]?.datasets ?? [];
+          const resolvedFormat =
+            floorLabel !== null &&
+            format.walking !== undefined &&
+            /^B?\d+F(?:-B?\d+F)?$/.test(format.walking.label)
+              ? { ...format, walking: { ...format.walking, label: floorLabel } }
+              : format;
+          return (
+            <div className="location-section" key={key}>
+              <h4>{heading}</h4>
+              {datasets
+                .filter((dataset) => !owners.some((owner) => owner.id === dataset.id))
+                .map((dataset) => (
+                  <p className="empty-state" key={dataset.id}>
+                    {hackName(dataset.game.hack)}: This section is not published in the selected
+                    dataset.
+                  </p>
+                ))}
+              {sectionMembers.length === 0 && <p>No mapped encounter zones.</p>}
+              {sectionMembers.map((group, memberIndex) => {
+                const areaIds = [
+                  ...new Set(
+                    sections.flatMap((section) =>
+                      (section.members[memberIndex]?.entries ?? []).map(
+                        ({ detail }) => detail.area.id,
+                      ),
+                    ),
+                  ),
+                ];
+                return (
+                  <MemberCharts
+                    key={group.key}
+                    group={group}
+                    label={memberLabel(group, [heading], areaIds)}
+                    datasets={datasets}
+                    format={resolvedFormat}
+                  />
+                );
+              })}
+            </div>
+          );
+        },
+      )}
     </>
   );
 }

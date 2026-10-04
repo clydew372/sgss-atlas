@@ -121,10 +121,13 @@ the player-facing page does not render a service-status panel or fetch them.
 
 The browser uses one flat Area selector of eligible mapped pages plus raw
 non-mapped slot-bearing zones. Selecting a page loads its complete page detail
-and renders every published section and member table together. Verified
-canonical page titles and exact section `heading_path` values provide the
-navigation labels; one section's membership never merges encounter slots from
-different zones. Raw fallback labels retain the ROM name and zone ID.
+and presents all published section membership together. Verified canonical
+page titles and exact section `heading_path` values provide navigation labels;
+consecutive numeric floors with exact-identical display charts may share one
+range-labelled table. Their original memberships remain intact and area slots
+are never concatenated or rate-scaled. Differing tables, missing/empty/uninspected
+sources and non-floor rooms remain independent. Raw fallback labels retain the
+ROM name and zone ID.
 
 The producer's v9 crosswalk now supplies source-backed identities for 484 of 540
 ROM areas: 252 map to named article sections and 232 to article-level pages; 56
@@ -180,6 +183,23 @@ copied because absence means no matching published row, not impossibility.
 The lookup/palette exports have one coordinated frontend consumer, low
 bottleneck likelihood (in-memory presentation only), and frontend-only blast
 radius; no HTTP or persistence interface changes.
+
+`groupFloorTables` compares each member's complete paired display projection,
+dataset/source states and resolved format, retaining original sections and
+rendering representative members only. Section coverage must be verified;
+unresolved guide-block applicability does not invalidate a verified floor name
+or change its published ROM facts. Ranges cover only consecutive, equal floors.
+Bell Tower therefore renders 2F–3F, 4F–5F, 6F, 7F–9F and 10F, not vanilla's
+single 2F–10F table: 5F/6F swarm species and 9F/10F levels differ.
+
+Pinned `Catch/entryhs` location parameters supply optional walking labels/icons.
+Floor ranges are expanded for format lookup, including ranges inside `Catch/div`.
+Ground rows use the actual rendered floor/range and locally served stairs image;
+water, rods and overlays keep their method presentation. Internal producer
+`cave` methods are not rewritten to make a tower look correct. The added icon
+uses the existing asset manifest/checksum workflow. Floor grouping and walking
+metadata have one coordinated frontend consumer, low bottleneck likelihood
+and frontend-only blast radius; no HTTP, schema or source-provenance cutover.
 
 ### Navigation boundary choice
 

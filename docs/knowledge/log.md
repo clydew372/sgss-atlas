@@ -22,6 +22,35 @@
 
 ## 2026-10-04
 
+* **Shared-floor presentation correction:** User found Bell Tower's repeated
+  floor tables and incorrect Cave label. Class: **Requirements** — the previous
+  display contract required independent tables and omitted walking-location
+  formatting. Extended the oracle beyond frame/colors/dividers to floor
+  consolidation and source walking labels/icons. Verified numeric consecutive
+  floors share only exact-equal paired display charts/states/formats; original
+  source sections remain, rates and slots are never pooled. Guide-block scope
+  stays unresolved without blocking verified floor names. Pinned Bell Tower
+  page 3039/revision 4513125 supplies 2F–10F stairs presentation; actual SGSS
+  differences require five tables: 2F–3F, 4F–5F, 6F, 7F–9F and 10F. Live rows
+  are 22/22/22/28/28, first shares 35/30/30/20/20%, not multiplied by floor
+  count. 5F/6F swarm Raticate/Rattata and 9F/10F levels remain separate.
+  Desktop screenshot showed source stairs and actual floor labels; 320px width
+  remained contained with focused ArrowRight scrolling. Tohjo Falls retained
+  Cave and its cave icon; 1F/Roof retained both games' no-table messages. Build,
+  42 Bun tests, catalog offline check and 15 ancillary PNG/493 palette asset
+  checks passed; browser errors/console were empty. Final rebuilt-site sweep:
+  89 locations, 131 tables, no broken eight-column grids or alert states.
+  Union Cave's 1F/B1F/B2F retain Cave/cave.png: source floor-label narrowing
+  prevents the tower fix changing real caves. Domain review found that boundary
+  and a nondiscriminating nine-floor lookup loop; narrowed the override and
+  deleted the padding test rather than re-pinning it. UI review found no defect
+  in parent-supplied screenshots/DOM, with no independent browser access.
+  Iteration sweep: retained the new floor equality boundary regressions and
+  deleted redundant catalog checks; updated obsolete independent-floor display
+  wording. No measured Rust path, producer schema, suppression or prompt-shaped
+  artifact changed. Read Tidwell ch. 7, Beizer ch. 10, McConnell ch. 7 and
+  Richards/Ford ch. 21.
+
 * **Location-specific table formatting:** Audited all 143 cached articles;
   resolved 141 HGSS Catch tables on 101 pages and recorded 42 no-table articles.
   Generated section-aware, revision-matched table themes/time headers/divider

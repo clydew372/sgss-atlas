@@ -23,6 +23,20 @@ Notable changes, newest first. One entry per work item.
   *Code Complete* ch. 5, Beizer *Software Testing Techniques* ch. 10, and Pikus
   *Parametric Thinking* ch. 12; reviewed Bulbapedia's Mt. Silver Cave article.
 
+## 2026-10-04 — Correct shared-floor table presentation
+
+* Consolidate exact-identical, consecutive verified floor tables without pooling
+  slots or adding rates. Bell Tower's nine populated floors now use five tables:
+  2F–3F, 4F–5F, 6F, 7F–9F and 10F. Hack-specific species/overlay/level
+  differences prevent copying vanilla's single 2F–10F table.
+* Derive walking labels and icons from pinned HGSS Catch entry parameters,
+  including floor ranges inside method dividers. Tower rows now use their
+  displayed floor range and locally served source-backed stairs icon, not Cave.
+  Actual cave rows and sound/swarm/water/rod presentation remain distinct.
+* Preserve original source sections, scoped slots/provenance and 1F/Roof
+  no-table feedback. Add regressions for floor equality boundaries, overlays,
+  missing floors, game presence, empty/uninspected states and unscaled rates.
+
 ## 2026-10-04 — Match location-specific table formats
 
 * Walked all 143 cached Bulbapedia articles: 141 HGSS Catch tables across 101

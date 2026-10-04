@@ -24,8 +24,9 @@ stores the area/encounter projection and publishes that dataset for its hack.
 The browser MUST use the published Sacred Gold and Storm Silver datasets
 automatically and offer one flat Area selector containing eligible canonical
 pages plus exact raw-zone fallbacks for non-mapped slot-bearing areas. Selecting
-a page presents every declared section and independent member encounter table
-on one page; facts from different zones are never combined into one table.
+a page presents all declared membership on one page. Verified, consecutive named
+floors may share one display table only when every published display fact matches;
+different zone slots are never pooled and differing tables remain independent.
 Encounter facts remain faithful to their published meaning. Origins remain
 available through the scoped API. ROM extraction and schema ownership remain
 with `sgss-data`.
@@ -56,7 +57,7 @@ limits are recorded in the architecture and linked attestations.
 | AC-4 | Publication changes atomically on successful import, preserves history, and never guesses among ambiguous historical identities. | Import success/rollback, history, and migration cases. |
 | AC-5 | Dataset, area, and canonical-location routes require explicit identity scope, return deliberate JSON 400/404 responses, and do not fall through to static HTML. | Exercise route boundary cases against the running API. |
 | AC-6 | Missing publication/page/member/table, published-empty data, zero-share slots, failures, retries, and late responses retain distinct behavior; retry refreshes publication and index, and stale responses cannot replace the current selection. | API fixtures and running-browser state transitions. |
-| AC-7 | The browser uses the published pair, offers one flat Area selector of eligible canonical pages and raw non-mapped slot-bearing fallbacks, renders all page sections and member tables independently without descriptive table captions, and preserves encounter facts without cross-zone rate merging. | Compare choices and rendered facts with both scoped APIs; inspect the running surface and keyboard behavior. |
+| AC-7 | The browser uses the published pair, offers one flat Area selector of eligible canonical pages and raw non-mapped slot-bearing fallbacks, presents all membership without descriptive table captions, consolidates only exact-identical consecutive floor tables with explicit floor coverage, and preserves encounter facts without cross-zone rate merging. | Compare choices and rendered facts with both scoped APIs; inspect floor coverage, rates, overlays and keyboard behavior on the running surface. |
 | AC-8 | Atlas has no competing ROM extraction/schema owner; imports use the sibling `sgss-data` producer. | Workspace and command review. |
 | AC-9 | Area and canonical page detail query counts are bounded independently of slot count and the documented local p95 budgets hold. | Query instrumentation and the [area API attestation](../computations/bench-area-api-attestation.md). |
 
@@ -76,6 +77,11 @@ limits are recorded in the architecture and linked attestations.
 * Keep producer facts and provenance scoped to their dataset. A shared display
   row is presentation, not shared source provenance. Do not add inferred facts,
   coordinates, completeness flags, or extraction counts.
+* Consolidate only verified numeric floor sections with nonempty, completely
+  inspected tables. Match full per-member paired charts, dataset presence,
+  source states and table format; retain every original section/zone identity.
+  Never bridge missing floors or hide a species, overlay, rate, level, form or
+  time difference to reproduce a vanilla floor range.
 * The optional API region filter remains available; the browser does not send
   it or group selector options by region.
 
@@ -85,7 +91,9 @@ The served slice excludes geographic artwork, items, events, evolutions,
 trainers, tutors, breeding, occurrence identity, and appearance-flag changes.
 The presentation follows each location's pinned Bulbapedia HeartGold/SoulSilver
 Catch table forms, not one global Route 31 style. Match header/border/footer
-palettes, section-specific themes, and method-divider colors. Honor the source's
+palettes, section-specific themes, method-divider colors and source-backed
+walking location labels/icons. Named floor labels describe actual displayed
+coverage, not the internal walking method. Honor the source's
 time-header choice unless hack rows require separate time cells; never hide a
 time distinction to imitate a vanilla table. Bulbapedia encounter values and
 HG/SS availability are not Atlas facts. Producer-unbound subareas do not acquire

@@ -16,6 +16,10 @@ import { splitArguments, switchValue } from "./bulbapedia-format-syntax";
 
 type Category = "surf" | "fishing" | "rock_smash" | "swarm" | "special";
 type Palette = { dark: string; med: string; light: string; text: string };
+type WalkingPresentation = {
+  label: string;
+  icon: { filename: string; width: number; height: number };
+};
 type TableFormat = {
   heading: string[];
   covers: string[];
@@ -24,6 +28,7 @@ type TableFormat = {
   divs: Partial<Record<Category, string>>;
   sectionOrder: Category[];
   source: string;
+  walking?: WalkingPresentation;
 };
 type InventoryRow = {
   title: string;
@@ -33,7 +38,43 @@ type InventoryRow = {
   source_kind: string;
   source_path: string;
 };
-
+const walkingPresentations: Readonly<Record<string, WalkingPresentation>> = {
+  Grass: { label: "Grass", icon: { filename: "grass.png", width: 24, height: 21 } },
+  Cave: { label: "Cave", icon: { filename: "cave.png", width: 46, height: 46 } },
+  Building: { label: "Walking", icon: { filename: "building.png", width: 20, height: 15 } },
+};
+const nonWalkingEntryTypes: Readonly<Record<string, true>> = {
+  Surf: true,
+  "Fish Old": true,
+  "Fish Good": true,
+  "Fish Super": true,
+  "Rock Smash": true,
+  Fake: true,
+  Gift: true,
+  Starter: true,
+  Swarm: true,
+  Prize: true,
+  Egg: true,
+  Dome: true,
+  Helix: true,
+  Amber: true,
+  Root: true,
+  Claw: true,
+  Skull: true,
+  Armor: true,
+  Trade: true,
+  Special: true,
+  Pichu: true,
+  Enigma: true,
+  Hoenn: true,
+  Sinnoh: true,
+  Headbutt: true,
+  Bug: true,
+};
+const stairsPresentation = {
+  icon: { filename: "stairs.png", width: 20, height: 28 },
+} as const;
+const floorLabel = /^(?:B?\d+F)(?:-B?\d+F)?$/;
 const articleRoot = join(homedir(), ".cache/sgss-data/references/bulbapedia/articles");
 const cacheRoot = join(homedir(), ".cache/sgss-atlas/references/bulbapedia");
 const outputPath = join(process.cwd(), "src/bulbapediaTableFormats.json");
@@ -174,20 +215,49 @@ function divCategory(label: string): Category | null {
   return null;
 }
 
-/** Floor/area labels one table heading covers, e.g. "1F and B1F" or "1F-B1F". */
+/** Expands source floor ranges so each rendered floor selects the exact table. */
 function coveredLabels(heading: readonly string[]): string[] {
   const last = heading.at(-1);
   if (last === undefined) return [];
   return last
     .split(/\s*,\s*|\s+and\s+/)
-    .flatMap((part) => (/^B?\d+F-B?\d+F$/.test(part) ? part.split("-") : [part]))
+    .flatMap((part) => {
+      const range = /^(B?)(\d+)F-(B?)(\d+)F$/.exec(part);
+      if (range === null) return [part];
+      const [, firstPrefix, firstNumber, lastPrefix, lastNumber] = range;
+      const first = Number(firstNumber);
+      const end = Number(lastNumber);
+      if (firstPrefix !== lastPrefix || end < first) return [part];
+      return Array.from(
+        { length: end - first + 1 },
+        (_, index) => `${firstPrefix}${first + index}F`,
+      );
+    })
     .filter((part) => part.length > 0);
+}
+function walkingPresentationFor(
+  label: string,
+  dividerLabel: string | null,
+  heading: readonly string[],
+): WalkingPresentation | null {
+  const known = walkingPresentations[label];
+  if (known !== undefined) return known;
+  if (!floorLabel.test(label)) return null;
+  if (dividerLabel !== label && heading.at(-1) !== label) return null;
+  return { label, icon: stairsPresentation.icon };
 }
 
 function hgssTables(wikitext: string, row: InventoryRow): TableFormat[] {
   const tables: TableFormat[] = [];
   const headings: { level: number; text: string }[] = [];
-  let open: (TableFormat & { hgss: boolean }) | null = null;
+  let open:
+    | (TableFormat & {
+        hgss: boolean;
+        dividerLabel: string | null;
+        walkingCandidates: WalkingPresentation[];
+        walkingConflict: boolean;
+      })
+    | null = null;
   for (const token of tokens(wikitext)) {
     if (token.kind === "heading") {
       while ((headings.at(-1)?.level ?? 0) >= token.level) headings.pop();
@@ -207,20 +277,54 @@ function hgssTables(wikitext: string, row: InventoryRow): TableFormat[] {
         sectionOrder: [],
         source: row.permalink,
         hgss: false,
+        dividerLabel: null,
+        walkingCandidates: [],
+        walkingConflict: false,
       };
     } else if (open === null) {
       continue;
     } else if (token.name === "div") {
-      const category = divCategory(token.positional[1] || "Special");
+      const label = token.positional[1] || "Special";
+      open.dividerLabel = label;
+      if (floorLabel.test(label)) {
+        for (const floor of coveredLabels([label])) {
+          if (!open.covers.includes(floor)) open.covers.push(floor);
+        }
+      }
+      const category = divCategory(label);
       if (category !== null && open.divs[category] === undefined) {
         open.divs[category] = (token.positional[0] || fallbackTheme).toLowerCase();
         open.sectionOrder.push(category);
       }
     } else if (token.name === "entryhs") {
       open.hgss = true;
+      const walkingLabel = token.positional[4] ?? "Grass";
+      const walking = walkingPresentationFor(walkingLabel, open.dividerLabel, open.heading);
+      if (walking !== null) {
+        open.walkingCandidates.push(walking);
+        if (floorLabel.test(walking.label)) {
+          for (const floor of coveredLabels([walking.label])) {
+            if (!open.covers.includes(floor)) open.covers.push(floor);
+          }
+        }
+      } else if (nonWalkingEntryTypes[walkingLabel] !== true) {
+        open.walkingConflict = true;
+      }
     } else if (token.name === "footer") {
       if (open.hgss) {
-        const { hgss: _hgss, ...table } = open;
+        const signatures = new Set(
+          open.walkingCandidates.map((walking) => JSON.stringify(walking)),
+        );
+        const walking = open.walkingCandidates[0];
+        if (!open.walkingConflict && signatures.size === 1 && walking !== undefined)
+          open.walking = walking;
+        const {
+          hgss: _hgss,
+          dividerLabel: _dividerLabel,
+          walkingCandidates: _walkingCandidates,
+          walkingConflict: _walkingConflict,
+          ...table
+        } = open;
         tables.push(table);
       }
       open = null;
@@ -356,7 +460,7 @@ const tablePageCount = Object.values(pages).filter((page) => page.tables.length 
 const output = `${JSON.stringify(
   {
     description:
-      "HeartGold/SoulSilver Catch/header, Catch/div, and Locationcolor formats per pinned Bulbapedia article; generated by scripts/derive-bulbapedia-table-formats.ts.",
+      "HeartGold/SoulSilver Catch/header, Catch/div, Catch/entryhs walking presentation, and Locationcolor formats per pinned Bulbapedia article; generated by scripts/derive-bulbapedia-table-formats.ts.",
     inventorySha256: createHash("sha256")
       .update(await readFile(join(articleRoot, "inventory.tsv")))
       .digest("hex"),

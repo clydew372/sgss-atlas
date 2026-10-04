@@ -83,3 +83,7 @@ dependencies. The generated catalog records all 143 articles, including the 42
 without HGSS Catch tables, and resolves 141 tables across the other 101 pages.
 These formats are decorative; encounter data and game availability remain the
 producer's facts. A time header stays visible when hack rates require it.
+Walking location labels/icons also follow the pinned source. Consecutive named
+floors share a table only when all published paired encounter facts and source
+states match. Actual floor coverage is shown; rates are never added across
+areas, and differing floor or overlay tables remain separate.

@@ -21,6 +21,14 @@ export interface TableFormat {
   readonly divs: Readonly<Partial<Record<SectionKind, string>>>;
   readonly sectionOrder: readonly SectionKind[];
   readonly source: string;
+  readonly walking?: {
+    readonly label: string;
+    readonly icon: {
+      readonly filename: string;
+      readonly width: number;
+      readonly height: number;
+    };
+  };
 }
 
 interface FormatCatalog {

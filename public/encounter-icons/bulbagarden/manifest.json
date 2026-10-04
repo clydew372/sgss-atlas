@@ -101,7 +101,7 @@
       "size": 2074,
       "sourceSha1": "119cb58be61d3f6f2f007fac397ed478e54a193c",
       "filename": "morning.png",
-      "retrievedAt": "2026-10-03T16:47:54.678Z",
+      "retrievedAt": "2026-10-04T16:54:05.602Z",
       "sha256": "6109f46a4de2c646675441e5c4ce93365827218ed6712b7f1b6919b94c97b6ff"
     },
     {
@@ -115,7 +115,7 @@
       "size": 2302,
       "sourceSha1": "8d15c1a35a03a543256d7204ec4e7b9016e3c576",
       "filename": "day.png",
-      "retrievedAt": "2026-10-03T16:47:54.774Z",
+      "retrievedAt": "2026-10-04T16:54:05.773Z",
       "sha256": "81e526bce9763388b27629bb01ea630ef5a010d79a6d5b273fe044d88d2de50f"
     },
     {
@@ -129,7 +129,7 @@
       "size": 2429,
       "sourceSha1": "7ca859f857fa52a2c4cca69cd244b43abb9a8dc2",
       "filename": "night.png",
-      "retrievedAt": "2026-10-03T16:47:54.880Z",
+      "retrievedAt": "2026-10-04T16:54:06.012Z",
       "sha256": "abe4917884c82c16b422fcbb21c0b18941a9d27cb705419277dfbbcd8d66cf98"
     },
     {
@@ -143,7 +143,7 @@
       "size": 694,
       "sourceSha1": "0b35b57ef294a0c336cf6205c48923a63cef3b27",
       "filename": "grass.png",
-      "retrievedAt": "2026-10-03T16:47:54.980Z",
+      "retrievedAt": "2026-10-04T16:54:06.156Z",
       "sha256": "407a54a87a9ddf188bcc8c97df2ca8ab0d80afe58bfec1cec996aec82ff0fbca"
     },
     {
@@ -157,7 +157,7 @@
       "size": 1853,
       "sourceSha1": "83a9c9aa68ec38ff8911eeb30cff22de3943e6d2",
       "filename": "cave.png",
-      "retrievedAt": "2026-10-03T16:47:55.077Z",
+      "retrievedAt": "2026-10-04T16:54:06.362Z",
       "sha256": "6fa04c780bae63e425ac0d6ac6167b0890c8022a4aa3c988bab91c695024df90"
     },
     {
@@ -171,8 +171,22 @@
       "size": 268,
       "sourceSha1": "46cc31d4cf3f0d113b5c19cba0342312de40abb7",
       "filename": "building.png",
-      "retrievedAt": "2026-10-03T16:47:55.167Z",
+      "retrievedAt": "2026-10-04T16:54:06.548Z",
       "sha256": "7943a7c735ba6fe6b8b55c57655597542c5b4ce7669a9970ad43f303b2850915"
+    },
+    {
+      "sourceFileTitle": "File:HGSS Stairs.png",
+      "sourceUrl": "https://archives.bulbagarden.net/media/upload/thumb/c/c5/HGSS_Stairs.png/20px-HGSS_Stairs.png",
+      "descriptionUrl": "https://archives.bulbagarden.net/wiki/File:HGSS_Stairs.png",
+      "sourceTimestamp": "2010-08-20T05:07:14Z",
+      "mime": "image/png",
+      "width": 20,
+      "height": 28,
+      "size": 2035,
+      "sourceSha1": "8a42efa2c6746ab8690716874846ab1e9b3f5bb4",
+      "filename": "stairs.png",
+      "retrievedAt": "2026-10-04T16:54:06.786Z",
+      "sha256": "9ea3abaaaac727a2fe0e79b65b67bd3cf208166d636117f984bac7bf28c17d60"
     },
     {
       "sourceFileTitle": "File:HGSS Surf M.png",
@@ -185,7 +199,7 @@
       "size": 832,
       "sourceSha1": "825d38cc69e4de7e771bf96599f31902dbbcc7de",
       "filename": "surf.png",
-      "retrievedAt": "2026-10-03T16:53:37.344Z",
+      "retrievedAt": "2026-10-04T16:54:06.939Z",
       "sha256": "2834a0b5b28e6bcd69323bd61e8107aa52220182ed036c45b0cd2932ee42357a"
     },
     {
@@ -199,7 +213,7 @@
       "size": 479,
       "sourceSha1": "a480332b3b7e7f6f9ffee0f81535cd6842b54049",
       "filename": "rock_smash.png",
-      "retrievedAt": "2026-10-03T16:47:55.351Z",
+      "retrievedAt": "2026-10-04T16:54:07.083Z",
       "sha256": "6d84736c9a520f4956780a9c4638748c928a3f249f107327d2d31cc81baecf77"
     },
     {
@@ -213,7 +227,7 @@
       "size": 343,
       "sourceSha1": "7e9b24ff2a3491a81e259f48e73682832cfc7eb2",
       "filename": "old_rod.png",
-      "retrievedAt": "2026-10-03T16:47:55.443Z",
+      "retrievedAt": "2026-10-04T16:54:07.277Z",
       "sha256": "92e731a8812c55e0317bb915bc6c2baefb26ac3a4dbbfc1b0408d8f7d3d53754"
     },
     {
@@ -227,7 +241,7 @@
       "size": 292,
       "sourceSha1": "2f694b0da47c2823358573cacc8102d0ffc4c0aa",
       "filename": "good_rod.png",
-      "retrievedAt": "2026-10-03T16:47:55.574Z",
+      "retrievedAt": "2026-10-04T16:54:07.456Z",
       "sha256": "5c8291c670fd9a6377844d5fc998c562ea839460c0339cc99730dfeb9e6a6e1e"
     },
     {
@@ -241,7 +255,7 @@
       "size": 366,
       "sourceSha1": "af408ee47542852d96b4709169f9ce70d7dc99e9",
       "filename": "super_rod.png",
-      "retrievedAt": "2026-10-03T16:47:55.772Z",
+      "retrievedAt": "2026-10-04T16:54:07.597Z",
       "sha256": "0f479b4270defe633d84a2f9a329e79052d6003a3c1d0ac8a0391dabb51a03e4"
     },
     {
@@ -255,7 +269,7 @@
       "size": 2131,
       "sourceSha1": "e03c73e5481c0454e5239181811641d8725c3813",
       "filename": "swarm.png",
-      "retrievedAt": "2026-10-03T16:47:55.930Z",
+      "retrievedAt": "2026-10-04T16:54:07.782Z",
       "sha256": "23e7aab1393398bbc84d01de83d651816ae5e2a9f57b6c2c34cb76aa80093ea2"
     },
     {
@@ -269,7 +283,7 @@
       "size": 1918,
       "sourceSha1": "d77eb1baa6e60ef7c8f6b736325510fba04cb0e9",
       "filename": "meridian_sound.png",
-      "retrievedAt": "2026-10-03T16:47:56.029Z",
+      "retrievedAt": "2026-10-04T16:54:07.926Z",
       "sha256": "7d18233cbf467482e296891f4b5b05095fb7e9f084cc0bca657d5c5ad83720d1"
     },
     {
@@ -283,7 +297,7 @@
       "size": 2496,
       "sourceSha1": "63710d3925cdcfda8ca5478320ac233613a65c44",
       "filename": "pastoral_sound.png",
-      "retrievedAt": "2026-10-03T16:47:56.130Z",
+      "retrievedAt": "2026-10-04T16:54:08.102Z",
       "sha256": "f96762f9fb10bd52d3af08b65522f290aa97b91fb577463f092466e03b75f5ba"
     }
   ]

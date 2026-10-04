@@ -2004,6 +2004,11 @@
       "width": 20,
       "height": 15
     },
+    "stairs": {
+      "filename": "stairs.png",
+      "width": 20,
+      "height": 28
+    },
     "surf": {
       "filename": "surf.png",
       "width": 30,

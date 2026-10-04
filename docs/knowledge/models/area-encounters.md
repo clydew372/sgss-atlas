@@ -147,8 +147,9 @@ Inspect the built surface at desktop and 320px widths.
 5. Retry increments the shared browse-refresh epoch, refreshing publication,
    indexes and selected detail. Ready data whose key does not match the current
    pair/selection/epoch cannot render; late responses cannot replace newer state.
-6. Ready page details render all sections and independent member tables; raw
-   details render their own table. Missing members/publication, no-table,
+6. Ready page details present all section membership. Exact-identical consecutive
+   numeric floor tables may share a range-labelled display; other member tables
+   and raw details remain independent. Missing members/publication, no-table,
    published-empty, unresolved source/inspection, and request failure remain
    distinct. Any required pair request failure blocks partial paired content.
 7. Keyboard users can reach the labelled Area control, species/method links,
@@ -172,6 +173,11 @@ and divider fidelity; gameplay facts continue to use the producer oracle.
 | Source includes the time header | Keep Morning/Day/Night headers, even if all shares merge. |
 | Source omits it and all split rows have three equal, present shares | Use one header row; rates span three columns. |
 | Source omits it but a split row has missing or unequal shares | Keep time headers and exact cells; no vanilla-style collapse of hack facts. |
+| Consecutive verified numeric floors; complete nonempty member tables; all paired display facts/states/formats match | Share one representative table and label the actual floor range; retain original sections and zone IDs. |
+| Missing floor, differing walking/overlay chart, dataset presence, rate, time, levels, species/form or format | Keep independent tables; never add rates or fabricate contiguous coverage. |
+| Empty/uninspected tables or non-floor section leaves | Preserve individual headings and feedback. |
+| Known source floor walking label with mapped floor leaf/range | Use the actual displayed floor label and source stairs icon; internal method remains unchanged. |
+| Cave, water, rod or overlay source presentation | Preserve its own location label/icon; a tower override never relabels other methods. |
 
 # Model review
 

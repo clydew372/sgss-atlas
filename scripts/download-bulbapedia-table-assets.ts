@@ -64,6 +64,13 @@ const iconDefinitions: readonly IconDefinition[] = [
   { key: "grass", sourceFileTitle: "File:HGSS Grass.png", displayWidth: 24, displayHeight: 21 },
   { key: "cave", sourceFileTitle: "File:HGSS Cave.png", displayWidth: 46, displayHeight: 46 },
   { key: "building", sourceFileTitle: "File:HGSS Door.png", displayWidth: 20, displayHeight: 15 },
+  {
+    key: "stairs",
+    sourceFileTitle: "File:HGSS Stairs.png",
+    displayWidth: 20,
+    displayHeight: 28,
+    thumbnailWidth: 20,
+  },
   { key: "surf", sourceFileTitle: "File:HGSS Surf M.png", displayWidth: 30, displayHeight: 38 },
   {
     key: "rock_smash",
