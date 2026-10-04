@@ -2,6 +2,13 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-04 — Centralize location membership checks
+
+* Shared section-to-zone and zone-to-section validation across the location
+  index and page-detail paths. Preserved their existing error messages and
+  page-level membership checks; added characterization coverage for missing
+  reciprocal membership and duplicate section IDs.
+
 ## 2026-10-04 — Consolidate top refactor findings
 
 * Gathered encounter-method ordering, dividers, Location labels, links, overlay

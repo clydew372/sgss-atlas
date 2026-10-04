@@ -386,4 +386,22 @@ describe("page encounter grouping", () => {
       groupLocationDetails([{ dataset: sg, detail: pageDetail([mappedArea], [misplaced]) }]),
     ).toThrow(ApiError);
   });
+  test("rejects a member zone that claims a section not listing it", () => {
+    const member = area(1, {
+      identity: { status: "mapped", page_id: 10, section_ids: [4] },
+    });
+    const detail = pageDetail([member], [section(4, ["Johto", "Route 2"], [])]);
+    expect(() => groupLocationDetails([{ dataset: sg, detail }])).toThrow(ApiError);
+  });
+
+  test("rejects duplicate section IDs within one page detail", () => {
+    const member = area(1, {
+      identity: { status: "mapped", page_id: 10, section_ids: [4] },
+    });
+    const detail = pageDetail(
+      [member],
+      [section(4, ["Cave"], [1]), section(4, ["Cave", "B1F"], [1])],
+    );
+    expect(() => groupLocationDetails([{ dataset: sg, detail }])).toThrow(ApiError);
+  });
 });

@@ -4,6 +4,7 @@ import {
   type DatasetIdentity,
   type LocationAreaSummary,
   type LocationIndex,
+  type LocationIdentity,
   type LocationPageDetail,
   type LocationSectionDetail,
   type LocationSectionSummary,
@@ -94,8 +95,60 @@ function displayCompare(left: string, right: string): number {
   return left.localeCompare(right, undefined, { numeric: true, sensitivity: "base" });
 }
 
+/**
+ * Resolve the zones a page section lists, requiring each to be a page member
+ * whose canonical identity names that page and section.
+ */
+function resolveSectionMembers<T>(
+  page: Pick<LocationSummary, "page_id">,
+  section: Pick<LocationSectionSummary, "section_id" | "area_ids">,
+  pageAreaIds: ReadonlySet<number>,
+  areasById: ReadonlyMap<number, T>,
+  identityOf: (area: T) => LocationIdentity,
+): T[] {
+  const members: T[] = [];
+  for (const areaId of section.area_ids) {
+    const area = areasById.get(areaId);
+    const identity = area === undefined ? null : identityOf(area);
+    if (
+      area === undefined ||
+      !pageAreaIds.has(areaId) ||
+      identity?.status !== "mapped" ||
+      identity.page_id !== page.page_id ||
+      !identity.section_ids.includes(section.section_id)
+    ) {
+      throw new ApiError(
+        `Section ${section.section_id} references a missing or conflicting area ${areaId}`,
+      );
+    }
+    members.push(area);
+  }
+  return members;
+}
+
+/** The first section a zone claims on a page that does not list the zone back. */
+function firstUnreciprocatedSection(
+  page: { readonly sections: readonly Pick<LocationSectionSummary, "section_id" | "area_ids">[] },
+  areaId: number,
+  sectionIds: readonly number[],
+): number | undefined {
+  return sectionIds.find(
+    (sectionId) =>
+      !page.sections.some(
+        (section) => section.section_id === sectionId && section.area_ids.includes(areaId),
+      ),
+  );
+}
+/** Whether two page summaries agree on the title and permalink a reader sees. */
+export function samePageMetadata(
+  left: Pick<LocationSummary, "canonical_title" | "permalink">,
+  right: Pick<LocationSummary, "canonical_title" | "permalink">,
+): boolean {
+  return left.canonical_title === right.canonical_title && left.permalink === right.permalink;
+}
+
 function assertSamePageMetadata(previous: LocationSummary, next: LocationSummary): void {
-  if (previous.canonical_title !== next.canonical_title || previous.permalink !== next.permalink) {
+  if (!samePageMetadata(previous, next)) {
     throw new ApiError(
       `Conflicting metadata for page ${next.page_id} revision ${next.revision_id}`,
     );
@@ -140,12 +193,8 @@ function groupChoices(lists: readonly DatasetIndex[]): LocationChoice[] {
           throw new ApiError(`Mapped area ${area.id} references a missing page membership`);
         }
         if (
-          area.location_identity.section_ids.some(
-            (sectionId) =>
-              !page.sections.some(
-                (section) => section.section_id === sectionId && section.area_ids.includes(area.id),
-              ),
-          )
+          firstUnreciprocatedSection(page, area.id, area.location_identity.section_ids) !==
+          undefined
         ) {
           throw new ApiError(`Mapped area ${area.id} references a missing section membership`);
         }
@@ -182,20 +231,13 @@ function groupChoices(lists: readonly DatasetIndex[]): LocationChoice[] {
         }
       }
       for (const section of page.sections) {
-        for (const areaId of section.area_ids) {
-          const area = areaById.get(areaId);
-          if (
-            !listedAreaIds.has(areaId) ||
-            !area ||
-            area.location_identity.status !== "mapped" ||
-            area.location_identity.page_id !== page.page_id ||
-            !area.location_identity.section_ids.includes(section.section_id)
-          ) {
-            throw new ApiError(
-              `Section ${section.section_id} references a missing or conflicting area ${areaId}`,
-            );
-          }
-        }
+        resolveSectionMembers(
+          page,
+          section,
+          listedAreaIds,
+          areaById,
+          (area) => area.location_identity,
+        );
       }
     }
   }
@@ -302,11 +344,11 @@ export function groupLocationDetails(
       throw new ApiError(`Page ${page.page_id} detail is missing a member area`);
     }
 
-    const sectionsById = new Map<number, LocationSectionDetail>();
+    const seenSectionIds = new Set<number>();
     for (const section of page.sections) {
-      if (sectionsById.has(section.section_id))
+      if (seenSectionIds.has(section.section_id))
         throw new ApiError(`Duplicate section ${section.section_id}`);
-      sectionsById.set(section.section_id, section);
+      seenSectionIds.add(section.section_id);
       const sectionKey = sectionIdentity(page, section);
       let sectionGroup = group.sections.get(sectionKey);
       if (!sectionGroup) {
@@ -314,17 +356,13 @@ export function groupLocationDetails(
         group.sections.set(sectionKey, sectionGroup);
       }
       sectionGroup.owners.set(dataset.id, dataset);
-      for (const id of section.area_ids) {
-        const areaDetail = detailsById.get(id);
-        if (
-          !areaDetail ||
-          areaDetail.area.location_identity.status !== "mapped" ||
-          !areaDetail.area.location_identity.section_ids.includes(section.section_id)
-        ) {
-          throw new ApiError(
-            `Section ${section.section_id} references a missing or conflicting area ${id}`,
-          );
-        }
+      for (const areaDetail of resolveSectionMembers(
+        page,
+        section,
+        pageIds,
+        detailsById,
+        (member) => member.area.location_identity,
+      )) {
         sectionGroup.members.push({ dataset, detail: areaDetail });
       }
     }
@@ -332,11 +370,9 @@ export function groupLocationDetails(
     for (const [id, areaDetail] of detailsById) {
       const identity = areaDetail.area.location_identity;
       if (identity.status !== "mapped") throw new ApiError(`Area ${id} is not mapped to its page`);
-      for (const sectionId of identity.section_ids) {
-        const section = sectionsById.get(sectionId);
-        if (!section || !section.area_ids.includes(id)) {
-          throw new ApiError(`Area ${id} references missing section ${sectionId}`);
-        }
+      const missingSection = firstUnreciprocatedSection(page, id, identity.section_ids);
+      if (missingSection !== undefined) {
+        throw new ApiError(`Area ${id} references missing section ${missingSection}`);
       }
       if (identity.section_ids.length === 0) group.pageAreas.push({ dataset, detail: areaDetail });
     }
