@@ -174,6 +174,17 @@ function readString(value: unknown, label: string): string {
   return value;
 }
 
+function readRevisionId(value: unknown, label: string): string {
+  const revision = readString(value, label);
+  if (
+    !/^(0|[1-9][0-9]{0,19})$/.test(revision) ||
+    (revision.length === 20 && revision > "18446744073709551615")
+  ) {
+    throw new ApiError(`${label} is not a canonical decimal u64`);
+  }
+  return revision;
+}
+
 function readInteger(value: unknown, label: string, minimum: number, maximum: number): number {
   if (typeof value !== "number" || !Number.isInteger(value) || value < minimum || value > maximum) {
     throw new ApiError(`${label} is outside its integer range`);
@@ -347,13 +358,7 @@ function decodeSectionSummary(value: unknown, label: string): LocationSectionSum
 
 function decodeLocationSummary(value: unknown, label: string): LocationSummary {
   const page = readObject(value, label);
-  const revision = readString(page["revision_id"], `${label}.revision_id`);
-  if (
-    !/^(0|[1-9][0-9]{0,19})$/.test(revision) ||
-    (revision.length === 20 && revision > "18446744073709551615")
-  ) {
-    throw new ApiError(`${label}.revision_id is not a canonical decimal u64`);
-  }
+  const revision = readRevisionId(page["revision_id"], `${label}.revision_id`);
   const role = readString(page["role"], `${label}.role`);
   if (role !== "location_article" && role !== "non_location" && role !== "editorial") {
     throw new ApiError(`${label}.role is not supported`);
@@ -563,13 +568,7 @@ export async function fetchLocation(
   hack: Hack,
 ): Promise<LocationPageDetail> {
   readInteger(pageId, "page_id", 1, 4_294_967_295);
-  const revision = readString(revisionId, "revision_id");
-  if (
-    !/^(0|[1-9][0-9]{0,19})$/.test(revision) ||
-    (revision.length === 20 && revision > "18446744073709551615")
-  ) {
-    throw new ApiError("revision_id is not a canonical decimal u64");
-  }
+  const revision = readRevisionId(revisionId, "revision_id");
   const query = new URLSearchParams({
     dataset_id: datasetId,
     hack,

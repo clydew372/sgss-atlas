@@ -1,7 +1,6 @@
 name: gate
 
-# The same commands as .githooks/pre-commit, so a bypassed local hook still
-# fails here. This is the authoritative gate.
+# Local and CI verification share scripts/verify.sh.
 on:
   push:
   pull_request:
@@ -37,29 +36,8 @@ jobs:
             target
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
 
-      - name: Rust format
-        run: cargo fmt --all -- --check
-
-      - name: Rust clippy
-        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
-
-      - name: Rust tests
-        run: cargo test --workspace
-
       - name: Install JS dependencies
         run: bun install --frozen-lockfile
 
-      - name: TypeScript format
-        run: bun run format:check
-
-      - name: TypeScript lint
-        run: bun run lint
-
-      - name: TypeScript typecheck
-        run: bun run typecheck
-
-      - name: Knowledge bundle
-        run: bun run validate:okf
-
-      - name: Benchmark attestation
-        run: bun run attest:bench
+      - name: Verify
+        run: ./scripts/verify.sh

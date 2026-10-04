@@ -12,7 +12,13 @@ import {
   type SlotSpecies,
 } from "./api";
 import presentation from "./bulbapediaPresentation.json";
-import { buildCombinedEncounterCharts, formatBasisPoints, formatLevels } from "./encounterCharts";
+import {
+  buildCombinedEncounterCharts,
+  formatBasisPoints,
+  formatLevels,
+  type CombinedEncounterChart,
+  type CombinedEncounterChartRow,
+} from "./encounterCharts";
 import {
   buildLocationChoices,
   groupLocationDetails,
@@ -245,6 +251,126 @@ function formatChartRate(rateBp: number): string {
   return formatBasisPoints(rateBp).replace(/\.?0+%$/, "%");
 }
 
+function EncounterChartRow({
+  row,
+  chart,
+}: {
+  readonly row: CombinedEncounterChartRow;
+  readonly chart: Pick<CombinedEncounterChart, "method" | "timeFamily" | "times">;
+}): React.JSX.Element {
+  const presentCells = chart.times.flatMap((time) => {
+    const cell = row.cells[time];
+    return cell == null ? [] : [cell];
+  });
+  const levels = formatLevels(presentCells[0]?.levels ?? []).replaceAll("–", "-");
+  const morningCell = row.cells["morning"];
+  const equalTimeRate =
+    chart.timeFamily === "split" &&
+    morningCell != null &&
+    row.cells["day"]?.rateBp === morningCell.rateBp &&
+    row.cells["night"]?.rateBp === morningCell.rateBp
+      ? morningCell.rateBp
+      : null;
+  const speciesStyle =
+    row.species.form === 0 ? encounterPresentation.species[String(row.species.id)] : undefined;
+  const speciesWikiUrl = `https://bulbapedia.bulbagarden.net/wiki/${encodeURIComponent(
+    `${row.species.name.replaceAll(" ", "_")}_(Pokémon)`,
+  )}`;
+  const rateTitle = OVERLAY_METHODS.has(chart.method) ? OVERLAY_DESCRIPTION : undefined;
+
+  return (
+    <tr>
+      <th scope="row" className="pokemon-cell">
+        <table className="species-layout" role="presentation">
+          <tbody>
+            <tr>
+              <th
+                className="species-badge"
+                style={
+                  speciesStyle
+                    ? {
+                        backgroundColor: speciesStyle.background,
+                        borderColor: speciesStyle.border,
+                      }
+                    : undefined
+                }
+              >
+                <PokemonSprite
+                  key={`${row.species.id}-${row.species.form}`}
+                  species={row.species}
+                />
+              </th>
+              <td>
+                <a href={speciesWikiUrl}>
+                  {row.species.name}
+                  {row.species.form === 0 ? "" : ` (Form ${String(row.species.form)})`}
+                </a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </th>
+      {HACKS.map((hack) => {
+        const published = row.games.includes(hack);
+        const label = hack === "sacred_gold" ? "SG" : "SS";
+        const title = `${hackName(hack)}: ${published ? "published encounter row" : "no matching encounter row published"}`;
+        return (
+          <td
+            key={hack}
+            className={`game-cell ${hack}${published ? "" : " inactive-game"}`}
+            aria-label={title}
+            title={title}
+          >
+            {label}
+          </td>
+        );
+      })}
+      <td className="location-cell">
+        <MethodLocation method={chart.method} />
+      </td>
+      <td className="levels-cell">{levels}</td>
+      {equalTimeRate !== null ? (
+        <td
+          className="rate-cell all-day-rate"
+          colSpan={3}
+          aria-label={`Morning, Day, Night: ${formatChartRate(equalTimeRate)}`}
+          title={`${rateTitle ? `${rateTitle}; ` : ""}Same published share for Morning, Day, Night`}
+        >
+          {formatChartRate(equalTimeRate)}
+        </td>
+      ) : chart.timeFamily === "split" ? (
+        (["morning", "day", "night"] as const).map((time) => {
+          const cell = row.cells[time];
+          return cell == null ? (
+            <td
+              className="rate-cell absent-rate"
+              key={time}
+              aria-label={`No ${timeLabel(time)} slot published`}
+              title={`No ${timeLabel(time)} slot published`}
+            >
+              —
+            </td>
+          ) : (
+            <td className={`rate-cell ${time}-rate`} key={time} title={rateTitle}>
+              {formatChartRate(cell.rateBp)}
+            </td>
+          );
+        })
+      ) : chart.timeFamily === "all" ? (
+        <td className="rate-cell all-day-rate" colSpan={3} title={rateTitle}>
+          {formatChartRate(row.cells["all"]?.rateBp ?? 0)}
+        </td>
+      ) : (
+        <td className="rate-cell unknown-time-rate" colSpan={3} title={rateTitle}>
+          {`${timeLabel(chart.times[0] ?? "")}: ${formatChartRate(
+            row.cells[chart.times[0] ?? ""]?.rateBp ?? 0,
+          )}`}
+        </td>
+      )}
+    </tr>
+  );
+}
+
 function EncounterCharts({
   areaName,
   entries,
@@ -319,7 +445,6 @@ function EncounterCharts({
         </thead>
         {charts.map((chart, chartIndex) => {
           const section = methodSection(chart.method);
-          const rateTitle = OVERLAY_METHODS.has(chart.method) ? OVERLAY_DESCRIPTION : undefined;
           const previous = charts[chartIndex - 1];
           const showSection =
             section !== null &&
@@ -339,121 +464,13 @@ function EncounterCharts({
                   </th>
                 </tr>
               )}
-              {chart.rows.map((row, rowIndex) => {
-                const presentCells = chart.times.flatMap((time) => {
-                  const cell = row.cells[time];
-                  return cell == null ? [] : [cell];
-                });
-                const levels = formatLevels(presentCells[0]?.levels ?? []).replaceAll("–", "-");
-                const morningCell = row.cells["morning"];
-                const equalTimeRate =
-                  chart.timeFamily === "split" &&
-                  morningCell != null &&
-                  row.cells["day"]?.rateBp === morningCell.rateBp &&
-                  row.cells["night"]?.rateBp === morningCell.rateBp
-                    ? morningCell.rateBp
-                    : null;
-                const speciesStyle =
-                  row.species.form === 0
-                    ? encounterPresentation.species[String(row.species.id)]
-                    : undefined;
-                const speciesWikiUrl = `https://bulbapedia.bulbagarden.net/wiki/${encodeURIComponent(
-                  `${row.species.name.replaceAll(" ", "_")}_(Pokémon)`,
-                )}`;
-                return (
-                  <tr key={`${row.species.id}-${row.species.form}-${rowIndex}`}>
-                    <th scope="row" className="pokemon-cell">
-                      <table className="species-layout" role="presentation">
-                        <tbody>
-                          <tr>
-                            <th
-                              className="species-badge"
-                              style={
-                                speciesStyle
-                                  ? {
-                                      backgroundColor: speciesStyle.background,
-                                      borderColor: speciesStyle.border,
-                                    }
-                                  : undefined
-                              }
-                            >
-                              <PokemonSprite
-                                key={`${row.species.id}-${row.species.form}`}
-                                species={row.species}
-                              />
-                            </th>
-                            <td>
-                              <a href={speciesWikiUrl}>
-                                {row.species.name}
-                                {row.species.form === 0
-                                  ? ""
-                                  : ` (Form ${String(row.species.form)})`}
-                              </a>
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </th>
-                    {HACKS.map((hack) => {
-                      const published = row.games.includes(hack);
-                      const label = hack === "sacred_gold" ? "SG" : "SS";
-                      const title = `${hackName(hack)}: ${published ? "published encounter row" : "no matching encounter row published"}`;
-                      return (
-                        <td
-                          key={hack}
-                          className={`game-cell ${hack}${published ? "" : " inactive-game"}`}
-                          aria-label={title}
-                          title={title}
-                        >
-                          {label}
-                        </td>
-                      );
-                    })}
-                    <td className="location-cell">
-                      <MethodLocation method={chart.method} />
-                    </td>
-                    <td className="levels-cell">{levels}</td>
-                    {equalTimeRate !== null ? (
-                      <td
-                        className="rate-cell all-day-rate"
-                        colSpan={3}
-                        aria-label={`Morning, Day, Night: ${formatChartRate(equalTimeRate)}`}
-                        title={`${rateTitle ? `${rateTitle}; ` : ""}Same published share for Morning, Day, Night`}
-                      >
-                        {formatChartRate(equalTimeRate)}
-                      </td>
-                    ) : chart.timeFamily === "split" ? (
-                      (["morning", "day", "night"] as const).map((time) => {
-                        const cell = row.cells[time];
-                        return cell == null ? (
-                          <td
-                            className="rate-cell absent-rate"
-                            key={time}
-                            aria-label={`No ${timeLabel(time)} slot published`}
-                            title={`No ${timeLabel(time)} slot published`}
-                          >
-                            —
-                          </td>
-                        ) : (
-                          <td className={`rate-cell ${time}-rate`} key={time} title={rateTitle}>
-                            {formatChartRate(cell.rateBp)}
-                          </td>
-                        );
-                      })
-                    ) : chart.timeFamily === "all" ? (
-                      <td className="rate-cell all-day-rate" colSpan={3} title={rateTitle}>
-                        {formatChartRate(row.cells["all"]?.rateBp ?? 0)}
-                      </td>
-                    ) : (
-                      <td className="rate-cell unknown-time-rate" colSpan={3} title={rateTitle}>
-                        {`${timeLabel(chart.times[0] ?? "")}: ${formatChartRate(
-                          row.cells[chart.times[0] ?? ""]?.rateBp ?? 0,
-                        )}`}
-                      </td>
-                    )}
-                  </tr>
-                );
-              })}
+              {chart.rows.map((row, rowIndex) => (
+                <EncounterChartRow
+                  key={`${row.species.id}-${row.species.form}-${rowIndex}`}
+                  row={row}
+                  chart={chart}
+                />
+              ))}
             </tbody>
           );
         })}

@@ -58,6 +58,22 @@
   *Don't Make Me Think* ch. 12. The feature cutover removed its obsolete helpers;
   iteration drift audit found no new suppressions or producer-ownership changes.
 
+* **Priority refactor cutover:** Extracted the encounter row as a private
+  `EncounterChartRow`, centralized decimal-u64 revision validation, and made
+  executable `scripts/verify.sh` the single ordered owner for local-hook and CI
+  checks. Production Kanto Route 28 DOM facts and screenshots matched before and
+  after at desktop and 320px; the built-App interception matrix passed equal,
+  zero, each missing/unequal time, all-day, unknown-time, form, and disjoint-level
+  cases. The revision boundary probe accepted exact string endpoints and rejected
+  malformed/out-of-range values with unchanged diagnostics. Hook and runner
+  passed executable/root/order/fail-fast probes at all eight check positions.
+  Full local gate, 25 encounter/location projection tests, and production build
+  passed. Reviewer found no supported extraction defect from supplied evidence,
+  but could not independently access a browser. Read Fowler *Refactoring* chs. 3,
+  6, 7, 10, 11; McConnell *Code Complete* chs. 7, 24; Beizer *Software Testing
+  Techniques* chs. 6, 10; Norman ch. 1; and Tidwell ch. 11. No producer facts,
+  migrations, measured hot paths, or suppressions changed.
+
 ## 2026-10-03
 
 * **Documentation refactor:** Corrected the product and R-02 descriptions to
