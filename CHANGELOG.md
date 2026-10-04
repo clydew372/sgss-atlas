@@ -2,6 +2,15 @@
 
 Notable changes, newest first. One entry per work item.
 
+
+## 2026-10-04 — Share location and list SQL projections
+
+* Centralized page membership and section-object SQL fragments and reused them
+  in index/detail reads. Shared dataset/area list projections at compile time,
+  keeping region filtering in SQL. Reused the existing JSON decoder and named
+  ROM-map conversion.
+
+
 ## 2026-10-04 — Centralize location membership checks
 
 * Shared section-to-zone and zone-to-section validation across the location

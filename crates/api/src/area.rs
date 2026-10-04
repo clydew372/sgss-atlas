@@ -655,6 +655,120 @@ const AREA_DETAIL_SQL: &str =
 /// Every listed page member's rows; `$2` is the member area-id array.
 const PAGE_MEMBER_DETAIL_SQL: &str =
     area_detail_sql!("JOIN areas a ON a.dataset_id = d.id AND a.area_id = ANY($2)");
+/// Expand to one `location_sections s` row as the JSON object `decode_sections` reads, followed by its enclosing aggregate order.
+macro_rules! section_object_sql {
+    () => {
+        "'section_id', s.section_id,
+         'heading_path', s.heading_path,
+         'coverage', s.coverage,
+         'guide_scope', s.guide_scope,
+         'area_ids', COALESCE((
+             SELECT jsonb_agg(sa.area_id ORDER BY sa.area_id)
+             FROM location_section_areas sa
+             WHERE sa.dataset_id = s.dataset_id
+               AND sa.page_id = s.page_id
+               AND sa.section_id = s.section_id
+         ), '[]'::jsonb),
+         'provenance', s.provenance
+         ) ORDER BY s.ordinal"
+    };
+}
+
+/// Expand to page `p`'s member area ids as a JSON array, `[]` when it has none.
+macro_rules! page_area_ids_sql {
+    () => {
+        "COALESCE((
+            SELECT jsonb_agg(m.area_id ORDER BY m.area_id)
+            FROM location_page_areas m
+            WHERE m.dataset_id = p.dataset_id AND m.page_id = p.page_id
+        ), '[]'::jsonb)"
+    };
+}
+
+/// Every catalog page of dataset `$1` with member ids and section summaries, in producer order.
+const LOCATION_PAGE_INDEX_SQL: &str = concat!(
+    "SELECT p.page_id, p.revision_id, p.canonical_title, p.permalink,
+            p.role, p.coverage,
+            ",
+    page_area_ids_sql!(),
+    " AS area_ids,
+            COALESCE((
+                SELECT jsonb_agg(
+                    jsonb_build_object(",
+    section_object_sql!(),
+    ")
+                FROM location_sections s
+                WHERE s.dataset_id = p.dataset_id AND s.page_id = p.page_id
+            ), '[]'::jsonb) AS sections
+     FROM location_pages p
+     WHERE p.dataset_id = $1
+     ORDER BY p.ordinal"
+);
+
+/// Dataset `$1` identity, catalog presence, and page `$2` at revision `$3`; page columns are NULL when that revision does not exist.
+const LOCATION_PAGE_DETAIL_SQL: &str = concat!(
+    "SELECT d.hack AS dataset_hack, c.dataset_id IS NOT NULL AS has_catalog,
+            p.page_id, p.namespace, p.canonical_title, p.revision_id,
+            p.permalink, p.source_kind, p.source_path, p.source_sha256,
+            p.readable_path, p.readable_sha256, p.role, p.coverage, p.provenance,
+            ",
+    page_area_ids_sql!(),
+    " AS area_ids
+     FROM datasets d
+     LEFT JOIN location_catalogs c ON c.dataset_id = d.id
+     LEFT JOIN location_pages p
+       ON p.dataset_id = d.id AND p.page_id = $2 AND p.revision_id = $3
+     WHERE d.id = $1"
+);
+
+/// Ordered sections of page `$2` in dataset `$1`, with provenance, as one JSON array.
+const LOCATION_SECTION_DETAIL_SQL: &str = concat!(
+    "SELECT COALESCE(jsonb_agg(jsonb_build_object(",
+    section_object_sql!(),
+    "), '[]'::jsonb) FROM location_sections s WHERE s.dataset_id = $1 AND s.page_id = $2"
+);
+
+/// Expand to the area list for dataset `$1`, with slot presence when `$2` is true; the argument is the `areas` join, the only clause that differs by region filter.
+macro_rules! area_list_sql {
+    ($areas_join:literal) => {
+        concat!(
+            "SELECT d.hack AS dataset_hack, a.area_id, a.rom_name, a.region,
+                    CASE WHEN $2 THEN EXISTS (
+                        SELECT 1 FROM encounter_slots s
+                        WHERE s.dataset_id = d.id AND s.area_id = a.area_id
+                    ) ELSE FALSE END AS has_encounters
+             FROM datasets d ",
+            $areas_join,
+            " WHERE d.id = $1"
+        )
+    };
+}
+
+/// Area list query without a region filter.
+const AREA_LIST_SQL: &str = area_list_sql!("LEFT JOIN areas a ON a.dataset_id = d.id");
+
+/// Area list query with region filter parameter `$3`.
+const REGION_AREA_LIST_SQL: &str =
+    area_list_sql!("LEFT JOIN areas a ON a.dataset_id = d.id AND a.region = $3");
+
+/// Expand to the dataset identity projection from its selected relation.
+macro_rules! dataset_list_sql {
+    ($from:literal) => {
+        concat!(
+            "SELECT d.id, d.schema_version, d.producer_name, d.producer_version, d.hack,
+                    d.hack_version, d.rom_title, d.game_code FROM ",
+            $from
+        )
+    };
+}
+
+/// All imported dataset identities.
+const DATASET_LIST_SQL: &str = dataset_list_sql!("datasets d");
+
+/// Dataset identities selected by each hack's publication pointer.
+const PUBLISHED_DATASET_LIST_SQL: &str = dataset_list_sql!(
+    "published_datasets p JOIN datasets d ON d.id = p.dataset_id AND d.hack = p.hack"
+);
 
 /// Deliberate JSON error returned by every API handler.
 #[derive(Debug)]
@@ -713,28 +827,18 @@ pub(super) async fn list_datasets(
     let Query(query) =
         query.map_err(|_| ApiError::BadRequest("invalid dataset query parameters"))?;
     let pool = require_pool(&state)?;
-    let rows = if query.published == Some(true) {
-        sqlx::query_as::<_, DatasetRow>(
-            "SELECT d.id, d.schema_version, d.producer_name, d.producer_version, d.hack,
-                    d.hack_version, d.rom_title, d.game_code
-             FROM published_datasets p
-             JOIN datasets d ON d.id = p.dataset_id AND d.hack = p.hack",
-        )
-        .fetch_all(pool)
-        .await
+    let sql = if query.published == Some(true) {
+        PUBLISHED_DATASET_LIST_SQL
     } else {
-        sqlx::query_as::<_, DatasetRow>(
-            "SELECT id, schema_version, producer_name, producer_version, hack,
-                    hack_version, rom_title, game_code
-             FROM datasets",
-        )
+        DATASET_LIST_SQL
+    };
+    let rows = sqlx::query_as::<_, DatasetRow>(sql)
         .fetch_all(pool)
         .await
-    }
-    .map_err(|error| {
-        info!(%error, "dataset list query failed");
-        ApiError::Internal
-    })?;
+        .map_err(|error| {
+            info!(%error, "dataset list query failed");
+            ApiError::Internal
+        })?;
 
     let datasets = rows
         .into_iter()
@@ -784,38 +888,19 @@ pub(super) async fn list_areas(
 
     let rows = match query.region {
         Some(region) => {
-            sqlx::query_as::<_, AreaListRow>(
-                "SELECT d.hack AS dataset_hack, a.area_id, a.rom_name, a.region,
-                        CASE WHEN $3 THEN EXISTS (
-                            SELECT 1 FROM encounter_slots s
-                            WHERE s.dataset_id = d.id AND s.area_id = a.area_id
-                        ) ELSE FALSE END AS has_encounters
-                 FROM datasets d
-                 LEFT JOIN areas a
-                   ON a.dataset_id = d.id AND a.region = $2
-                 WHERE d.id = $1",
-            )
-            .bind(dataset_id.0)
-            .bind(region_text(region))
-            .bind(include_encounter_presence)
-            .fetch_all(pool)
-            .await
+            sqlx::query_as::<_, AreaListRow>(REGION_AREA_LIST_SQL)
+                .bind(dataset_id.0)
+                .bind(include_encounter_presence)
+                .bind(region_text(region))
+                .fetch_all(pool)
+                .await
         }
         None => {
-            sqlx::query_as::<_, AreaListRow>(
-                "SELECT d.hack AS dataset_hack, a.area_id, a.rom_name, a.region,
-                        CASE WHEN $2 THEN EXISTS (
-                            SELECT 1 FROM encounter_slots s
-                            WHERE s.dataset_id = d.id AND s.area_id = a.area_id
-                        ) ELSE FALSE END AS has_encounters
-                 FROM datasets d
-                 LEFT JOIN areas a ON a.dataset_id = d.id
-                 WHERE d.id = $1",
-            )
-            .bind(dataset_id.0)
-            .bind(include_encounter_presence)
-            .fetch_all(pool)
-            .await
+            sqlx::query_as::<_, AreaListRow>(AREA_LIST_SQL)
+                .bind(dataset_id.0)
+                .bind(include_encounter_presence)
+                .fetch_all(pool)
+                .await
         }
     }
     .map_err(|error| {
@@ -922,10 +1007,6 @@ pub(super) async fn area_detail(
     clippy::redundant_pub_crate,
     reason = "parent-only API visibility; pub is rejected by unreachable_pub"
 )]
-#[expect(
-    clippy::too_many_lines,
-    reason = "one read snapshot and its fixed index projections form a single response contract"
-)]
 pub(super) async fn location_index(
     State(state): State<AppState>,
     query: Result<Query<LocationIndexQuery>, QueryRejection>,
@@ -942,45 +1023,14 @@ pub(super) async fn location_index(
     let mut transaction = read_transaction(pool).await?;
     require_catalog(&mut transaction, dataset_id, hack).await?;
 
-    let page_rows = sqlx::query_as::<_, LocationPageIndexRow>(
-        "SELECT p.page_id, p.revision_id, p.canonical_title, p.permalink,
-                p.role, p.coverage,
-                COALESCE((
-                    SELECT jsonb_agg(m.area_id ORDER BY m.area_id)
-                    FROM location_page_areas m
-                    WHERE m.dataset_id = p.dataset_id AND m.page_id = p.page_id
-                ), '[]'::jsonb) AS area_ids,
-                COALESCE((
-                    SELECT jsonb_agg(
-                        jsonb_build_object(
-                            'section_id', s.section_id,
-                            'heading_path', s.heading_path,
-                            'coverage', s.coverage,
-                            'guide_scope', s.guide_scope,
-                            'area_ids', COALESCE((
-                                SELECT jsonb_agg(sa.area_id ORDER BY sa.area_id)
-                                FROM location_section_areas sa
-                                WHERE sa.dataset_id = s.dataset_id
-                                  AND sa.page_id = s.page_id
-                                  AND sa.section_id = s.section_id
-                            ), '[]'::jsonb),
-                            'provenance', s.provenance
-                        ) ORDER BY s.ordinal
-                    )
-                    FROM location_sections s
-                    WHERE s.dataset_id = p.dataset_id AND s.page_id = p.page_id
-                ), '[]'::jsonb) AS sections
-         FROM location_pages p
-         WHERE p.dataset_id = $1
-         ORDER BY p.ordinal",
-    )
-    .bind(dataset_id.0)
-    .fetch_all(&mut *transaction)
-    .await
-    .map_err(|error| {
-        info!(%error, "location page index query failed");
-        ApiError::Internal
-    })?;
+    let page_rows = sqlx::query_as::<_, LocationPageIndexRow>(LOCATION_PAGE_INDEX_SQL)
+        .bind(dataset_id.0)
+        .fetch_all(&mut *transaction)
+        .await
+        .map_err(|error| {
+            info!(%error, "location page index query failed");
+            ApiError::Internal
+        })?;
 
     let mut pages = Vec::with_capacity(page_rows.len());
     for row in page_rows {
@@ -1023,22 +1073,18 @@ pub(super) async fn location_index(
     })?;
     let mut areas = Vec::with_capacity(area_rows.len());
     for row in area_rows {
-        let (Some(matrix_member), Some(event_member), Some(identity), Some(source)) = (
-            row.rom_matrix_member,
-            row.rom_event_member,
-            row.location_identity,
-            row.encounter_source,
-        ) else {
+        let rom_map = rom_map_from_columns(
+            row.rom_matrix_member.map(RomMatrixMember),
+            row.rom_event_member.map(RomEventMember),
+        )?;
+        let (Some(identity), Some(source)) = (row.location_identity, row.encounter_source) else {
             return Err(ApiError::CanonicalLocationsUnavailable);
         };
         areas.push(LocationAreaSummary {
             id: area_id_from_database(row.area_id)?,
             rom_name: row.rom_name,
             region: decode_enum(&row.region)?,
-            rom_map: RomMapView {
-                matrix_member: u16::try_from(matrix_member).map_err(|_| ApiError::Internal)?,
-                event_member: u16::try_from(event_member).map_err(|_| ApiError::Internal)?,
-            },
+            rom_map,
             location_identity: decode_json(identity.0)?,
             encounter_source: decode_json(source.0)?,
             has_encounters: row.has_encounters,
@@ -1055,10 +1101,6 @@ pub(super) async fn location_index(
 #[expect(
     clippy::redundant_pub_crate,
     reason = "parent-only API visibility; pub is rejected by unreachable_pub"
-)]
-#[expect(
-    clippy::too_many_lines,
-    reason = "one pinned page read composes three bounded projections inside one snapshot"
 )]
 pub(super) async fn location_detail(
     State(state): State<AppState>,
@@ -1085,32 +1127,17 @@ pub(super) async fn location_detail(
     }
     let pool = require_pool(&state)?;
     let mut transaction = read_transaction(pool).await?;
-    let page_row = sqlx::query_as::<_, LocationPageDetailRow>(
-        "SELECT d.hack AS dataset_hack, c.dataset_id IS NOT NULL AS has_catalog,
-                p.page_id, p.namespace, p.canonical_title, p.revision_id,
-                p.permalink, p.source_kind, p.source_path, p.source_sha256,
-                p.readable_path, p.readable_sha256, p.role, p.coverage, p.provenance,
-                COALESCE((
-                    SELECT jsonb_agg(m.area_id ORDER BY m.area_id)
-                    FROM location_page_areas m
-                    WHERE m.dataset_id = d.id AND m.page_id = p.page_id
-                ), '[]'::jsonb) AS area_ids
-         FROM datasets d
-         LEFT JOIN location_catalogs c ON c.dataset_id = d.id
-         LEFT JOIN location_pages p
-           ON p.dataset_id = d.id AND p.page_id = $2 AND p.revision_id = $3
-         WHERE d.id = $1",
-    )
-    .bind(dataset_id.0)
-    .bind(i64::from(page_id.0))
-    .bind(&revision_id.0)
-    .fetch_optional(&mut *transaction)
-    .await
-    .map_err(|error| {
-        info!(%error, "location page detail query failed");
-        ApiError::Internal
-    })?
-    .ok_or(ApiError::NotFound("dataset not found"))?;
+    let page_row = sqlx::query_as::<_, LocationPageDetailRow>(LOCATION_PAGE_DETAIL_SQL)
+        .bind(dataset_id.0)
+        .bind(i64::from(page_id.0))
+        .bind(&revision_id.0)
+        .fetch_optional(&mut *transaction)
+        .await
+        .map_err(|error| {
+            info!(%error, "location page detail query failed");
+            ApiError::Internal
+        })?
+        .ok_or(ApiError::NotFound("dataset not found"))?;
     require_matching_hack(&page_row.dataset_hack, hack)?;
     if !page_row.has_catalog {
         return Err(ApiError::CanonicalLocationsUnavailable);
@@ -1118,34 +1145,15 @@ pub(super) async fn location_detail(
     if page_row.page_id.is_none() {
         return Err(ApiError::NotFound("location page revision not found"));
     }
-    let section_values = sqlx::query_scalar::<_, SqlJson<Value>>(
-        "SELECT COALESCE(jsonb_agg(
-                    jsonb_build_object(
-                        'section_id', s.section_id,
-                        'heading_path', s.heading_path,
-                        'coverage', s.coverage,
-                        'guide_scope', s.guide_scope,
-                        'area_ids', COALESCE((
-                            SELECT jsonb_agg(sa.area_id ORDER BY sa.area_id)
-                            FROM location_section_areas sa
-                            WHERE sa.dataset_id = s.dataset_id
-                              AND sa.page_id = s.page_id
-                              AND sa.section_id = s.section_id
-                        ), '[]'::jsonb),
-                        'provenance', s.provenance
-                    ) ORDER BY s.ordinal
-                ), '[]'::jsonb)
-         FROM location_sections s
-         WHERE s.dataset_id = $1 AND s.page_id = $2",
-    )
-    .bind(dataset_id.0)
-    .bind(i64::from(page_id.0))
-    .fetch_one(&mut *transaction)
-    .await
-    .map_err(|error| {
-        info!(%error, "location section detail query failed");
-        ApiError::Internal
-    })?;
+    let section_values = sqlx::query_scalar::<_, SqlJson<Value>>(LOCATION_SECTION_DETAIL_SQL)
+        .bind(dataset_id.0)
+        .bind(i64::from(page_id.0))
+        .fetch_one(&mut *transaction)
+        .await
+        .map_err(|error| {
+            info!(%error, "location section detail query failed");
+            ApiError::Internal
+        })?;
     let sections = decode_sections(section_values.0)?;
     let page = page_view_from_row(page_row, sections)?;
 
@@ -1349,6 +1357,28 @@ fn area_id_from_database(value: i32) -> Result<AreaId, ApiError> {
     AreaId::try_from(value).map_err(|_| ApiError::Internal)
 }
 
+/// A ROM matrix member in its PostgreSQL column representation.
+struct RomMatrixMember(i32);
+
+/// A ROM event member in its PostgreSQL column representation.
+struct RomEventMember(i32);
+
+/// Convert the selected ROM matrix/event members; absent columns mean a pre-v9 import.
+fn rom_map_from_columns(
+    matrix_member: Option<RomMatrixMember>,
+    event_member: Option<RomEventMember>,
+) -> Result<RomMapView, ApiError> {
+    let (Some(RomMatrixMember(matrix_member)), Some(RomEventMember(event_member))) =
+        (matrix_member, event_member)
+    else {
+        return Err(ApiError::CanonicalLocationsUnavailable);
+    };
+    Ok(RomMapView {
+        matrix_member: u16::try_from(matrix_member).map_err(|_| ApiError::Internal)?,
+        event_member: u16::try_from(event_member).map_err(|_| ApiError::Internal)?,
+    })
+}
+
 /// Build a v9 area response from the first joined row.
 fn area_from_row(row: &mut AreaDetailRow) -> Result<AreaView, ApiError> {
     let area_id = row
@@ -1362,12 +1392,10 @@ fn area_from_row(row: &mut AreaDetailRow) -> Result<AreaView, ApiError> {
         .area_region
         .take()
         .ok_or(ApiError::NotFound("area not found in selected dataset"))?;
-    let matrix_member = row
-        .rom_matrix_member
-        .ok_or(ApiError::CanonicalLocationsUnavailable)?;
-    let event_member = row
-        .rom_event_member
-        .ok_or(ApiError::CanonicalLocationsUnavailable)?;
+    let rom_map = rom_map_from_columns(
+        row.rom_matrix_member.map(RomMatrixMember),
+        row.rom_event_member.map(RomEventMember),
+    )?;
     let location_identity = row
         .area_location_identity
         .take()
@@ -1385,15 +1413,10 @@ fn area_from_row(row: &mut AreaDetailRow) -> Result<AreaView, ApiError> {
         id: area_id_from_database(area_id)?,
         rom_name,
         region: decode_enum(&region)?,
-        rom_map: RomMapView {
-            matrix_member: u16::try_from(matrix_member).map_err(|_| ApiError::Internal)?,
-            event_member: u16::try_from(event_member).map_err(|_| ApiError::Internal)?,
-        },
-        location_identity: serde_json::from_value(location_identity.0)
-            .map_err(|_| ApiError::Internal)?,
-        encounter_source: serde_json::from_value(encounter_source.0)
-            .map_err(|_| ApiError::Internal)?,
-        provenance: serde_json::from_value(provenance.0).map_err(|_| ApiError::Internal)?,
+        rom_map,
+        location_identity: decode_json(location_identity.0)?,
+        encounter_source: decode_json(encounter_source.0)?,
+        provenance: decode_json(provenance.0)?,
     })
 }
 
