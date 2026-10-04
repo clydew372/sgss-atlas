@@ -22,6 +22,23 @@
 
 ## 2026-10-04
 
+* **Top-three refactor sweep:** Moved the duplicate area/page-member projection
+  into a compile-time SQL macro, central encounter-method facts into one
+  TypeScript table, and paired index/detail requests into a dedicated module.
+  Removed the superseded method maps and duplicated loading branches. Reviewed
+  the SQL path: the domain reviewer found no blocking issue; the only note was
+  a missing blank separator, now fixed. No suppression, schema, HTTP contract,
+  transaction boundary, or method behavior changed.
+  Pre-edit and post-edit comparisons matched byte-for-byte for 1,369 API
+  responses and all 89 rendered locations from both real datasets. The ignored
+  PostgreSQL lifecycle test, encoding attestation, production build, live
+  screenshots of Mt. Silver Cave 1F plus sound/swarm rows, final gate and 38
+  Bun tests passed.
+  Reference-first work read Fowler *Refactoring* chs. 3, 6, 8, 10; McConnell
+  *Code Complete* ch. 24; Beizer *Software Testing Techniques* chs. 1, 4;
+  Tidwell *Designing Interfaces* chs. 5, 9; Norman *The Design of Everyday
+  Things* ch. 1; and Krug *Don't Make Me Think* ch. 3.
+
 * **Progressive-discovery docs:** Simplified the README to product scope,
   startup, import, and asset maintenance; made the OKF root index task-first;
   removed duplicated presentation details from R-02 in favor of the serving

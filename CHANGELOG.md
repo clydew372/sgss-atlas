@@ -2,6 +2,23 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-04 — Consolidate top refactor findings
+
+* Gathered encounter-method ordering, dividers, Location labels, links, overlay
+  status and categories in one metadata table. Moved paired dataset loading and
+  hack-prefixed errors into focused modules. Shared the area/page-member SQL
+  projection at compile time; bind parameters and both route transaction paths
+  remain unchanged.
+* Compared 1,369 real-dataset API responses and all 89 rendered location tables
+  against pre-edit captures; both byte comparisons matched. The ignored
+  PostgreSQL lifecycle test, encoding attestation, production build, browser
+  screenshots, and final project gate passed. No response or rendered output
+  changed.
+* Read Fowler *Refactoring* chs. 3, 6, 8, 10; McConnell *Code Complete* ch. 24;
+  Beizer *Software Testing Techniques* chs. 1, 4; Tidwell *Designing Interfaces*
+  chs. 5, 9; Norman *The Design of Everyday Things* ch. 1; and Krug *Don't Make
+  Me Think* ch. 3.
+
 ## 2026-10-04 — Remove duplicate encounter headers
 
 * Removed the extra Normal/Sound/Swarm encounter heading rows. Floor headings

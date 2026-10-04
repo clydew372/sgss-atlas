@@ -1,14 +1,9 @@
 import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
 
 import {
-  ApiError,
-  fetchArea,
   fetchDatasets,
-  fetchLocation,
-  fetchLocations,
   type AreaDetail,
   type DatasetIdentity,
-  type Hack,
   type SlotSpecies,
   type LocationSummary,
 } from "./api";
@@ -20,14 +15,16 @@ import {
   type CombinedEncounterChart,
   type CombinedEncounterChartRow,
 } from "./encounterCharts";
-import { groupFloorTables } from "./floorTables";
 import {
-  buildLocationChoices,
-  groupLocationDetails,
-  type LocationChoice,
-  type LocationPageGroups,
-  type ZoneGroup,
-} from "./locationPages";
+  encounterMethod,
+  isOverlayMethod,
+  methodCategory,
+  methodDivider,
+  type MethodDivider,
+} from "./encounterMethods";
+import { groupFloorTables } from "./floorTables";
+import { HACKS, hackName } from "./hacks";
+import { type LocationChoice, type LocationPageGroups, type ZoneGroup } from "./locationPages";
 import {
   FALLBACK_FORMAT,
   locationPalette,
@@ -35,6 +32,13 @@ import {
   tableFormatFor,
   type TableFormat,
 } from "./tableFormats";
+import {
+  failureMessage,
+  loadLocationChoices,
+  loadPairedDetail,
+  type PairedDetail,
+  type PairedLocations,
+} from "./pairedLoads";
 type EncounterIcon = {
   readonly filename: string;
   readonly width: number;
@@ -57,23 +61,6 @@ type LoadState<T> =
   | { readonly kind: "failed"; readonly message: string };
 
 const EMPTY_DATASETS: readonly DatasetIdentity[] = [];
-const HACKS: readonly Hack[] = ["sacred_gold", "storm_silver"];
-interface PairedLocations {
-  readonly key: string;
-  readonly choices: readonly LocationChoice[];
-}
-
-function hackName(hack: Hack): string {
-  return hack === "sacred_gold" ? "Sacred Gold" : "Storm Silver";
-}
-
-type PairedDetail =
-  | { readonly key: string; readonly kind: "page"; readonly groups: LocationPageGroups }
-  | { readonly key: string; readonly kind: "zone"; readonly group: ZoneGroup };
-
-function failureMessage(error: unknown): string {
-  return error instanceof ApiError ? error.message : "The request could not be completed.";
-}
 
 function useAsyncResource<T>(key: string | null, fetcher: () => Promise<T> | null): LoadState<T> {
   const [resource, setResource] = useState<{
@@ -136,69 +123,8 @@ function PokemonSprite({
   );
 }
 
-const METHOD_LABELS: Readonly<Record<string, string>> = {
-  grass: "Grass",
-  cave: "Cave",
-  building: "Building",
-  surf: "Surfing",
-  rock_smash: "Rock Smash",
-  old_rod: "Old Rod",
-  good_rod: "Good Rod",
-  super_rod: "Super Rod",
-  swarm: "Swarm (ground)",
-  surf_swarm: "Swarm (Surf)",
-  night_fishing: "Night fishing",
-  meridian_sound: "Meridian Sound (Wednesday)",
-  pastoral_sound: "Pastoral Sound (Thursday)",
-};
-
-const METHOD_LINKS: Readonly<Record<string, string>> = {
-  grass: "Tall_grass",
-  cave: "Cave",
-  building: "Building",
-  surf: "Surf_(move)",
-  rock_smash: "Rock_Smash_(move)",
-  old_rod: "Fishing",
-  good_rod: "Fishing",
-  super_rod: "Fishing",
-  swarm: "Pokémon_outbreak",
-  surf_swarm: "Pokémon_outbreak",
-  night_fishing: "Fishing",
-  meridian_sound: "Radio#Hoenn_Sound",
-  pastoral_sound: "Radio#Sinnoh_Sound",
-};
-const OVERLAY_METHODS = new Set([
-  "swarm",
-  "surf_swarm",
-  "night_fishing",
-  "meridian_sound",
-  "pastoral_sound",
-]);
 const OVERLAY_DESCRIPTION =
   "Partial replacement slot shares, not encounter frequency or per-rod probability.";
-
-/** A Catch/div row's label and Locationcolor divider type. */
-interface MethodDivider {
-  readonly label: string;
-  readonly type: string;
-}
-
-/** Catch/div row for a method: Bulbapedia's label and the location's div color. */
-function methodSection(method: string, format: TableFormat): MethodDivider | null {
-  const { divs, theme } = format;
-  if (["grass", "cave", "building"].includes(method)) return null;
-  if (method === "surf") return { label: "Surfing", type: divs.surf ?? "water" };
-  if (["old_rod", "good_rod", "super_rod"].includes(method)) {
-    return { label: "Fishing", type: divs.fishing ?? "water" };
-  }
-  if (method === "rock_smash") return { label: "Rock Smash", type: divs.rock_smash ?? theme };
-  if (method === "swarm") return { label: "Swarm", type: divs.swarm ?? theme };
-  if (method === "surf_swarm") return { label: "Swarm", type: divs.surf ?? "water" };
-  if (OVERLAY_METHODS.has(method)) {
-    return { label: "Special Pokémon", type: divs.special ?? theme };
-  }
-  return { label: methodLabel(method), type: theme };
-}
 
 /** CSS custom properties carrying one Locationcolor palette. */
 function paletteStyle(name: string, prefix: string): React.CSSProperties {
@@ -218,38 +144,21 @@ function MethodLocation({
   readonly method: string;
   readonly walking: TableFormat["walking"];
 }): React.JSX.Element {
-  const ground = ["grass", "cave", "building"].includes(method) ? walking : undefined;
+  const known = encounterMethod(method);
+  const ground = known?.section === "ground" ? walking : undefined;
   const icon =
     ground?.icon ??
     (Object.hasOwn(encounterPresentation.icons, method)
       ? encounterPresentation.icons[method]
       : undefined);
-  const isRod = ["old_rod", "good_rod", "super_rod"].includes(method);
-  const label =
-    ground?.label ??
-    (isRod
-      ? "Fishing"
-      : Object.hasOwn(METHOD_LABELS, method)
-        ? methodLabel(method).replace(/ \(.+\)$/, "")
-        : method);
-  const qualifier = isRod
-    ? methodLabel(method)
-    : method === "swarm"
-      ? "Ground"
-      : method === "surf_swarm"
-        ? "Surf"
-        : method === "meridian_sound"
-          ? "Wednesday"
-          : method === "pastoral_sound"
-            ? "Thursday"
-            : null;
-  const title =
-    ground === undefined && Object.hasOwn(METHOD_LINKS, method) ? METHOD_LINKS[method] : undefined;
+  const label = ground?.label ?? known?.locationLabel ?? method;
+  const qualifier = known?.qualifier ?? null;
+  const title = ground === undefined ? known?.article : undefined;
   return (
     <table
       className="location-layout"
       role="presentation"
-      title={OVERLAY_METHODS.has(method) ? OVERLAY_DESCRIPTION : undefined}
+      title={known?.overlay === true ? OVERLAY_DESCRIPTION : undefined}
     >
       <tbody>
         <tr>
@@ -280,10 +189,6 @@ function MethodLocation({
       </tbody>
     </table>
   );
-}
-
-function methodLabel(method: string): string {
-  return Object.hasOwn(METHOD_LABELS, method) ? (METHOD_LABELS[method] ?? method) : method;
 }
 
 function timeLabel(time: string): string {
@@ -335,7 +240,7 @@ function EncounterChartRow({
   const speciesWikiUrl = `https://bulbapedia.bulbagarden.net/wiki/${encodeURIComponent(
     `${row.species.name.replaceAll(" ", "_")}_(Pokémon)`,
   )}`;
-  const rateTitle = OVERLAY_METHODS.has(chart.method) ? OVERLAY_DESCRIPTION : undefined;
+  const rateTitle = isOverlayMethod(chart.method) ? OVERLAY_DESCRIPTION : undefined;
   const cellHeaders = (column: string, time?: string): string =>
     `${headerContext.groups} ${headerContext.rowId} ${headerContext.tableId}-${column}${
       time !== undefined && headerContext.timeRow ? ` ${headerContext.tableId}-${time}` : ""
@@ -472,12 +377,6 @@ interface EncounterSection {
   readonly pageCategories?: boolean;
 }
 
-function encounterCategory(method: string): "normal" | "sound" | "swarm" {
-  if (method === "swarm" || method === "surf_swarm") return "swarm";
-  if (method === "meridian_sound" || method === "pastoral_sound") return "sound";
-  return "normal";
-}
-
 /** One chart with the divider row it opens and the header ids its cells reference. */
 interface AssociatedChart {
   readonly chart: CombinedEncounterChart;
@@ -501,7 +400,7 @@ function associateMethodHeaders(
   let previous: MethodDivider | null = null;
   let methodId: string | null = null;
   for (const [chartIndex, chart] of charts.entries()) {
-    const heading = methodSection(chart.method, format);
+    const heading = methodDivider(chart.method, format);
     let divider: AssociatedChart["divider"] = null;
     if (
       heading !== null &&
@@ -636,7 +535,7 @@ function EncounterCharts({
           const categoryCharts = section.pageCategories
             ? (["normal", "sound", "swarm"] as const).flatMap((category) => {
                 const charts = section.charts.filter(
-                  (chart) => encounterCategory(chart.method) === category,
+                  (chart) => methodCategory(chart.method) === category,
                 );
                 return charts.length === 0 ? [] : [{ category, charts }];
               })
@@ -967,18 +866,10 @@ export function App(): React.JSX.Element {
       : null;
   const locationState = useAsyncResource<PairedLocations>(
     listKey,
-    useCallback(() => {
-      if (listKey === null) return null;
-      return Promise.all(
-        datasets.map(async (dataset) => {
-          try {
-            return { dataset, index: await fetchLocations(dataset.id, dataset.game.hack) };
-          } catch (error: unknown) {
-            throw new ApiError(`${hackName(dataset.game.hack)}: ${failureMessage(error)}`);
-          }
-        }),
-      ).then((lists) => ({ key: listKey, choices: buildLocationChoices(lists) }));
-    }, [datasets, listKey]),
+    useCallback(
+      () => (listKey === null ? null : loadLocationChoices(datasets, listKey)),
+      [datasets, listKey],
+    ),
   );
   const matchingLocations = locationState.kind === "ready" && locationState.value.key === listKey;
   const choices = matchingLocations ? locationState.value.choices : [];
@@ -989,62 +880,10 @@ export function App(): React.JSX.Element {
   const detailKey = choice === null ? null : JSON.stringify([listKey, choice.key]);
   const detailState = useAsyncResource<PairedDetail>(
     detailKey,
-    useCallback(() => {
-      if (choice === null || detailKey === null) return null;
-      const current = choice;
-      if (current.kind === "page") {
-        return Promise.all(
-          current.datasets.map(async (dataset) => {
-            try {
-              const detail = await fetchLocation(
-                current.page.page_id,
-                current.page.revision_id,
-                dataset.id,
-                dataset.game.hack,
-              );
-              if (
-                detail.page.canonical_title !== current.page.canonical_title ||
-                detail.page.permalink !== current.page.permalink
-              ) {
-                throw new ApiError("The returned place does not match the selected place.");
-              }
-              return { dataset, detail };
-            } catch (error: unknown) {
-              throw new ApiError(`${hackName(dataset.game.hack)}: ${failureMessage(error)}`);
-            }
-          }),
-        ).then((entries) => ({
-          key: detailKey,
-          kind: "page" as const,
-          groups: groupLocationDetails(entries),
-        }));
-      }
-      return Promise.all(
-        current.datasets.map(async (dataset) => {
-          try {
-            const detail = await fetchArea(current.area.id, dataset.id, dataset.game.hack);
-            const area = detail.area;
-            if (
-              area.id !== current.area.id ||
-              area.rom_name !== current.area.rom_name ||
-              area.region !== current.area.region ||
-              area.rom_map.matrix_member !== current.area.rom_map.matrix_member ||
-              area.rom_map.event_member !== current.area.rom_map.event_member ||
-              area.location_identity.status !== current.area.location_identity.status
-            ) {
-              throw new ApiError("The returned zone does not match the selected zone.");
-            }
-            return { dataset, detail };
-          } catch (error: unknown) {
-            throw new ApiError(`${hackName(dataset.game.hack)}: ${failureMessage(error)}`);
-          }
-        }),
-      ).then((entries) => ({
-        key: detailKey,
-        kind: "zone" as const,
-        group: { key: current.key, entries },
-      }));
-    }, [choice, detailKey]),
+    useCallback(
+      () => (choice === null || detailKey === null ? null : loadPairedDetail(choice, detailKey)),
+      [choice, detailKey],
+    ),
   );
   const titleCounts = new Map<string, number>();
   for (const candidate of choices) {
