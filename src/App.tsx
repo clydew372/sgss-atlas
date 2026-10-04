@@ -419,7 +419,7 @@ function EncounterCharts({
         {prepared.map((section, sectionIndex) => {
           const floorId = `${tableId}-floor-${sectionIndex}`;
           const categoryCharts = section.pageCategories
-            ? (["normal", "sound", "swarm"] as const).flatMap((category) => {
+            ? (["normal", "sound"] as const).flatMap((category) => {
                 const charts = section.charts.filter(
                   (chart) => methodCategory(chart.method) === category,
                 );

@@ -13,7 +13,7 @@ export interface EncounterSection {
   readonly format: TableFormat;
   readonly heading?: string;
   readonly feedback?: readonly string[];
-  /** Page tables separate normal, sound, and swarm charts within each member. */
+  /** Page tables separate normal and sound charts within each member. */
   readonly pageCategories?: boolean;
 }
 
