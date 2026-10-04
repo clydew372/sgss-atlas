@@ -177,11 +177,14 @@ const OVERLAY_METHODS = new Set([
 const OVERLAY_DESCRIPTION =
   "Partial replacement slot shares, not encounter frequency or per-rod probability.";
 
+/** A Catch/div row's label and Locationcolor divider type. */
+interface MethodDivider {
+  readonly label: string;
+  readonly type: string;
+}
+
 /** Catch/div row for a method: Bulbapedia's label and the location's div color. */
-function methodSection(
-  method: string,
-  format: TableFormat,
-): { readonly label: string; readonly type: string } | null {
+function methodSection(method: string, format: TableFormat): MethodDivider | null {
   const { divs, theme } = format;
   if (["grass", "cave", "building"].includes(method)) return null;
   if (method === "surf") return { label: "Surfing", type: divs.surf ?? "water" };
@@ -475,6 +478,53 @@ function encounterCategory(method: string): "normal" | "sound" | "swarm" {
   return "normal";
 }
 
+/** One chart with the divider row it opens and the header ids its cells reference. */
+interface AssociatedChart {
+  readonly chart: CombinedEncounterChart;
+  /** Divider row rendered before this chart; null when none opens here. */
+  readonly divider: (MethodDivider & { readonly id: string }) | null;
+  /** Space-separated floor and method header ids for this chart's cells. */
+  readonly groups: string;
+}
+
+/**
+ * A divider opens only when its label or type differs from the previous chart's;
+ * a chart without a divider ends the method association for the charts after it.
+ */
+function associateMethodHeaders(
+  charts: readonly CombinedEncounterChart[],
+  format: TableFormat,
+  methodIdPrefix: string,
+  floorId: string | null,
+): readonly AssociatedChart[] {
+  const associated: AssociatedChart[] = [];
+  let previous: MethodDivider | null = null;
+  let methodId: string | null = null;
+  for (const [chartIndex, chart] of charts.entries()) {
+    const heading = methodSection(chart.method, format);
+    let divider: AssociatedChart["divider"] = null;
+    if (
+      heading !== null &&
+      (previous === null || heading.label !== previous.label || heading.type !== previous.type)
+    ) {
+      methodId = `${methodIdPrefix}-${String(chartIndex)}`;
+      divider = { ...heading, id: methodId };
+    } else if (heading === null) {
+      methodId = null;
+    }
+    previous = heading;
+    associated.push({
+      chart,
+      divider,
+      groups: [
+        ...(floorId !== null ? [floorId] : []),
+        ...(methodId !== null ? [methodId] : []),
+      ].join(" "),
+    });
+  }
+  return associated;
+}
+
 function EncounterCharts({
   areaName,
   sections,
@@ -614,65 +664,40 @@ function EncounterCharts({
                   <td colSpan={8}>{message}</td>
                 </tr>
               ))}
-              {categoryCharts.map(({ category, charts }) => {
-                let methodId: string | null = null;
-                return (
-                  <Fragment key={category ?? "all"}>
-                    {charts.map((chart, chartIndex) => {
-                      const sectionHeading = methodSection(chart.method, section.format);
-                      const previousChart = charts[chartIndex - 1];
-                      const previous = previousChart
-                        ? methodSection(previousChart.method, section.format)
-                        : null;
-                      const showSection =
-                        sectionHeading !== null &&
-                        (previous === null ||
-                          sectionHeading.label !== previous.label ||
-                          sectionHeading.type !== previous.type);
-                      if (showSection) {
-                        methodId = `${tableId}-method-${sectionIndex}-${category ?? "all"}-${chartIndex}`;
-                      } else if (sectionHeading === null) {
-                        methodId = null;
-                      }
-                      const groups = [
-                        ...(section.heading !== undefined ? [floorId] : []),
-                        ...(methodId !== null ? [methodId] : []),
-                      ].join(" ");
-                      return (
-                        <Fragment
-                          key={`${chart.method}-${chart.timeFamily}-${chart.times[0] ?? ""}`}
-                        >
-                          {showSection && (
-                            <tr className="method-row" data-div={sectionHeading.type}>
-                              <th
-                                id={methodId ?? undefined}
-                                colSpan={8}
-                                style={paletteStyle(sectionHeading.type, "div")}
-                              >
-                                {sectionHeading.label}
-                              </th>
-                            </tr>
-                          )}
-                          {chart.rows.map((row, rowIndex) => (
-                            <EncounterChartRow
-                              key={`${chart.method}-${row.species.id}-${row.species.form}-${rowIndex}`}
-                              row={row}
-                              chart={chart}
-                              walking={section.format.walking}
-                              headerContext={{
-                                tableId,
-                                rowId: `${tableId}-row-${sectionIndex}-${category ?? "all"}-${chartIndex}-${rowIndex}`,
-                                groups,
-                                timeRow,
-                              }}
-                            />
-                          ))}
-                        </Fragment>
-                      );
-                    })}
-                  </Fragment>
-                );
-              })}
+              {categoryCharts.map(({ category, charts }) => (
+                <Fragment key={category ?? "all"}>
+                  {associateMethodHeaders(
+                    charts,
+                    section.format,
+                    `${tableId}-method-${sectionIndex}-${category ?? "all"}`,
+                    section.heading !== undefined ? floorId : null,
+                  ).map(({ chart, divider, groups }, chartIndex) => (
+                    <Fragment key={`${chart.method}-${chart.timeFamily}-${chart.times[0] ?? ""}`}>
+                      {divider !== null && (
+                        <tr className="method-row" data-div={divider.type}>
+                          <th id={divider.id} colSpan={8} style={paletteStyle(divider.type, "div")}>
+                            {divider.label}
+                          </th>
+                        </tr>
+                      )}
+                      {chart.rows.map((row, rowIndex) => (
+                        <EncounterChartRow
+                          key={`${chart.method}-${row.species.id}-${row.species.form}-${rowIndex}`}
+                          row={row}
+                          chart={chart}
+                          walking={section.format.walking}
+                          headerContext={{
+                            tableId,
+                            rowId: `${tableId}-row-${sectionIndex}-${category ?? "all"}-${chartIndex}-${rowIndex}`,
+                            groups,
+                            timeRow,
+                          }}
+                        />
+                      ))}
+                    </Fragment>
+                  ))}
+                </Fragment>
+              ))}
             </tbody>
           );
         })}
