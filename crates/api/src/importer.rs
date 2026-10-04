@@ -222,6 +222,39 @@ async fn insert_location_catalog(
     Ok(())
 }
 
+/// One validated location page prepared for insertion, borrowing producer text.
+#[derive(Debug)]
+struct LocationPageRow<'a> {
+    /// Producer `MediaWiki` page id, widened for PostgreSQL.
+    page_id: i64,
+    /// Producer catalog position.
+    ordinal: i32,
+    /// `MediaWiki` namespace, widened for PostgreSQL.
+    namespace: i32,
+    /// Canonical article title.
+    canonical_title: &'a str,
+    /// Pinned revision as decimal text.
+    revision_id: String,
+    /// Permanent revision URL.
+    permalink: &'a str,
+    /// Source snapshot kind in schema spelling.
+    source_kind: String,
+    /// Source snapshot path relative to the article cache.
+    source_path: &'a str,
+    /// SHA-256 of the source snapshot as text.
+    source_sha256: String,
+    /// Readable extraction path relative to the article cache.
+    readable_path: &'a str,
+    /// SHA-256 of the readable extraction as text.
+    readable_sha256: String,
+    /// Category-member role in schema spelling.
+    role: String,
+    /// Tagged page coverage.
+    coverage: serde_json::Value,
+    /// Field origins for page facts.
+    provenance: serde_json::Value,
+}
+
 /// Insert pages in their producer ordinal with pinned source and article facts.
 async fn insert_location_pages(
     transaction: &mut Transaction<'_, Postgres>,
@@ -234,28 +267,28 @@ async fn insert_location_pages(
         .iter()
         .enumerate()
         .map(|(ordinal, page)| {
-            Ok((
-                i64::from(page.page_id),
-                i32::try_from(ordinal)?,
-                i32::from(page.namespace),
-                &page.canonical_title,
-                page.revision_id.to_string(),
-                &page.permalink,
-                enum_text(&page.source_kind)?,
-                &page.source_path,
-                serde_json::to_value(&page.source_sha256)?
+            Ok(LocationPageRow {
+                page_id: i64::from(page.page_id),
+                ordinal: i32::try_from(ordinal)?,
+                namespace: i32::from(page.namespace),
+                canonical_title: &page.canonical_title,
+                revision_id: page.revision_id.to_string(),
+                permalink: &page.permalink,
+                source_kind: enum_text(&page.source_kind)?,
+                source_path: &page.source_path,
+                source_sha256: serde_json::to_value(&page.source_sha256)?
                     .as_str()
                     .context("producer source digest did not serialize as text")?
                     .to_owned(),
-                &page.readable_path,
-                serde_json::to_value(&page.readable_sha256)?
+                readable_path: &page.readable_path,
+                readable_sha256: serde_json::to_value(&page.readable_sha256)?
                     .as_str()
                     .context("producer readable digest did not serialize as text")?
                     .to_owned(),
-                enum_text(&page.role)?,
-                serde_json::to_value(&page.coverage)?,
-                serde_json::to_value(&page.provenance)?,
-            ))
+                role: enum_text(&page.role)?,
+                coverage: serde_json::to_value(&page.coverage)?,
+                provenance: serde_json::to_value(&page.provenance)?,
+            })
         })
         .collect::<anyhow::Result<Vec<_>>>()?;
     for batch in pages.chunks(INSERT_BATCH_SIZE) {
@@ -268,20 +301,20 @@ async fn insert_location_pages(
         );
         query.push_values(batch.iter(), |mut row, page| {
             row.push_bind(dataset_id)
-                .push_bind(page.0)
-                .push_bind(page.1)
-                .push_bind(page.2)
-                .push_bind(page.3)
-                .push_bind(&page.4)
-                .push_bind(page.5)
-                .push_bind(&page.6)
-                .push_bind(page.7)
-                .push_bind(&page.8)
-                .push_bind(page.9)
-                .push_bind(&page.10)
-                .push_bind(&page.11)
-                .push_bind(Json(&page.12))
-                .push_bind(Json(&page.13));
+                .push_bind(page.page_id)
+                .push_bind(page.ordinal)
+                .push_bind(page.namespace)
+                .push_bind(page.canonical_title)
+                .push_bind(&page.revision_id)
+                .push_bind(page.permalink)
+                .push_bind(&page.source_kind)
+                .push_bind(page.source_path)
+                .push_bind(&page.source_sha256)
+                .push_bind(page.readable_path)
+                .push_bind(&page.readable_sha256)
+                .push_bind(&page.role)
+                .push_bind(Json(&page.coverage))
+                .push_bind(Json(&page.provenance));
         });
         query
             .build()
@@ -290,6 +323,25 @@ async fn insert_location_pages(
             .context("inserting location page batch")?;
     }
     Ok(())
+}
+
+/// One ordered location section prepared for insertion.
+#[derive(Debug)]
+struct LocationSectionRow {
+    /// Owning producer page id, widened for PostgreSQL.
+    page_id: i64,
+    /// Producer section id, widened for PostgreSQL.
+    section_id: i64,
+    /// Section position within its page.
+    ordinal: i32,
+    /// Exact article heading path.
+    heading_path: serde_json::Value,
+    /// Tagged section coverage.
+    coverage: serde_json::Value,
+    /// Tagged guide-scope state.
+    guide_scope: serde_json::Value,
+    /// Field origins for section facts.
+    provenance: serde_json::Value,
 }
 
 /// Insert ordered sections and exact page/section membership relations.
@@ -309,15 +361,15 @@ async fn insert_location_memberships(
         }
         for (ordinal, section) in page.sections.iter().enumerate() {
             let section_id = i64::from(section.section_id);
-            sections.push((
+            sections.push(LocationSectionRow {
                 page_id,
                 section_id,
-                i32::try_from(ordinal)?,
-                serde_json::to_value(&section.heading_path)?,
-                serde_json::to_value(&section.coverage)?,
-                serde_json::to_value(&section.guide_scope)?,
-                serde_json::to_value(&section.provenance)?,
-            ));
+                ordinal: i32::try_from(ordinal)?,
+                heading_path: serde_json::to_value(&section.heading_path)?,
+                coverage: serde_json::to_value(&section.coverage)?,
+                guide_scope: serde_json::to_value(&section.guide_scope)?,
+                provenance: serde_json::to_value(&section.provenance)?,
+            });
             for area_id in &section.area_ids {
                 section_areas.push((page_id, section_id, i32::from(area_id.get())));
             }
@@ -333,13 +385,13 @@ async fn insert_location_memberships(
         );
         query.push_values(batch.iter(), |mut row, section| {
             row.push_bind(dataset_id)
-                .push_bind(section.0)
-                .push_bind(section.1)
-                .push_bind(section.2)
-                .push_bind(Json(&section.3))
-                .push_bind(Json(&section.4))
-                .push_bind(Json(&section.5))
-                .push_bind(Json(&section.6));
+                .push_bind(section.page_id)
+                .push_bind(section.section_id)
+                .push_bind(section.ordinal)
+                .push_bind(Json(&section.heading_path))
+                .push_bind(Json(&section.coverage))
+                .push_bind(Json(&section.guide_scope))
+                .push_bind(Json(&section.provenance));
         });
         query
             .build()
