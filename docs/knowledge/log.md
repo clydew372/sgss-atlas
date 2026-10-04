@@ -22,6 +22,13 @@
 
 ## 2026-10-04
 
+* **Progressive-discovery docs:** Simplified the README to product scope,
+  startup, import, and asset maintenance; made the OKF root index task-first;
+  removed duplicated presentation details from R-02 in favor of the serving
+  architecture; and aligned the requirement section heading across the
+  validator policy, elicitation skill, and R-01. Read Wiegers/Beatty ch. 11,
+  Richards/Ford ch. 21, McConnell ch. 32, Fowler ch. 3, and Beizer ch. 1.
+
 * **Remove duplicate encounter headings:** User rejected the extra Normal,
   Sound and Swarm encounter header rows because source method dividers already
   distinguish those encounters. Removed the added rows, category header

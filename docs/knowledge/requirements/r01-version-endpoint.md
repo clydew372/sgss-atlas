@@ -4,7 +4,7 @@ title: R-01 Service Identity Endpoint
 description: The service reports its version and the git commit it was built from, and reports an explicit sentinel when that metadata is absent.
 tags: [requirement, observability]
 status: draft
-generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-22T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-04T00:00:00Z }
 sources:
   - id: model
     resource: /models/version-endpoint.md
@@ -44,19 +44,12 @@ Each row is checkable by reading a response body, so every row is an oracle. The
 values are computed from the decision table, not observed from the
 implementation.
 
-# Acceptance criteria
+# Acceptance
 
-| # | Criterion | Check |
+| ID | Observable obligation | Evidence |
 | --- | --- | --- |
-| AC-1 | `GET /api/version` answers 200 with a JSON object | HTTP smoke test |
-| AC-2 | The object's key set is exactly `{version, commit}` | Exact key-set assertion |
-| AC-3 | A valid 40-character lowercase hex commit is echoed unchanged | Unit test, interior point |
-| AC-4 | Absent, empty, short, long, mixed-case, and non-hex metadata all yield `"unknown"` | Unit test, boundary and off-point rows |
-| AC-5 (retired 2026-10-03) | The frontend status panel previously rendered the reported commit. The encounter-only page request removes that panel; the API identity contract remains unchanged. | Historical browser evidence in the changelog; current checks cover AC-1 through AC-4. |
-
-AC-1 to AC-4 are unit and smoke checks that fail when their criterion breaks.
-The frontend presentation obligation AC-5 is retired, not a change to the
-operational endpoint or its build identity semantics.
+| AC-1 | `GET /api/version` answers 200 with exactly the `version` and `commit` keys. | HTTP response and exact key-set assertion. |
+| AC-2 | A valid 40-character lowercase hexadecimal commit is returned unchanged; absent or invalid metadata returns `"unknown"`. | Unit tests at valid, absent, and invalid input boundaries. |
 
 # Performance
 

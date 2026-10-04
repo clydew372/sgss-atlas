@@ -4,7 +4,7 @@ title: Bundle Policy
 description: The decisions OKF v0.2 leaves open, fixed for this project.
 tags: [workflow, okf, knowledge]
 status: draft
-generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-22T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-04T00:00:00Z }
 sources:
   - id: okf-spec
     resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md
@@ -55,7 +55,8 @@ Fixed and closed. A new type requires editing the vocabulary list in
 
 # Required families per type
 
-Every concept carries `title`, `description`, and `generated`. On top of that:
+These are project conventions layered on OKF's optional metadata and free-form
+body; the validator enforces the listed requirements:
 
 | Type | Also required |
 | --- | --- |
@@ -67,6 +68,9 @@ Every concept carries `title`, `description`, and `generated`. On top of that:
 | `Suppression Record` | A `reason` key |
 | `Workflow Decision` | The three resolution body sections |
 | `Reference Audit` | The coverage matrix header row |
+
+Every concept also carries `title`, `description`, and `generated` by project
+convention, although OKF v0.2 requires only `type`.
 
 # Status transitions
 

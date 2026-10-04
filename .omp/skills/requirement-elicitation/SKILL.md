@@ -18,13 +18,13 @@ Requirement = concept in `docs/knowledge/requirements/`, not a chat sentence. Ch
 7. **State out of scope.** The adjacent feature deliberately not building, so next session does not quietly add it.
 8. **Set `status: draft`.** Promotion to `stable` = human gate.
 
-## Acceptance criteria
+## Acceptance
 
-Row per criterion: identifier, checkable statement, check proving it. Check = "review the code" ⇒ not a criterion.
+One row per criterion: stable identifier, checkable statement, and check proving it. A check that says "review the code" is not a criterion.
 
 ## Where the artifact lives
 
-`docs/knowledge/requirements/<id>-<slug>.md`, `type: Requirement`, with `## Oracle` and `## Acceptance criteria` sections — both required by `scripts/okf-validate.ts`.
+`docs/knowledge/requirements/<id>-<slug>.md`, `type: Requirement`, with `## Oracle` and `## Acceptance` sections — both required by `scripts/okf-validate.ts`.
 
 ## Traceability
 
