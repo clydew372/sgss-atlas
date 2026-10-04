@@ -363,7 +363,9 @@ export function groupLocationDetails(
         detailsById,
         (member) => member.area.location_identity,
       )) {
-        sectionGroup.members.push({ dataset, detail: areaDetail });
+        if (areaDetail.area.encounter_source.status !== "no_table") {
+          sectionGroup.members.push({ dataset, detail: areaDetail });
+        }
       }
     }
 
@@ -374,7 +376,12 @@ export function groupLocationDetails(
       if (missingSection !== undefined) {
         throw new ApiError(`Area ${id} references missing section ${missingSection}`);
       }
-      if (identity.section_ids.length === 0) group.pageAreas.push({ dataset, detail: areaDetail });
+      if (
+        identity.section_ids.length === 0 &&
+        areaDetail.area.encounter_source.status !== "no_table"
+      ) {
+        group.pageAreas.push({ dataset, detail: areaDetail });
+      }
     }
   }
 

@@ -121,18 +121,23 @@ the player-facing page does not render a service-status panel or fetch them.
 
 The browser uses one flat Area selector of eligible mapped pages plus raw
 non-mapped slot-bearing zones. Selecting a page loads its complete page detail
-and presents all published section membership inside one unified location
-encounter table, with one outer header/footer and one horizontal scroll region.
-Verified consecutive numeric floors with exact-identical display charts may
-share an internal range-labelled section showing actual coverage. Other
-floor/range/member sections remain identifiable inside that same table. Each
+and presents encounter-table entries inside one unified location encounter
+table, with one outer header/footer and one horizontal scroll region. Mapped
+members whose encounter source is explicitly `no_table` are omitted from the
+display; unresolved sources and listed tables with no slots retain their
+distinct feedback when a member table is present. Verified consecutive numeric
+floors with exact-identical display charts may share an internal range-labelled
+section showing actual coverage. Other floor/range/member sections remain
+identifiable inside that same table only when they contain a visible member
+table. Floors and sections with no visible encounter-table entries are omitted
+rather than rendered as empty headings or “not published” placeholders. Each
 floor presents normal encounters first, then separately identified swarm/sound
 methods. All source-zone slots, rates, and provenance remain associated with
-their independent dataset/member; the unified presentation does not concatenate
-them. Differing facts, missing/empty/uninspected sources and non-floor rooms
-retain their own internal sections and feedback. Raw fallback labels retain the
-ROM name and zone ID. This is a display-only change; there is no API or
-persistence change.
+their independent dataset/member; the unified presentation does not
+concatenate them. Differing facts and unresolved, published-empty, or
+uninspected sources retain their own internal sections and feedback. Raw
+fallback labels retain the ROM name and zone ID. This is a display-only change;
+there is no API or persistence change.
 
 The producer's v9 crosswalk now supplies source-backed identities for 484 of 540
 ROM areas: 252 map to named article sections and 232 to article-level pages; 56

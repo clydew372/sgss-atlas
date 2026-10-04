@@ -48,6 +48,7 @@ function area(
   options: {
     name?: string;
     identity?: LocationAreaSummary["location_identity"];
+    encounterSource?: LocationAreaSummary["encounter_source"];
     hasEncounters?: boolean;
     matrix?: number;
     event?: number;
@@ -62,7 +63,11 @@ function area(
       event_member: options.event ?? map.event_member,
     },
     location_identity: options.identity ?? { status: "mapped", page_id: 10, section_ids: [] },
-    encounter_source: { status: "table", member: 1, inspection: { status: "complete" } },
+    encounter_source: options.encounterSource ?? {
+      status: "table",
+      member: 1,
+      inspection: { status: "complete" },
+    },
     has_encounters: options.hasEncounters ?? true,
   };
 }
@@ -376,6 +381,38 @@ describe("page encounter grouping", () => {
     ).toEqual([1000]);
     expect(grouped.pageLevel[1]?.entries.map(({ dataset }) => dataset.game.hack)).toEqual([
       "sacred_gold",
+    ]);
+  });
+
+  test("omits explicit no-table members but retains unresolved and listed-empty sources", () => {
+    const noTable = area(1, {
+      identity: { status: "mapped", page_id: 10, section_ids: [4] },
+      encounterSource: { status: "no_table", member: 255 },
+    });
+    const unresolved = area(2, {
+      identity: { status: "mapped", page_id: 10, section_ids: [4] },
+      encounterSource: { status: "unresolved", reason: "missing source mapping" },
+    });
+    const emptyTable = area(3, {
+      identity: { status: "mapped", page_id: 10, section_ids: [4] },
+      hasEncounters: false,
+    });
+    const emptyDetail = detail(emptyTable, []);
+    const grouped = groupLocationDetails([
+      {
+        dataset: sg,
+        detail: {
+          ...pageDetail(
+            [noTable, unresolved, emptyTable],
+            [section(4, ["Johto", "Route 2"], [1, 2, 3])],
+          ),
+          areas: [detail(noTable), detail(unresolved), emptyDetail],
+        },
+      },
+    ]);
+
+    expect(grouped.sections[0]?.members.map(({ entries }) => entries[0]?.detail.area.id)).toEqual([
+      2, 3,
     ]);
   });
 

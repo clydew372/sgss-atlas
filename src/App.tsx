@@ -659,7 +659,7 @@ function MemberCharts({
   );
 }
 
-function PageCharts({
+export function PageCharts({
   groups,
   page,
   datasets,
@@ -667,7 +667,7 @@ function PageCharts({
   readonly groups: LocationPageGroups;
   readonly page: LocationSummary;
   readonly datasets: readonly DatasetIdentity[];
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   const members = [...groups.pageLevel, ...groups.sections.flatMap((section) => section.members)];
   const multipleMembers = new Set(members.map(({ key }) => key)).size > 1;
   const memberLabel = (
@@ -712,19 +712,8 @@ function PageCharts({
         (dataset) =>
           `${locationHeading} · ${sourcePaths} · ${hackName(dataset.game.hack)}: This section is not published in the selected dataset.`,
       );
-    if (sectionMembers.length === 0) {
-      sections.push({
-        label: `${locationHeading} · ${sourcePaths}`,
-        entries: [],
-        format,
-        heading: locationHeading,
-        feedback: [
-          ...missingOwners,
-          `${locationHeading} · ${sourcePaths}: No mapped encounter zones.`,
-        ],
-        pageCategories: true,
-      });
-    }
+    // A section with no visible members has no encounter-table content to render.
+    // In particular, do not replace filtered no-table rows with a placeholder row.
     sectionMembers.forEach((group, memberIndex) => {
       const areaIds = [
         ...new Set(
@@ -750,14 +739,7 @@ function PageCharts({
       });
     });
   }
-  if (sections.length === 0) {
-    sections.push({
-      label: page.canonical_title,
-      entries: [],
-      format: tableFormatFor(page),
-      feedback: [`${page.canonical_title}: No mapped encounter zones.`],
-    });
-  }
+  if (sections.length === 0) return null;
   return <EncounterCharts areaName={page.canonical_title} sections={sections} />;
 }
 
