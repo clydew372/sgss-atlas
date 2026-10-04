@@ -22,6 +22,52 @@
 
 ## 2026-10-04
 
+* **Remove duplicate encounter headings:** User rejected the extra Normal,
+  Sound and Swarm encounter header rows because source method dividers already
+  distinguish those encounters. Removed the added rows, category header
+  references and unused CSS; retained floor headings, ordering, source method
+  dividers and explicit floor/method/species/column/time cell associations.
+  Real-browser comparison across 89 locations/89 tables found no extra category
+  headings, dangling header references, displayed encounter-cell differences
+  or feedback differences. Bell Tower screenshot shows Special Pokémon and
+  Swarm followed directly by the next floor's normal rows. Build and 42 Bun
+  tests passed; browser errors/console are empty. Current display contract and
+  changelog updated; no gameplay facts or API changed. References applied:
+  Tidwell ch. 7, McConnell ch. 7, Beizer ch. 10 and Wiegers/Beatty ch. 13.
+
+* **Unified location encounter table:** User supplied Celestial Tower as a
+  layout example and requested floor sections within one table, with normal
+  encounters separated from swarm/sound per floor. Class: **Requirements** —
+  the preceding correction still emitted separate outer floor tables. The
+  private section renderer now shares one header/footer and horizontal region
+  per location, keeps each floor heading with its rows, and presents Normal,
+  Sound and Swarm categories with original method labels/icons. Existing exact
+  floor-range compression, member projections, feedback and slot shares remain.
+  The table-wide time header covers any source-required or unequal/missing
+  split-time cells; no API, dataset or persistence change. Final production
+  browser sweep: 89 locations, 89 encounter tables, zero before/after displayed
+  cell or feedback differences, broken eight-column grids, alerts or category
+  order defects. Bell Tower retains 122 rows and 1F/Roof feedback; maximum
+  table volume is Mt. Silver Cave's 148 rows. Desktop and final 320px screenshots
+  show Sound/Swarm/next-floor separation; document width remains 320px and
+  focused ArrowRight scrolls the named table region. Browser errors/console
+  are empty. Build, 42 Bun tests and full shared gate passed; one dedicated-DB
+  Rust lifecycle test remains ignored. UI review found no actionable defect
+  from parent-supplied final screenshots/DOM; no independent browser access.
+  Domain review found overlapping rowgroup header associations, category palette
+  inheritance from the first floor and stale System Concept wording. Corrected
+  all three: explicit per-cell header references, per-section palette inheritance
+  and unified-table product wording. Rebuilt-browser sweep checks all 89 pages
+  for missing/duplicate header IDs and wrong floor/category references: zero
+  defects and unchanged facts/feedback. Upper mountainside's category bars
+  match the snow palette `#DCEBEF`.
+  Iteration cleanup removed repeated outer tables, redundant source-path
+  headings, duplicate chart partitioning and obsolete independent-table
+  contract wording. No temporary scripts, new suppressions, measured Rust
+  paths or prompt-shaped artifact changes. References: Celestial Tower
+  (layout only), Tidwell ch. 7, McConnell ch. 7, Beizer ch. 10 and
+  Wiegers/Beatty ch. 13.
+
 * **Shared-floor presentation correction:** User found Bell Tower's repeated
   floor tables and incorrect Cave label. Class: **Requirements** — the previous
   display contract required independent tables and omitted walking-location

@@ -121,13 +121,18 @@ the player-facing page does not render a service-status panel or fetch them.
 
 The browser uses one flat Area selector of eligible mapped pages plus raw
 non-mapped slot-bearing zones. Selecting a page loads its complete page detail
-and presents all published section membership together. Verified canonical
-page titles and exact section `heading_path` values provide navigation labels;
-consecutive numeric floors with exact-identical display charts may share one
-range-labelled table. Their original memberships remain intact and area slots
-are never concatenated or rate-scaled. Differing tables, missing/empty/uninspected
-sources and non-floor rooms remain independent. Raw fallback labels retain the
-ROM name and zone ID.
+and presents all published section membership inside one unified location
+encounter table, with one outer header/footer and one horizontal scroll region.
+Verified consecutive numeric floors with exact-identical display charts may
+share an internal range-labelled section showing actual coverage. Other
+floor/range/member sections remain identifiable inside that same table. Each
+floor presents normal encounters first, then separately identified swarm/sound
+methods. All source-zone slots, rates, and provenance remain associated with
+their independent dataset/member; the unified presentation does not concatenate
+them. Differing facts, missing/empty/uninspected sources and non-floor rooms
+retain their own internal sections and feedback. Raw fallback labels retain the
+ROM name and zone ID. This is a display-only change; there is no API or
+persistence change.
 
 The producer's v9 crosswalk now supplies source-backed identities for 484 of 540
 ROM areas: 252 map to named article sections and 232 to article-level pages; 56
@@ -136,17 +141,23 @@ those identities and retains raw ROM-name/Zone-ID fallbacks only for unresolved
 encounter-bearing areas. It never infers room labels from `rom_name`, guide
 aliases, prose locators, or encounter similarity.[^room-identities]
 
-One Bulbapedia-style table presents Pokémon, a Games group with Sacred Gold and
-Storm Silver cells, Location, Levels, and Rate. Sources remain in the scoped API, not visible disclosures. A colored
-game label means the exact published row exists; a muted label means no matching
-row was published, not impossibility. Merge display rows only when method,
-exact time family/literal, species id/form/name, presence versus zero, rates,
-and complete level sets all match. Differing facts remain hack-specific. Never
-sum identical rates across hacks. Retain split versus all-day separation,
-partial overlays, level gaps, forms, and unknown methods/times. The combined
+One Bulbapedia-style location table presents Pokémon, a Games group with Sacred
+Gold and Storm Silver cells, Location, Levels, and Rate. It has one source-styled
+outer header and footer, and one horizontal scroll region per selected page.
+Sources remain in the scoped API, not visible disclosures. A colored game label
+means the exact published row exists; a muted label means no matching row was
+published, not impossibility. Merge display rows only when method, exact time
+family/literal, species id/form/name, presence versus zero, rates, and complete
+level sets all match. Differing facts remain hack-specific. Never sum identical
+rates across hacks. Retain split versus all-day separation, partial overlays,
+level gaps, forms, and unknown methods/times. Normal encounters precede swarm
+and sound method sections within each floor; do not pool their slots. A single
+table-wide time header covers all internal sections whenever any split-time rate
+is unequal or missing. Equal, present Morning/Day/Night shares may still use
+one spanning rate cell; missing or unequal cells remain explicit. The combined
 projection contains display facts only, never an unlabeled first-hack source
-record. Original slots and provenance stay associated with each dataset in API
-responses and the single-hack aggregation.
+record. Original slots and provenance stay associated with each dataset and
+member in API responses and the single-hack aggregation.
 Rate values remain integer basis points representing published slot shares, not
 encounter frequency; overlay shares are never normalized.
 
@@ -175,22 +186,26 @@ footer and individual method dividers. Method divisions distinguish Surfing,
 Fishing, Rock Smash, Swarm and Special Pokémon. Existing chart groups follow the
 selected table's source divider sequence; missing source categories append in
 deterministic order and intra-category chart order stays stable. Overlays remain
-separate method groups and their shares are unchanged. A source omitting time headings
-gets one header row only if every split row can merge all three equal, present
-shares. Any unequal or missing split cell keeps the time header for legibility.
-The two game columns remain SG/SS; vanilla availability legend text is not
-copied because absence means no matching published row, not impossibility.
-The lookup/palette exports have one coordinated frontend consumer, low
-bottleneck likelihood (in-memory presentation only), and frontend-only blast
-radius; no HTTP or persistence interface changes.
+separate method groups and their shares are unchanged. A source omitting time
+headings may use one header row only when all displayed split rows have three
+equal, present shares. If any split-time cell anywhere in the unified table is
+missing or unequal, keep one table-wide time header and exact cells for every
+section. The two game columns remain SG/SS; vanilla availability legend text is
+not copied because absence means no matching published row, not impossibility.
+The lookup/palette exports have one coordinated frontend consumer, low bottleneck
+likelihood (in-memory presentation only), and frontend-only blast radius; no
+HTTP or persistence interface changes.
 
 `groupFloorTables` compares each member's complete paired display projection,
 dataset/source states and resolved format, retaining original sections and
-rendering representative members only. Section coverage must be verified;
-unresolved guide-block applicability does not invalidate a verified floor name
-or change its published ROM facts. Ranges cover only consecutive, equal floors.
-Bell Tower therefore renders 2F–3F, 4F–5F, 6F, 7F–9F and 10F, not vanilla's
-single 2F–10F table: 5F/6F swarm species and 9F/10F levels differ.
+memberships while representing verified equal floors as one internal
+range-labelled section. Section coverage must be verified; unresolved
+guide-block applicability does not invalidate a verified floor name or change
+its published ROM facts. Ranges cover only consecutive, equal floors. Bell Tower
+therefore renders 2F–3F, 4F–5F, 6F, 7F–9F and 10F as internal sections of one
+location table, not vanilla's single 2F–10F display: 5F/6F swarm species and
+9F/10F levels differ. Celestial Tower is a layout reference only, never an SGSS
+factual or floor-grouping oracle.
 
 Pinned `Catch/entryhs` location parameters supply optional walking labels/icons.
 Floor ranges are expanded for format lookup, including ranges inside `Catch/div`.

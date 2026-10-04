@@ -2,6 +2,26 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-04 — Remove duplicate encounter headers
+
+* Removed the extra Normal/Sound/Swarm encounter heading rows. Floor headings
+  and source method dividers remain in the unified location table, with unchanged
+  encounter ordering, values and explicit cell header associations.
+
+## 2026-10-05 — Unify location encounter tables
+
+* Documented one location-wide encounter table with a single outer header,
+  footer, and horizontal scroll region. Floor/range/member sections remain
+  internal; each floor shows normal encounters before separately identified
+  swarm/sound encounters. One time header covers the table whenever split-time
+  rates are unequal or missing.
+* Kept exact-identity floor compression, per-member source data and provenance,
+  source palettes/icons, and distinct no-table/missing/empty feedback. The
+  Celestial Tower reference is layout-only, not an SGSS factual oracle. No API
+  or persistence contract changed.
+* Read Tidwell *Designing Interfaces* ch. 7, McConnell *Code Complete* ch. 7,
+  and Beizer *Software Testing Techniques* ch. 10.
+
 ## 2026-10-05 — Import canonical locations
 
 * Added the v9 location catalog migration/import projection and explicit
@@ -97,9 +117,10 @@ Notable changes, newest first. One entry per work item.
 
 * Replaced raw-zone navigation with one flat Area selector of eligible canonical
   Bulbapedia pages plus exact raw non-mapped slot-bearing fallbacks. Selecting a
-  place renders every published section and member table together; tables and
-  rates remain independent per zone. Captions visibly identify place, section,
-  zone when needed, and game/version; page links use pinned producer permalinks.
+  place renders every published section and member table together; source-member
+  facts, rates, and provenance remain independent per zone. Captions visibly
+  identify place, section, zone when needed, and game/version; page links use
+  pinned producer permalinks.
 * At that time, the inspected artifacts had 66 eligible mapped pages and 57 raw
   fallbacks (123 paired choices). These counts describe that data snapshot, not
   permanent product constants.
@@ -111,12 +132,13 @@ Notable changes, newest first. One entry per work item.
 * Updated browser-state semantics so Retry refreshes publication, indexes, and
   detail under one browse-refresh epoch, and stale keyed responses cannot
   replace the current selection.
-* Browser verified cave sections and seven independent tables, Mt. Silver's
-  page-level table, raw Lake of Rage zone 88, keyboard selection/scrolling, and
-  no page overflow at 320px. Offline selection hid stale charts; Retry refreshed
-  publication, both indexes, and detail. Delayed cave responses could not
-  replace Mt. Silver. Isolated browser interception sensitized empty/unresolved
-  sources, missing counterparts, and white colspan-3 present-zero cells.
+* Browser verified cave sections and seven source-member encounter charts in
+  that historical layout, Mt. Silver's page-level table, raw Lake of Rage zone
+  88, keyboard selection/scrolling, and no page overflow at 320px. Offline
+  selection hid stale charts; Retry refreshed publication, both indexes, and
+  detail. Delayed cave responses could not replace Mt. Silver. Isolated browser
+  interception sensitized empty/unresolved sources, missing counterparts, and
+  white colspan-3 present-zero cells.
 * At that time, all 66 eligible pages per hack matched producer metadata and
   memberships (82 member zones, 3,559 slots per hack). Local end-to-end p95 with
   full JSON parsing was 42.20 ms for the cave page and 8.48 ms for zone 122

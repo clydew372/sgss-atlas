@@ -33,9 +33,11 @@ sources:
 Atlas presents the currently published Sacred Gold and Storm Silver datasets
 through one flat selector of eligible canonical pages and raw non-mapped
 slot-bearing zones. A selected page presents all its declared sections and
-independent member encounter tables together; facts from different zones are
-never merged into one table. One paired encounter presentation keeps differences
-distinct and makes identical published facts comparable without adding rates.
+independent member encounter facts inside one location-wide table, with internal
+floor/range sections and separate normal, sound and swarm categories. Sharing a
+presentation table never pools source-zone slots, rates or provenance. One paired
+encounter presentation keeps differences distinct and makes identical published
+facts comparable without adding rates.
 Producer provenance remains inspectable through each dataset's scoped API.
 Atlas consumes complete producer-attested datasets but persists and serves only
 the area/encounter and canonical-location projection.[^producer-contract]

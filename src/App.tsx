@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
 
 import {
   ApiError,
@@ -309,10 +309,17 @@ function EncounterChartRow({
   row,
   chart,
   walking,
+  headerContext,
 }: {
   readonly row: CombinedEncounterChartRow;
   readonly chart: Pick<CombinedEncounterChart, "method" | "timeFamily" | "times">;
   readonly walking: TableFormat["walking"];
+  readonly headerContext: {
+    readonly tableId: string;
+    readonly rowId: string;
+    readonly groups: string;
+    readonly timeRow: boolean;
+  };
 }): React.JSX.Element {
   const presentCells = chart.times.flatMap((time) => {
     const cell = row.cells[time];
@@ -326,10 +333,19 @@ function EncounterChartRow({
     `${row.species.name.replaceAll(" ", "_")}_(Pokémon)`,
   )}`;
   const rateTitle = OVERLAY_METHODS.has(chart.method) ? OVERLAY_DESCRIPTION : undefined;
+  const cellHeaders = (column: string, time?: string): string =>
+    `${headerContext.groups} ${headerContext.rowId} ${headerContext.tableId}-${column}${
+      time !== undefined && headerContext.timeRow ? ` ${headerContext.tableId}-${time}` : ""
+    }`.trim();
 
   return (
     <tr>
-      <th scope="row" className="pokemon-cell">
+      <th
+        id={headerContext.rowId}
+        headers={`${headerContext.groups} ${headerContext.tableId}-pokemon`.trim()}
+        scope="row"
+        className="pokemon-cell"
+      >
         <table className="species-layout" role="presentation">
           <tbody>
             <tr>
@@ -366,6 +382,7 @@ function EncounterChartRow({
         return (
           <td
             key={hack}
+            headers={cellHeaders("games")}
             className={`game-cell ${hack}${published ? "" : " inactive-game"}`}
             aria-label={title}
             title={title}
@@ -374,14 +391,17 @@ function EncounterChartRow({
           </td>
         );
       })}
-      <td className="location-cell">
+      <td className="location-cell" headers={cellHeaders("location")}>
         <MethodLocation method={chart.method} walking={walking} />
       </td>
-      <td className="levels-cell">{levels}</td>
+      <td className="levels-cell" headers={cellHeaders("levels")}>
+        {levels}
+      </td>
       {equalTimeRate !== null ? (
         <td
           className="rate-cell all-day-rate"
           colSpan={3}
+          headers={cellHeaders("rate")}
           aria-label={`Morning, Day, Night: ${formatChartRate(equalTimeRate)}`}
           title={`${rateTitle ? `${rateTitle}; ` : ""}Same published share for Morning, Day, Night`}
         >
@@ -394,23 +414,39 @@ function EncounterChartRow({
             <td
               className="rate-cell absent-rate"
               key={time}
+              headers={cellHeaders("rate", time)}
               aria-label={`No ${timeLabel(time)} slot published`}
               title={`No ${timeLabel(time)} slot published`}
             >
               —
             </td>
           ) : (
-            <td className={`rate-cell ${time}-rate`} key={time} title={rateTitle}>
+            <td
+              className={`rate-cell ${time}-rate`}
+              headers={cellHeaders("rate", time)}
+              key={time}
+              title={rateTitle}
+            >
               {formatChartRate(cell.rateBp)}
             </td>
           );
         })
       ) : chart.timeFamily === "all" ? (
-        <td className="rate-cell all-day-rate" colSpan={3} title={rateTitle}>
+        <td
+          className="rate-cell all-day-rate"
+          headers={cellHeaders("rate")}
+          colSpan={3}
+          title={rateTitle}
+        >
           {formatChartRate(row.cells["all"]?.rateBp ?? 0)}
         </td>
       ) : (
-        <td className="rate-cell unknown-time-rate" colSpan={3} title={rateTitle}>
+        <td
+          className="rate-cell unknown-time-rate"
+          headers={cellHeaders("rate")}
+          colSpan={3}
+          title={rateTitle}
+        >
           {`${timeLabel(chart.times[0] ?? "")}: ${formatChartRate(
             row.cells[chart.times[0] ?? ""]?.rateBp ?? 0,
           )}`}
@@ -420,36 +456,56 @@ function EncounterChartRow({
   );
 }
 
-function EncounterCharts({
-  areaName,
-  entries,
-  format,
-}: {
-  readonly areaName: string;
+interface EncounterSection {
+  readonly label: string;
   readonly entries: readonly {
     readonly dataset: DatasetIdentity;
     readonly detail: AreaDetail;
   }[];
   readonly format: TableFormat;
+  readonly heading?: string;
+  readonly feedback?: readonly string[];
+  /** Page tables separate normal, sound, and swarm charts within each member. */
+  readonly pageCategories?: boolean;
+}
+
+function encounterCategory(method: string): "normal" | "sound" | "swarm" {
+  if (method === "swarm" || method === "surf_swarm") return "swarm";
+  if (method === "meridian_sound" || method === "pastoral_sound") return "sound";
+  return "normal";
+}
+
+function EncounterCharts({
+  areaName,
+  sections,
+}: {
+  readonly areaName: string;
+  readonly sections: readonly EncounterSection[];
 }): React.JSX.Element {
-  const charts = orderChartsForLocation(
-    buildCombinedEncounterCharts(
-      entries.map(({ dataset, detail }) => ({
-        hack: dataset.game.hack,
-        slots: detail.encounters?.slots ?? [],
-      })),
-    ),
-    format,
-  );
-  // Bulbapedia omits the time row for "4"/"no" headers; keep it when a published
-  // row still differs by time, because those cells are unreadable without it.
-  const timeRow =
-    format.timeRow ||
-    charts.some(
-      (chart) =>
-        chart.timeFamily === "split" &&
-        chart.rows.some((row) => sharedTimeRate(row, chart) === null),
+  const tableId = useId();
+  const prepared = sections.map((section) => {
+    const charts = orderChartsForLocation(
+      buildCombinedEncounterCharts(
+        section.entries.map(({ dataset, detail }) => ({
+          hack: dataset.game.hack,
+          slots: detail.encounters?.slots ?? [],
+        })),
+      ),
+      section.format,
     );
+    return { ...section, charts };
+  });
+  // One time header governs all sections; a differing rate requires time labels
+  // even when its source article omits that row.
+  const timeRow = prepared.some(
+    ({ format, charts }) =>
+      format.timeRow ||
+      charts.some(
+        (chart) =>
+          chart.timeFamily === "split" &&
+          chart.rows.some((row) => sharedTimeRate(row, chart) === null),
+      ),
+  );
   const headingRows = timeRow ? 2 : 1;
 
   return (
@@ -462,8 +518,8 @@ function EncounterCharts({
       <table
         className="encounter-chart"
         aria-label={`${areaName} wild Pokémon`}
-        data-theme={format.theme}
-        style={paletteStyle(format.theme, "location")}
+        data-theme={prepared[0]?.format.theme ?? FALLBACK_FORMAT.theme}
+        style={paletteStyle(prepared[0]?.format.theme ?? FALLBACK_FORMAT.theme, "location")}
       >
         <colgroup>
           <col />
@@ -474,19 +530,25 @@ function EncounterCharts({
         </colgroup>
         <thead>
           <tr>
-            <th scope="col" rowSpan={headingRows} className="pokemon-heading">
+            <th
+              id={`${tableId}-pokemon`}
+              scope="col"
+              rowSpan={headingRows}
+              className="pokemon-heading"
+            >
               Pokémon
             </th>
-            <th scope="colgroup" rowSpan={headingRows} colSpan={2}>
+            <th id={`${tableId}-games`} scope="colgroup" rowSpan={headingRows} colSpan={2}>
               Games
             </th>
-            <th scope="col" rowSpan={headingRows}>
+            <th id={`${tableId}-location`} scope="col" rowSpan={headingRows}>
               Location
             </th>
-            <th scope="col" rowSpan={headingRows}>
+            <th id={`${tableId}-levels`} scope="col" rowSpan={headingRows}>
               Levels
             </th>
             <th
+              id={`${tableId}-rate`}
               scope="colgroup"
               colSpan={3}
               className="rate-heading"
@@ -501,7 +563,12 @@ function EncounterCharts({
               {(["morning", "day", "night"] as const).map((time) => {
                 const icon = encounterPresentation.icons[time];
                 return (
-                  <th scope="col" className={`time-heading ${time}-heading`} key={time}>
+                  <th
+                    id={`${tableId}-${time}`}
+                    scope="col"
+                    className={`time-heading ${time}-heading`}
+                    key={time}
+                  >
                     <img
                       src={`/encounter-icons/bulbagarden/${icon.filename}`}
                       width={icon.width}
@@ -514,40 +581,98 @@ function EncounterCharts({
             </tr>
           )}
         </thead>
-        {charts.map((chart, chartIndex) => {
-          const section = methodSection(chart.method, format);
-          const previousChart = charts[chartIndex - 1];
-          const previous = previousChart ? methodSection(previousChart.method, format) : null;
-          const showSection =
-            section !== null &&
-            (section.label !== previous?.label || section.type !== previous.type);
-          const locationLabel =
-            ["grass", "cave", "building"].includes(chart.method) && format.walking !== undefined
-              ? format.walking.label
-              : methodLabel(chart.method);
-          const groupLabel = `${locationLabel} · ${
-            chart.timeFamily === "split" ? "Morning, Day, Night" : timeLabel(chart.times[0] ?? "")
-          }`;
+        {prepared.map((section, sectionIndex) => {
+          const floorId = `${tableId}-floor-${sectionIndex}`;
+          const categoryCharts = section.pageCategories
+            ? (["normal", "sound", "swarm"] as const).flatMap((category) => {
+                const charts = section.charts.filter(
+                  (chart) => encounterCategory(chart.method) === category,
+                );
+                return charts.length === 0 ? [] : [{ category, charts }];
+              })
+            : [{ category: null, charts: section.charts }];
           return (
             <tbody
-              key={`${chart.method}-${chart.timeFamily}-${chart.times[0] ?? ""}`}
-              aria-label={groupLabel}
+              key={`${section.label}-${sectionIndex}`}
+              aria-label={section.label}
+              style={paletteStyle(section.format.theme, "location")}
             >
-              {showSection && (
-                <tr className="method-row" data-div={section.type}>
-                  <th scope="rowgroup" colSpan={8} style={paletteStyle(section.type, "div")}>
-                    {section.label}
+              {section.heading !== undefined && (
+                <tr className="location-row">
+                  <th
+                    scope="rowgroup"
+                    id={floorId}
+                    colSpan={8}
+                    style={paletteStyle(section.format.theme, "location")}
+                  >
+                    {section.heading}
                   </th>
                 </tr>
               )}
-              {chart.rows.map((row, rowIndex) => (
-                <EncounterChartRow
-                  key={`${row.species.id}-${row.species.form}-${rowIndex}`}
-                  row={row}
-                  chart={chart}
-                  walking={format.walking}
-                />
+              {section.feedback?.map((message, feedbackIndex) => (
+                <tr className="feedback-row" key={`${message}-${feedbackIndex}`}>
+                  <td colSpan={8}>{message}</td>
+                </tr>
               ))}
+              {categoryCharts.map(({ category, charts }) => {
+                let methodId: string | null = null;
+                return (
+                  <Fragment key={category ?? "all"}>
+                    {charts.map((chart, chartIndex) => {
+                      const sectionHeading = methodSection(chart.method, section.format);
+                      const previousChart = charts[chartIndex - 1];
+                      const previous = previousChart
+                        ? methodSection(previousChart.method, section.format)
+                        : null;
+                      const showSection =
+                        sectionHeading !== null &&
+                        (previous === null ||
+                          sectionHeading.label !== previous.label ||
+                          sectionHeading.type !== previous.type);
+                      if (showSection) {
+                        methodId = `${tableId}-method-${sectionIndex}-${category ?? "all"}-${chartIndex}`;
+                      } else if (sectionHeading === null) {
+                        methodId = null;
+                      }
+                      const groups = [
+                        ...(section.heading !== undefined ? [floorId] : []),
+                        ...(methodId !== null ? [methodId] : []),
+                      ].join(" ");
+                      return (
+                        <Fragment
+                          key={`${chart.method}-${chart.timeFamily}-${chart.times[0] ?? ""}`}
+                        >
+                          {showSection && (
+                            <tr className="method-row" data-div={sectionHeading.type}>
+                              <th
+                                id={methodId ?? undefined}
+                                colSpan={8}
+                                style={paletteStyle(sectionHeading.type, "div")}
+                              >
+                                {sectionHeading.label}
+                              </th>
+                            </tr>
+                          )}
+                          {chart.rows.map((row, rowIndex) => (
+                            <EncounterChartRow
+                              key={`${chart.method}-${row.species.id}-${row.species.form}-${rowIndex}`}
+                              row={row}
+                              chart={chart}
+                              walking={section.format.walking}
+                              headerContext={{
+                                tableId,
+                                rowId: `${tableId}-row-${sectionIndex}-${category ?? "all"}-${chartIndex}-${rowIndex}`,
+                                groups,
+                                timeRow,
+                              }}
+                            />
+                          ))}
+                        </Fragment>
+                      );
+                    })}
+                  </Fragment>
+                );
+              })}
             </tbody>
           );
         })}
@@ -582,25 +707,29 @@ function MemberCharts({
   readonly datasets: readonly DatasetIdentity[];
   readonly format: TableFormat;
 }): React.JSX.Element {
+  const feedback = HACKS.flatMap((hack) => {
+    const dataset = datasets.find((candidate) => candidate.game.hack === hack);
+    const entry = group.entries.find((candidate) => candidate.dataset.game.hack === hack);
+    const message =
+      dataset === undefined
+        ? "No published dataset is available."
+        : entry === undefined
+          ? "This zone is not published for this place in the selected dataset."
+          : encounterFeedback(entry.detail);
+    return message === null ? [] : [`${label} · ${hackName(hack)}: ${message}`];
+  });
+  const hasEncounters = group.entries.some(
+    ({ detail }) => (detail.encounters?.slots.length ?? 0) > 0,
+  );
   return (
     <div className="zone-detail">
-      {HACKS.map((hack) => {
-        const dataset = datasets.find((candidate) => candidate.game.hack === hack);
-        const entry = group.entries.find((candidate) => candidate.dataset.game.hack === hack);
-        const message =
-          dataset === undefined
-            ? "No published dataset is available."
-            : entry === undefined
-              ? "This zone is not published for this place in the selected dataset."
-              : encounterFeedback(entry.detail);
-        return message === null ? null : (
-          <p className="empty-state" key={hack}>
-            {label} · {hackName(hack)}: {message}
-          </p>
-        );
-      })}
-      {group.entries.some(({ detail }) => (detail.encounters?.slots.length ?? 0) > 0) && (
-        <EncounterCharts areaName={label} entries={group.entries} format={format} />
+      {feedback.map((message) => (
+        <p className="empty-state" key={message}>
+          {message}
+        </p>
+      ))}
+      {hasEncounters && (
+        <EncounterCharts areaName={label} sections={[{ label, entries: group.entries, format }]} />
       )}
     </div>
   );
@@ -629,65 +758,101 @@ function PageCharts({
       ...(multipleMembers ? [`${ids.length > 1 ? "Zones" : "Zone"} ${ids.join(", ")}`] : []),
     ].join(" · ");
   };
-  const floorTables = groupFloorTables(groups.sections, page);
-  return (
-    <>
-      {groups.pageLevel.map((group) => (
-        <MemberCharts
-          key={group.key}
-          group={group}
-          label={memberLabel(group)}
-          datasets={datasets}
-          format={tableFormatFor(page)}
-        />
-      ))}
-      {floorTables.map(
-        ({ key, heading, floorLabel, sections, members: sectionMembers, format }) => {
-          const owners = sections[0]?.datasets ?? [];
-          const resolvedFormat =
-            floorLabel !== null &&
-            format.walking !== undefined &&
-            /^B?\d+F(?:-B?\d+F)?$/.test(format.walking.label)
-              ? { ...format, walking: { ...format.walking, label: floorLabel } }
-              : format;
-          return (
-            <div className="location-section" key={key}>
-              <h4>{heading}</h4>
-              {datasets
-                .filter((dataset) => !owners.some((owner) => owner.id === dataset.id))
-                .map((dataset) => (
-                  <p className="empty-state" key={dataset.id}>
-                    {hackName(dataset.game.hack)}: This section is not published in the selected
-                    dataset.
-                  </p>
-                ))}
-              {sectionMembers.length === 0 && <p>No mapped encounter zones.</p>}
-              {sectionMembers.map((group, memberIndex) => {
-                const areaIds = [
-                  ...new Set(
-                    sections.flatMap((section) =>
-                      (section.members[memberIndex]?.entries ?? []).map(
-                        ({ detail }) => detail.area.id,
-                      ),
-                    ),
-                  ),
-                ];
-                return (
-                  <MemberCharts
-                    key={group.key}
-                    group={group}
-                    label={memberLabel(group, [heading], areaIds)}
-                    datasets={datasets}
-                    format={resolvedFormat}
-                  />
-                );
-              })}
-            </div>
-          );
-        },
-      )}
-    </>
-  );
+  const sections: EncounterSection[] = [];
+  for (const group of groups.pageLevel) {
+    const label = memberLabel(group);
+    sections.push({
+      label,
+      entries: group.entries,
+      format: tableFormatFor(page),
+      feedback: memberFeedback(group, label, datasets),
+      pageCategories: true,
+    });
+  }
+  for (const floorTable of groupFloorTables(groups.sections, page)) {
+    const { heading, floorLabel, sections: sourceSections, members: sectionMembers } = floorTable;
+    const locationHeading = floorLabel ?? heading;
+    const sourcePaths = sourceSections
+      .map(({ section }) => section.heading_path.join(" → "))
+      .join(" | ");
+    const owners = sourceSections[0]?.datasets ?? [];
+    const format =
+      floorLabel !== null &&
+      floorTable.format.walking !== undefined &&
+      /^B?\d+F(?:-B?\d+F)?$/.test(floorTable.format.walking.label)
+        ? { ...floorTable.format, walking: { ...floorTable.format.walking, label: floorLabel } }
+        : floorTable.format;
+    const missingOwners = datasets
+      .filter((dataset) => !owners.some((owner) => owner.id === dataset.id))
+      .map(
+        (dataset) =>
+          `${locationHeading} · ${sourcePaths} · ${hackName(dataset.game.hack)}: This section is not published in the selected dataset.`,
+      );
+    if (sectionMembers.length === 0) {
+      sections.push({
+        label: `${locationHeading} · ${sourcePaths}`,
+        entries: [],
+        format,
+        heading: locationHeading,
+        feedback: [
+          ...missingOwners,
+          `${locationHeading} · ${sourcePaths}: No mapped encounter zones.`,
+        ],
+        pageCategories: true,
+      });
+    }
+    sectionMembers.forEach((group, memberIndex) => {
+      const areaIds = [
+        ...new Set(
+          sourceSections.flatMap((sourceSection) =>
+            (sourceSection.members[memberIndex]?.entries ?? []).map(({ detail }) => detail.area.id),
+          ),
+        ),
+      ];
+      const label = memberLabel(group, [sourcePaths], areaIds);
+      sections.push({
+        label,
+        entries: group.entries,
+        format,
+        heading:
+          sectionMembers.length > 1
+            ? `${locationHeading} · Zones ${areaIds.join(", ")}`
+            : locationHeading,
+        feedback: [
+          ...(memberIndex === 0 ? missingOwners : []),
+          ...memberFeedback(group, label, datasets),
+        ],
+        pageCategories: true,
+      });
+    });
+  }
+  if (sections.length === 0) {
+    sections.push({
+      label: page.canonical_title,
+      entries: [],
+      format: tableFormatFor(page),
+      feedback: [`${page.canonical_title}: No mapped encounter zones.`],
+    });
+  }
+  return <EncounterCharts areaName={page.canonical_title} sections={sections} />;
+}
+
+function memberFeedback(
+  group: ZoneGroup,
+  label: string,
+  datasets: readonly DatasetIdentity[],
+): readonly string[] {
+  return HACKS.flatMap((hack) => {
+    const dataset = datasets.find((candidate) => candidate.game.hack === hack);
+    const entry = group.entries.find((candidate) => candidate.dataset.game.hack === hack);
+    const message =
+      dataset === undefined
+        ? "No published dataset is available."
+        : entry === undefined
+          ? "This zone is not published for this place in the selected dataset."
+          : encounterFeedback(entry.detail);
+    return message === null ? [] : [`${label} · ${hackName(hack)}: ${message}`];
+  });
 }
 
 function EncounterDetailSection({

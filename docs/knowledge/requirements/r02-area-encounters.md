@@ -24,12 +24,17 @@ stores the area/encounter projection and publishes that dataset for its hack.
 The browser MUST use the published Sacred Gold and Storm Silver datasets
 automatically and offer one flat Area selector containing eligible canonical
 pages plus exact raw-zone fallbacks for non-mapped slot-bearing areas. Selecting
-a page presents all declared membership on one page. Verified, consecutive named
-floors may share one display table only when every published display fact matches;
-different zone slots are never pooled and differing tables remain independent.
-Encounter facts remain faithful to their published meaning. Origins remain
-available through the scoped API. ROM extraction and schema ownership remain
-with `sgss-data`.
+a page presents all declared membership in one unified encounter table with one
+table-wide header and footer and one horizontal scroll region. Internal sections
+preserve source floor/range/member identity. For each floor, normal encounters
+precede swarm/sound rows using existing method dividers, without additional
+Normal/Sound/Swarm encounter headers. Method facts and slots remain independent.
+Verified, consecutive named floors may share an internal
+range section only when every published display fact matches; different member
+data is never pooled. Encounter facts remain faithful to their published
+meaning. Origins remain available through the scoped API. ROM extraction and
+schema ownership remain with `sgss-data`. This display contract makes no API or
+persistence change.
 
 The [ingestion and serving architecture](../architecture/dataset-ingestion-and-area-serving.md)
 defines the authoritative import, persistence, HTTP, and display contracts.
@@ -57,7 +62,7 @@ limits are recorded in the architecture and linked attestations.
 | AC-4 | Publication changes atomically on successful import, preserves history, and never guesses among ambiguous historical identities. | Import success/rollback, history, and migration cases. |
 | AC-5 | Dataset, area, and canonical-location routes require explicit identity scope, return deliberate JSON 400/404 responses, and do not fall through to static HTML. | Exercise route boundary cases against the running API. |
 | AC-6 | Missing publication/page/member/table, published-empty data, zero-share slots, failures, retries, and late responses retain distinct behavior; retry refreshes publication and index, and stale responses cannot replace the current selection. | API fixtures and running-browser state transitions. |
-| AC-7 | The browser uses the published pair, offers one flat Area selector of eligible canonical pages and raw non-mapped slot-bearing fallbacks, presents all membership without descriptive table captions, consolidates only exact-identical consecutive floor tables with explicit floor coverage, and preserves encounter facts without cross-zone rate merging. | Compare choices and rendered facts with both scoped APIs; inspect floor coverage, rates, overlays and keyboard behavior on the running surface. |
+| AC-7 | The browser uses the published pair, offers one flat Area selector of eligible canonical pages and raw non-mapped slot-bearing fallbacks, presents all membership in one unified location table with one header/footer and horizontal scroll region, consolidates only exact-identical consecutive floor tables into internal range sections with explicit coverage, separates normal from swarm/sound encounters per floor, and preserves encounter facts without cross-zone rate or provenance merging. A table-wide time header is present whenever any split-time rate is unequal or missing. | Compare choices and rendered facts with both scoped APIs; inspect internal floor coverage, per-floor methods, rates, source formatting, feedback states, and keyboard behavior on the running surface. |
 | AC-8 | Atlas has no competing ROM extraction/schema owner; imports use the sibling `sgss-data` producer. | Workspace and command review. |
 | AC-9 | Area and canonical page detail query counts are bounded independently of slot count and the documented local p95 budgets hold. | Query instrumentation and the [area API attestation](../computations/bench-area-api-attestation.md). |
 
@@ -79,9 +84,9 @@ limits are recorded in the architecture and linked attestations.
   coordinates, completeness flags, or extraction counts.
 * Consolidate only verified numeric floor sections with nonempty, completely
   inspected tables. Match full per-member paired charts, dataset presence,
-  source states and table format; retain every original section/zone identity.
-  Never bridge missing floors or hide a species, overlay, rate, level, form or
-  time difference to reproduce a vanilla floor range.
+  source states and table format; retain every original section/zone identity
+  inside the unified table. Never bridge missing floors or hide a species,
+  overlay, rate, level, form or time difference to reproduce a vanilla range.
 * The optional API region filter remains available; the browser does not send
   it or group selector options by region.
 
@@ -93,9 +98,13 @@ The presentation follows each location's pinned Bulbapedia HeartGold/SoulSilver
 Catch table forms, not one global Route 31 style. Match header/border/footer
 palettes, section-specific themes, method-divider colors and source-backed
 walking location labels/icons. Named floor labels describe actual displayed
-coverage, not the internal walking method. Honor the source's
-time-header choice unless hack rows require separate time cells; never hide a
-time distinction to imitate a vanilla table. Bulbapedia encounter values and
-HG/SS availability are not Atlas facts. Producer-unbound subareas do not acquire
-new identities from table styling; a page-level combined zone uses the article
-default, not a guessed subarea.
+coverage, not the internal walking method. Preserve the source's per-location
+palette and icons, while using one unified table frame and one table-wide time
+header whenever any split-time rate is unequal or missing. Equal, present
+Morning/Day/Night shares may still occupy one spanning rate cell; missing or
+unequal cells remain explicit. Do not pool method slots or source identities.
+Encounter facts and HG/SS availability are not derived from the wiki. Bulbapedia
+tables, including Celestial Tower, are layout references only, not SGSS factual
+oracles. Producer-unbound subareas do not acquire new identities from table
+styling; a page-level combined zone uses the article default, not a guessed
+subarea.

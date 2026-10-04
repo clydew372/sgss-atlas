@@ -4,12 +4,17 @@ SGSS Atlas is a browser viewer for published area and wild-encounter data from
 the Pokémon Sacred Gold and Storm Silver ROM hacks. The browser automatically
 uses each hack's published dataset and offers one flat Area list spanning
 Johto, Kanto, and Postgame. Only areas with encounter slots in at least one
-hack appear; there are no version dropdowns or region menu. One table presents each hack's published
-facts side by side; matching facts may share a row, while differing facts remain
-hack-specific. The table style follows
-[Bulbapedia's Route 31 tables](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_31).
-Producer provenance remains inspectable per source row through the scoped API. This is not a geographic
-map or a general game guide.
+hack appear; there are no version dropdowns or region menu. Each selected
+location renders one unified encounter table with its single source-styled
+header and footer and one horizontal scroll region. Floor, range, and member
+sections stay inside that table; normal rows precede swarm/sound rows using the
+existing method dividers, without extra category headers. One time header covers the whole table
+whenever any displayed split-time rates are unequal or missing. Matching facts
+may share a row, while differing facts remain hack-specific. The
+Bulbapedia [Celestial Tower table](https://bulbapedia.bulbagarden.net/wiki/Celestial_Tower)
+is a layout example only, not an SGSS factual oracle. Producer provenance
+remains inspectable per source row through the scoped API. This is not a
+geographic map or a general game guide.
 
 Atlas imports the producer's complete, attested schema-versioned dataset, but stores
 and serves only the area/encounter projection. ROM extraction, schema
@@ -82,8 +87,12 @@ cached alongside it. The script uses Bun's standard APIs, with no third-party
 dependencies. The generated catalog records all 143 articles, including the 42
 without HGSS Catch tables, and resolves 141 tables across the other 101 pages.
 These formats are decorative; encounter data and game availability remain the
-producer's facts. A time header stays visible when hack rates require it.
-Walking location labels/icons also follow the pinned source. Consecutive named
-floors share a table only when all published paired encounter facts and source
-states match. Actual floor coverage is shown; rates are never added across
-areas, and differing floor or overlay tables remain separate.
+producer's facts. One time header stays visible across the unified table when
+any split-time rates are unequal or missing. Verified consecutive named floors
+share an internal range section only when all published paired encounter facts
+and source states match. The one location table retains each source floor/range/
+member section, with normal encounters first and swarm/sound explicitly
+separated per floor. Actual floor coverage is shown; rates and source
+provenance are never pooled across areas. Source palettes, table artwork, and
+walking labels/icons remain location/method-specific, and source layouts do not
+assert SGSS encounter facts.

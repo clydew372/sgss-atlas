@@ -120,8 +120,8 @@ unchanged.
 | --- | --- |
 | Split-time row has published Morning, Day, and Night cells with identical shares | One white rate cell spans all three time columns and shows the share once; its accessible label identifies all three times. |
 | All three cells publish zero | Merge as above and show `0%`, never an absence dash. |
-| Any time cell is missing, including all three missing | Keep separate time cells and explicit absence dashes; absence cannot satisfy equality. |
-| Any published share differs, including a one-basis-point difference | Keep the three time cells with their existing time backgrounds and exact percentages. |
+| Any split-time rate anywhere in the unified location table is unequal or missing | Show one table-wide time header so the distinction is visible for every section; retain separate time cells and explicit absence dashes on affected rows. |
+| All displayed split-time rows have three present, identical shares and the source format omits time headings | A single header row is sufficient; each equal rate may span the three time columns. |
 | Row uses `all` or an unknown time literal | Retain the existing rendering; do not reclassify it as equal split-time data. |
 
 Browser obligations: verify a real equal-rate row and an unequal-rate row against
@@ -147,11 +147,17 @@ Inspect the built surface at desktop and 320px widths.
 5. Retry increments the shared browse-refresh epoch, refreshing publication,
    indexes and selected detail. Ready data whose key does not match the current
    pair/selection/epoch cannot render; late responses cannot replace newer state.
-6. Ready page details present all section membership. Exact-identical consecutive
-   numeric floor tables may share a range-labelled display; other member tables
-   and raw details remain independent. Missing members/publication, no-table,
-   published-empty, unresolved source/inspection, and request failure remain
-   distinct. Any required pair request failure blocks partial paired content.
+6. Ready page details present all section membership inside one unified location
+   encounter table, with one outer header/footer and one horizontal scroll
+   region. Internal sections retain each source floor/range/member identity.
+   Exact-identical consecutive numeric floor tables may share an internal
+   range-labelled section with explicit coverage; other source sections remain
+   individually identifiable within the table. For each floor, normal
+   encounters come first, followed by explicitly separated swarm/sound methods.
+   This arrangement never combines member slots, source provenance, or rates.
+   Missing members/publication, no-table, published-empty, unresolved
+   source/inspection, and request failure remain distinct. Any required pair
+   request failure blocks partial paired content.
 7. Keyboard users can reach the labelled Area control, species/method links,
    and horizontal chart scroll region; focus remains visible.
 
@@ -164,18 +170,21 @@ and divider fidelity; gameplay facts continue to use the producer oracle.
 
 | Condition | Required display |
 | --- | --- |
-| Exact article revision and section has a covered table label | Use that section's theme and time-header flag. |
-| Combined floor heading covers the section leaf | Use the combined table; do not confuse 1F with B1F. |
-| Qualified section leaf starts with a table floor label | Use that floor's table, e.g. 1F before rival battle. |
+| Exact article revision and section has a covered table label | Use that section's palette/divider sequence and time-header preference, subject to the unified table's unequal/missing-rate rule. |
+| Combined floor heading covers the section leaf | Use the covered source format within the unified table; do not confuse 1F with B1F. |
+| Qualified section leaf starts with a table floor label | Use that floor's covered format within the unified table, e.g. 1F before rival battle. |
 | No section match; source tables agree on theme | Use the article's first table format. |
 | No section match; source table themes differ | Use the article's infobox type; do not invent subarea bindings. |
 | Unknown revision/page or no HGSS table | Use the template's documented road default. |
-| Source includes the time header | Keep Morning/Day/Night headers, even if all shares merge. |
-| Source omits it and all split rows have three equal, present shares | Use one header row; rates span three columns. |
-| Source omits it but a split row has missing or unequal shares | Keep time headers and exact cells; no vanilla-style collapse of hack facts. |
-| Consecutive verified numeric floors; complete nonempty member tables; all paired display facts/states/formats match | Share one representative table and label the actual floor range; retain original sections and zone IDs. |
-| Missing floor, differing walking/overlay chart, dataset presence, rate, time, levels, species/form or format | Keep independent tables; never add rates or fabricate contiguous coverage. |
-| Empty/uninspected tables or non-floor section leaves | Preserve individual headings and feedback. |
+| Source includes the time header, or any split-time rate in the unified table is unequal/missing | Keep one table-wide Morning/Day/Night header and exact per-row cells; do not hide hack distinctions. |
+| Source omits the time header and all displayed split-time rows have three equal, present shares | A single header row is sufficient; equal row rates may span three columns. |
+| Consecutive verified numeric floors; complete nonempty member tables; all paired display facts/states/formats match | Render one location table with an internal range section labelled for actual floor coverage; retain original sections and zone IDs. |
+| Missing floor, differing walking/overlay chart, dataset presence, rate, time, levels, species/form or format | Keep member facts distinct in their internal floor/member sections; never add rates or fabricate contiguous coverage. |
+| Empty/uninspected tables or non-floor section leaves | Preserve individual headings and feedback inside the location table; do not collapse the location-level no-table/missing/empty distinction. |
+| Floor has normal and swarm/sound encounters | Show normal rows first, then sound and swarm rows using the existing source method dividers; do not add redundant Normal/Sound/Swarm encounter headers or pool slots. |
+| Multiple methods in one floor rowgroup | Explicit cell header references name only that cell's floor, method, species, column and applicable time; no preceding unrelated method leaks into its associations. |
+| Internal sections have different source themes | Floor rows inherit their own resolved section palette; the single outer table keeps its own palette and method dividers retain their source palettes. |
+| Bulbapedia Celestial Tower table | Layout example only; it supplies no SGSS encounter facts or floor grouping oracle. |
 | Known source floor walking label with mapped floor leaf/range | Use the actual displayed floor label and source stairs icon; internal method remains unchanged. |
 | Cave, water, rod or overlay source presentation | Preserve its own location label/icon; a tower override never relabels other methods. |
 
