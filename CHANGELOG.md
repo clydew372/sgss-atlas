@@ -2,6 +2,12 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-04 — Name canonical membership checks
+
+* Extracted the mapped-to-page predicate and the index/page-detail membership
+  checks into named functions. Kept validation order and runtime error text
+  unchanged.
+
 
 ## 2026-10-04 — Share location and list SQL projections
 

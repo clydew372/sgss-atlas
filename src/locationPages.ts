@@ -113,8 +113,7 @@ function resolveSectionMembers<T>(
     if (
       area === undefined ||
       !pageAreaIds.has(areaId) ||
-      identity?.status !== "mapped" ||
-      identity.page_id !== page.page_id ||
+      !isMappedToPage(identity, page.page_id) ||
       !identity.section_ids.includes(section.section_id)
     ) {
       throw new ApiError(
@@ -154,6 +153,73 @@ function assertSamePageMetadata(previous: LocationSummary, next: LocationSummary
     );
   }
 }
+/** A canonical identity that names a page. */
+type MappedIdentity = Extract<LocationIdentity, { readonly status: "mapped" }>;
+
+/** Whether a zone's canonical identity maps it to the given page. */
+function isMappedToPage(
+  identity: LocationIdentity | null,
+  pageId: number,
+): identity is MappedIdentity {
+  return identity !== null && identity.status === "mapped" && identity.page_id === pageId;
+}
+
+/** The page a mapped index zone names, after checking that the page and its sections list the zone back. */
+function requireMappingPage(
+  areaId: number,
+  identity: MappedIdentity,
+  pageById: ReadonlyMap<number, LocationSummary>,
+): LocationSummary {
+  const page = pageById.get(identity.page_id);
+  if (!page || !page.area_ids.includes(areaId)) {
+    throw new ApiError(`Mapped area ${areaId} references a missing page membership`);
+  }
+  if (firstUnreciprocatedSection(page, areaId, identity.section_ids) !== undefined) {
+    throw new ApiError(`Mapped area ${areaId} references a missing section membership`);
+  }
+  return page;
+}
+
+/** Require a page's member list to be duplicate-free, to name only zones mapped back to it, and to contain every zone its sections list. */
+function assertPageMembership(
+  page: LocationSummary,
+  areaById: ReadonlyMap<number, LocationAreaSummary>,
+): void {
+  const listedAreaIds = new Set<number>();
+  for (const areaId of page.area_ids) {
+    if (listedAreaIds.has(areaId))
+      throw new ApiError(`Duplicate area ${areaId} in page ${page.page_id}`);
+    listedAreaIds.add(areaId);
+    const area = areaById.get(areaId);
+    if (!area || !isMappedToPage(area.location_identity, page.page_id)) {
+      throw new ApiError(`Page ${page.page_id} references a missing or conflicting area ${areaId}`);
+    }
+  }
+  for (const section of page.sections) {
+    resolveSectionMembers(page, section, listedAreaIds, areaById, (area) => area.location_identity);
+  }
+}
+
+/** Index a page detail's member areas by id, requiring exactly the page's members, each mapped back to it. */
+function indexMemberDetails(
+  pageId: number,
+  pageIds: ReadonlySet<number>,
+  areas: readonly AreaDetail[],
+): Map<number, AreaDetail> {
+  const detailsById = new Map<number, AreaDetail>();
+  for (const areaDetail of areas) {
+    const id = areaDetail.area.id;
+    if (detailsById.has(id)) throw new ApiError(`Duplicate area detail ${id}`);
+    if (!pageIds.has(id) || !isMappedToPage(areaDetail.area.location_identity, pageId)) {
+      throw new ApiError(`Area detail ${id} conflicts with page membership`);
+    }
+    detailsById.set(id, areaDetail);
+  }
+  if (detailsById.size !== pageIds.size || [...pageIds].some((id) => !detailsById.has(id))) {
+    throw new ApiError(`Page ${pageId} detail is missing a member area`);
+  }
+  return detailsById;
+}
 
 function groupChoices(lists: readonly DatasetIndex[]): LocationChoice[] {
   const pages = new Map<
@@ -188,16 +254,7 @@ function groupChoices(lists: readonly DatasetIndex[]): LocationChoice[] {
     }
     for (const area of index.areas) {
       if (area.location_identity.status === "mapped") {
-        const page = pageById.get(area.location_identity.page_id);
-        if (!page || !page.area_ids.includes(area.id)) {
-          throw new ApiError(`Mapped area ${area.id} references a missing page membership`);
-        }
-        if (
-          firstUnreciprocatedSection(page, area.id, area.location_identity.section_ids) !==
-          undefined
-        ) {
-          throw new ApiError(`Mapped area ${area.id} references a missing section membership`);
-        }
+        const page = requireMappingPage(area.id, area.location_identity, pageById);
         if (area.has_encounters) {
           const item = pages.get(pageIdentity(page));
           if (item) item.eligible = true;
@@ -213,33 +270,7 @@ function groupChoices(lists: readonly DatasetIndex[]): LocationChoice[] {
         }
       }
     }
-    for (const page of index.pages) {
-      const listedAreaIds = new Set<number>();
-      for (const areaId of page.area_ids) {
-        if (listedAreaIds.has(areaId))
-          throw new ApiError(`Duplicate area ${areaId} in page ${page.page_id}`);
-        listedAreaIds.add(areaId);
-        const area = areaById.get(areaId);
-        if (
-          !area ||
-          area.location_identity.status !== "mapped" ||
-          area.location_identity.page_id !== page.page_id
-        ) {
-          throw new ApiError(
-            `Page ${page.page_id} references a missing or conflicting area ${areaId}`,
-          );
-        }
-      }
-      for (const section of page.sections) {
-        resolveSectionMembers(
-          page,
-          section,
-          listedAreaIds,
-          areaById,
-          (area) => area.location_identity,
-        );
-      }
-    }
+    for (const page of index.pages) assertPageMembership(page, areaById);
   }
 
   const choices: LocationChoice[] = [];
@@ -327,22 +358,7 @@ export function groupLocationDetails(
     group.owners.set(dataset.game.hack, dataset);
 
     const pageIds = new Set(page.area_ids);
-    const detailsById = new Map<number, AreaDetail>();
-    for (const areaDetail of detail.areas) {
-      const id = areaDetail.area.id;
-      if (detailsById.has(id)) throw new ApiError(`Duplicate area detail ${id}`);
-      if (
-        !pageIds.has(id) ||
-        areaDetail.area.location_identity.status !== "mapped" ||
-        areaDetail.area.location_identity.page_id !== page.page_id
-      ) {
-        throw new ApiError(`Area detail ${id} conflicts with page membership`);
-      }
-      detailsById.set(id, areaDetail);
-    }
-    if (detailsById.size !== pageIds.size || [...pageIds].some((id) => !detailsById.has(id))) {
-      throw new ApiError(`Page ${page.page_id} detail is missing a member area`);
-    }
+    const detailsById = indexMemberDetails(page.page_id, pageIds, detail.areas);
 
     const seenSectionIds = new Set<number>();
     for (const section of page.sections) {
