@@ -843,6 +843,7 @@ pub(super) async fn area_detail(
                 a.area_id, a.rom_name AS area_rom_name, a.region AS area_region,
                 a.rom_matrix_member, a.rom_event_member,
                 a.location_identity AS area_location_identity,
+                a.encounter_source AS area_encounter_source,
                 a.provenance AS area_provenance,
                 t.provenance AS encounter_provenance,
                 s.slot_index, s.method, s.time_of_day, s.rate_bp,
@@ -1671,6 +1672,22 @@ mod tests {
         reason = "one disposable-schema regression proves import replacement, read states, identity switching, and rollback together"
     )]
     async fn exercise_location_lifecycle(pool: &PgPool) -> Result<(), Box<dyn std::error::Error>> {
+        let producer_dataset = sgss_data::model::Dataset::parse(VALID_FIXTURE)?;
+        let expected_page_count = producer_dataset.location_catalog.pages.len();
+        let expected_page_members = producer_dataset
+            .location_catalog
+            .pages
+            .iter()
+            .map(|page| page.area_ids.len())
+            .sum::<usize>();
+        let expected_section_members = producer_dataset
+            .location_catalog
+            .pages
+            .iter()
+            .flat_map(|page| &page.sections)
+            .map(|section| section.area_ids.len())
+            .sum::<usize>();
+
         let first = sgss_api::importer::import_json(pool, VALID_FIXTURE, "valid.json").await?;
         let repeat = sgss_api::importer::import_json(pool, VALID_FIXTURE, "valid.json").await?;
         assert_eq!(first.dataset_id, repeat.dataset_id);
@@ -1684,9 +1701,9 @@ mod tests {
         .bind(first.dataset_id)
         .fetch_one(pool)
         .await?;
-        assert_eq!(page_count, 1);
-        assert_eq!(page_members, 1);
-        assert_eq!(section_members, 1);
+        assert_eq!(page_count, i64::try_from(expected_page_count)?);
+        assert_eq!(usize::try_from(page_members)?, expected_page_members);
+        assert_eq!(usize::try_from(section_members)?, expected_section_members);
 
         let revision_id: String = sqlx::query_scalar(
             "SELECT revision_id FROM location_pages

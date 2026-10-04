@@ -10,13 +10,15 @@ Notable changes, newest first. One entry per work item.
   memberships, and exact zone encounter facts remain dataset-scoped. Raw area
   selection stays active; canonical grouped UI is gated on producer-backed
   chamber bindings.
-* Both actual retail v9 artifacts passed the producer `attest` command: 15,820
-  records and 48,926 provenance entries each, with zero standard-data fallbacks.
-  Rust API tests passed (11 passed, one PostgreSQL lifecycle regression ignored),
-  and frontend typecheck passed. Database import/re-import, API/browser smoke,
-  and page-detail latency remain unverified: this environment's PostgreSQL
-  cluster has no `clydew372` role, and noninteractive `sudo -u postgres` is not
-  available.
+* Both actual retail v9 artifacts passed producer attestation and imported into
+  an isolated user-owned PostgreSQL cluster. Live readiness returned reachable;
+  both location indexes returned 143 pages, 540 areas, and 135 slot-bearing
+  areas. Browser verification loaded the published flat selector and rendered
+  Mt. Silver Cave zone 122's charts. That first detail request exposed a missing
+  SQL projection for `encounter_source`; the query and lifecycle regression were
+  fixed, and the ignored import/re-import, presence, identity-switch and rollback
+  test passed on PostgreSQL. Page-detail p95 remains unmeasured; canonical grouped
+  UI remains gated on producer-backed chamber bindings.
 * Read Richards/Ford *Fundamentals of Software Architecture* ch. 21, McConnell
   *Code Complete* ch. 5, Beizer *Software Testing Techniques* ch. 10, and Pikus
   *Parametric Thinking* ch. 12; reviewed Bulbapedia's Mt. Silver Cave article.

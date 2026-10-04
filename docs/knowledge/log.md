@@ -10,12 +10,15 @@
   chamber-to-zone evidence is absent. The producer's complete 143-article local
   source set was audited; both retail artifacts attested from the producer root
   (15,820 records, 48,926 provenance entries, zero standard-data fallbacks).
-  API tests passed (11 passed; one lifecycle test requires PostgreSQL and is
-  ignored), and TypeScript typecheck passed. Runtime import/re-import and browser
-  proof are blocked: cluster role `clydew372` is absent; noninteractive
-  `sudo -u postgres` is unavailable. The canonical-page 150 ms p95 budget is
-  documented but unmeasured. Read Richards/Ford ch. 21, McConnell ch. 5, Beizer
-  ch. 10, and Pikus ch. 12; reviewed Mt. Silver Cave on Bulbapedia.
+  Both retail artifacts imported into an isolated user-owned PostgreSQL cluster;
+  live indexes returned 143 pages, 540 areas, and 135 slot-bearing zones per
+  hack. Browser loaded the flat selector and rendered Mt. Silver Cave zone 122.
+  Runtime exposed a missing `encounter_source` SELECT alias; fixed it and
+  corrected the fixture regression's expected catalog counts. The PostgreSQL
+  lifecycle regression now passes. Canonical page p95 remains unmeasured and
+  grouped UI remains gated on source-backed chamber bindings.
+  Read Richards/Ford ch. 21, McConnell ch. 5, Beizer ch. 10, and Pikus ch. 12;
+  reviewed Mt. Silver Cave on Bulbapedia.
 
 ## 2026-10-03
 
