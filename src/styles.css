@@ -214,8 +214,7 @@ button {
 
 .encounter-chart .game-cell.inactive-game {
   background: #ffffff;
-  font-weight: 400;
-  text-decoration: line-through;
+  font-weight: 700;
 }
 
 .encounter-chart .inactive-game.sacred_gold {
