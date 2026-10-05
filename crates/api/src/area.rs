@@ -16,10 +16,8 @@ use tracing::info;
 use uuid::Uuid;
 
 use super::AppState;
+use sgss_api::DatasetId;
 
-/// Database identity used to scope every read to one complete producer dataset.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct DatasetId(Uuid);
 /// One explicit dataset selection: the database identity and the hack it must belong to.
 #[derive(Debug, Clone, Copy)]
 struct DatasetScope {
@@ -31,9 +29,8 @@ struct DatasetScope {
 
 impl DatasetScope {
     /// Require both halves of a dataset selection, reporting a missing `dataset_id` first.
-    fn require(dataset_id: Option<Uuid>, hack: Option<Hack>) -> Result<Self, ApiError> {
-        let dataset_id =
-            DatasetId(dataset_id.ok_or(ApiError::BadRequest("dataset_id is required"))?);
+    fn require(dataset_id: Option<DatasetId>, hack: Option<Hack>) -> Result<Self, ApiError> {
+        let dataset_id = dataset_id.ok_or(ApiError::BadRequest("dataset_id is required"))?;
         let hack = hack.ok_or(ApiError::BadRequest("hack is required"))?;
         Ok(Self { dataset_id, hack })
     }
@@ -56,7 +53,7 @@ impl DatasetScope {
 )]
 pub(super) struct AreaListQuery {
     /// Exact dataset row returned by `/api/datasets`.
-    dataset_id: Option<Uuid>,
+    dataset_id: Option<DatasetId>,
     /// Hack selection, checked against the selected dataset identity.
     hack: Option<Hack>,
     /// Optional producer region, applied in PostgreSQL rather than post-filtered.
@@ -84,7 +81,7 @@ pub(super) struct DatasetListQuery {
 )]
 pub(super) struct AreaDetailQuery {
     /// Exact dataset row returned by `/api/datasets`.
-    dataset_id: Option<Uuid>,
+    dataset_id: Option<DatasetId>,
     /// Hack selection, checked against the selected dataset identity.
     hack: Option<Hack>,
     /// Explicit request for the published encounter slot group.
@@ -133,7 +130,7 @@ struct DatasetRow {
 #[derive(Debug, Serialize)]
 struct DatasetView {
     /// Stable selected database identity.
-    id: Uuid,
+    id: DatasetId,
     /// Schema version.
     schema_version: String,
     /// Producer identity.
@@ -538,7 +535,7 @@ pub(super) async fn list_datasets(
         .into_iter()
         .map(|row| {
             Ok(DatasetView {
-                id: row.id,
+                id: DatasetId::new(row.id),
                 schema_version: row.schema_version,
                 producer: ProducerView {
                     name: row.producer_name,
@@ -578,7 +575,7 @@ pub(super) async fn list_areas(
     let rows = match query.region {
         Some(region) => {
             sqlx::query_as::<_, AreaListRow>(REGION_AREA_LIST_SQL)
-                .bind(scope.dataset_id.0)
+                .bind(*scope.dataset_id.as_uuid())
                 .bind(include_encounter_presence)
                 .bind(region_text(region))
                 .fetch_all(pool)
@@ -586,7 +583,7 @@ pub(super) async fn list_areas(
         }
         None => {
             sqlx::query_as::<_, AreaListRow>(AREA_LIST_SQL)
-                .bind(scope.dataset_id.0)
+                .bind(*scope.dataset_id.as_uuid())
                 .bind(include_encounter_presence)
                 .fetch_all(pool)
                 .await
@@ -647,7 +644,7 @@ pub(super) async fn area_detail(
     let pool = require_pool(&state)?;
 
     let rows = sqlx::query_as::<_, AreaDetailRow>(AREA_DETAIL_SQL)
-        .bind(scope.dataset_id.0)
+        .bind(*scope.dataset_id.as_uuid())
         .bind(i32::from(area_id.get()))
         .fetch_all(pool)
         .await
@@ -1146,7 +1143,7 @@ mod tests {
                     (SELECT count(*) FROM location_section_areas WHERE dataset_id = $1),
                     (SELECT count(*) FROM headbutt_slots WHERE dataset_id = $1)",
             )
-            .bind(first.dataset_id)
+            .bind(*first.dataset_id.as_uuid())
             .fetch_one(pool)
             .await?;
         assert_eq!(page_count, i64::try_from(expected_page_count)?);
@@ -1158,7 +1155,7 @@ mod tests {
             "SELECT revision_id FROM location_pages
              WHERE dataset_id = $1 AND page_id = 295251",
         )
-        .bind(first.dataset_id)
+        .bind(*first.dataset_id.as_uuid())
         .fetch_one(pool)
         .await?;
         let index_url = format!(
@@ -1257,7 +1254,7 @@ mod tests {
         assert_eq!(served_headbutt_slots, expected_headbutt_slots);
 
         sqlx::query("UPDATE encounter_slots SET rate_bp = 0 WHERE dataset_id = $1 AND area_id = 1")
-            .bind(first.dataset_id)
+            .bind(*first.dataset_id.as_uuid())
             .execute(pool)
             .await?;
         let (status, zero_index) = request_with_pool(Some(pool.clone()), &index_url).await;
@@ -1273,7 +1270,7 @@ mod tests {
             .ok_or("zero-rate fixture area missing")?;
         assert_eq!(json_field(zero_area, "has_encounters")?, &Value::Bool(true));
         sqlx::query("DELETE FROM encounter_slots WHERE dataset_id = $1 AND area_id = 1")
-            .bind(first.dataset_id)
+            .bind(*first.dataset_id.as_uuid())
             .execute(pool)
             .await?;
         let area_list_url = format!(
@@ -1321,7 +1318,7 @@ mod tests {
                 (SELECT count(*) FROM encounter_slots WHERE dataset_id = $1),
                 (SELECT dataset_id FROM published_datasets WHERE hack = $2)",
         )
-        .bind(first.dataset_id)
+        .bind(*first.dataset_id.as_uuid())
         .bind(first.hack.as_str())
         .fetch_one(pool)
         .await?;
@@ -1343,7 +1340,7 @@ mod tests {
                 (SELECT count(*) FROM encounter_slots WHERE dataset_id = $1),
                 (SELECT dataset_id FROM published_datasets WHERE hack = $2)",
         )
-        .bind(first.dataset_id)
+        .bind(*first.dataset_id.as_uuid())
         .bind(first.hack.as_str())
         .fetch_one(pool)
         .await?;

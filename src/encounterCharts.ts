@@ -1,6 +1,7 @@
 import type { AreaDetail, EncounterSlot, Hack, SlotSpecies } from "./api";
 import { headbuttMethodCode, methodRank } from "./encounterMethods";
 import { compareHacks } from "./hacks";
+export const SPLIT_TIMES = ["morning", "day", "night"] as const;
 
 /** Add each Headbutt group's slots as a separate all-day chart method. */
 export function areaChartSlots(
@@ -30,6 +31,21 @@ export interface CombinedEncounterChartRow {
   readonly species: Pick<SlotSpecies, "id" | "form" | "name">;
   readonly cells: Readonly<Record<string, Pick<EncounterChartCell, "rateBp" | "levels"> | null>>;
   readonly games: readonly Hack[];
+}
+
+/** Return the shared split-time rate only when Morning, Day, and Night agree. */
+export function sharedTimeRate(
+  row: Pick<CombinedEncounterChartRow, "cells">,
+  chart: Pick<CombinedEncounterChart, "timeFamily">,
+): number | null {
+  const [morning, day, night] = SPLIT_TIMES;
+  const morningCell = row.cells[morning];
+  return chart.timeFamily === "split" &&
+    morningCell != null &&
+    row.cells[day]?.rateBp === morningCell.rateBp &&
+    row.cells[night]?.rateBp === morningCell.rateBp
+    ? morningCell.rateBp
+    : null;
 }
 
 interface CombinedEntry {
@@ -163,8 +179,6 @@ export interface EncounterChart {
   readonly times: readonly string[];
   readonly rows: readonly EncounterChartRow[];
 }
-
-const SPLIT_TIMES = ["morning", "day", "night"] as const;
 
 interface MutableCell {
   rateBp: number;

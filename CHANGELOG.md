@@ -2,6 +2,30 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-05 — Centralize encounter policies
+
+* Extracted Headbutt-only slot presence without broadening the page fallback,
+  and added one API-owned `DatasetId` across importer and HTTP consumers. SQL
+  boundaries retain UUIDs; HTTP serialization and error behavior stay unchanged.
+* Moved the canonical Morning/Day/Night tuple and shared-rate query into the
+  encounter chart model. Existing all-day, unknown-time, zero-rate and missing
+  time rendering remain unchanged.
+* Rust formatting, Clippy and workspace tests passed; the ignored binary
+  lifecycle regression passed against an isolated PostgreSQL cluster. Repeated
+  fixture imports retained the same UUID and all twelve dataset-scoped child
+  counts. A raw UUID consumer failed with E0308; explicit `DatasetId::new`
+  compiled. TypeScript formatting, lint, typecheck, production build, and all 66
+  Bun tests passed.
+* All 16 captured API response bodies/statuses and five HTTP error cases matched
+  the pre-refactor clone. Real Chromium projections matched for Route 29
+  (82 rows, 54 rate cells) and Mt. Silver Cave (500 rows, 238 rate cells).
+  At 320px, the focused table region had a visible 3px outline and horizontal
+  scrolling moved from 0 to 180px; no browser errors were recorded.
+* Read Fowler *Refactoring* 2e chs. 3, 6–8; McConnell *Code Complete* ch. 7;
+  Richards/Ford *Fundamentals of Software Architecture* ch. 3; Beizer
+  *Software Testing Techniques* ch. 6; and the repo's strong-type, hot-path,
+  serving, information-budget and data-classification contracts.
+
 ## 2026-10-05 — Consolidate encounter chart responsibilities
 
 * Centralized Headbutt method-code construction/decoding, moved area slot

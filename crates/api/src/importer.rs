@@ -1,5 +1,6 @@
 //! Validating and atomically publishing the area/encounter/location slice of a dataset.
 
+use crate::DatasetId;
 use anyhow::Context as _;
 use sgss_data::conformance::{self, Report};
 use sgss_data::model::{Dataset, Hack};
@@ -12,7 +13,7 @@ use uuid::Uuid;
 #[derive(Debug)]
 pub struct ImportReceipt {
     /// Stable database identity for this exact producer/game/schema dataset.
-    pub dataset_id: Uuid,
+    pub dataset_id: DatasetId,
     /// Dataset schema version checked by the producer parser.
     pub schema_version: String,
     /// Hack named by the producer document.
@@ -73,10 +74,10 @@ fn validate_document(document: &str, source: &str) -> anyhow::Result<(Dataset, R
 async fn publish(
     transaction: &mut Transaction<'_, Postgres>,
     dataset: &Dataset,
-) -> anyhow::Result<Uuid> {
+) -> anyhow::Result<DatasetId> {
     let generated_id = Uuid::new_v4();
     let game_code = enum_text(&dataset.game.game_code)?;
-    let dataset_id = sqlx::query_scalar::<_, Uuid>(
+    let raw_dataset_id = sqlx::query_scalar::<_, Uuid>(
         "INSERT INTO datasets (
              id, schema_version, producer_name, producer_version, hack,
              hack_version, rom_title, game_code
@@ -98,19 +99,20 @@ async fn publish(
     .fetch_one(&mut **transaction)
     .await
     .context("upserting dataset identity")?;
+    let dataset_id = DatasetId::new(raw_dataset_id);
 
     sqlx::query("DELETE FROM location_catalogs WHERE dataset_id = $1")
-        .bind(dataset_id)
+        .bind(*dataset_id.as_uuid())
         .execute(&mut **transaction)
         .await
         .context("removing prior location catalog rows")?;
     sqlx::query("DELETE FROM areas WHERE dataset_id = $1")
-        .bind(dataset_id)
+        .bind(*dataset_id.as_uuid())
         .execute(&mut **transaction)
         .await
         .context("removing prior area and encounter rows")?;
     sqlx::query("DELETE FROM species_forms WHERE dataset_id = $1")
-        .bind(dataset_id)
+        .bind(*dataset_id.as_uuid())
         .execute(&mut **transaction)
         .await
         .context("removing prior species/form rows")?;
@@ -128,7 +130,7 @@ async fn publish(
          ON CONFLICT (hack) DO UPDATE SET dataset_id = EXCLUDED.dataset_id",
     )
     .bind(dataset.game.hack.as_str())
-    .bind(dataset_id)
+    .bind(*dataset_id.as_uuid())
     .execute(&mut **transaction)
     .await
     .context("publishing active dataset identity")?;
@@ -139,7 +141,7 @@ async fn publish(
 /// Insert all area rows and their complete producer metadata in bounded batches.
 async fn insert_areas(
     transaction: &mut Transaction<'_, Postgres>,
-    dataset_id: Uuid,
+    dataset_id: DatasetId,
     dataset: &Dataset,
 ) -> anyhow::Result<()> {
     let rows = dataset
@@ -169,7 +171,7 @@ async fn insert_areas(
          ) ",
         &rows,
         |row, (area_id, rom_name, matrix, event, identity, source, region, provenance)| {
-            row.bind("dataset_id", dataset_id)
+            row.bind("dataset_id", *dataset_id.as_uuid())
                 .bind("area_id", area_id)
                 .bind("rom_name", rom_name)
                 .bind("rom_matrix_member", matrix)
@@ -188,7 +190,7 @@ async fn insert_areas(
 /// Persist the attested catalog, page/section order, and exact area memberships.
 async fn insert_location_catalog(
     transaction: &mut Transaction<'_, Postgres>,
-    dataset_id: Uuid,
+    dataset_id: DatasetId,
     dataset: &Dataset,
 ) -> anyhow::Result<()> {
     let catalog = &dataset.location_catalog;
@@ -203,7 +205,7 @@ async fn insert_location_catalog(
              membership_sha256, provenance
          ) VALUES ($1, $2, $3, $4, $5, $6)",
     )
-    .bind(dataset_id)
+    .bind(*dataset_id.as_uuid())
     .bind(&catalog.category_title)
     .bind(category_revision)
     .bind(&catalog.category_permalink)
@@ -254,7 +256,7 @@ struct LocationPageRow<'a> {
 /// Insert pages in their producer ordinal with pinned source and article facts.
 async fn insert_location_pages(
     transaction: &mut Transaction<'_, Postgres>,
-    dataset_id: Uuid,
+    dataset_id: DatasetId,
     dataset: &Dataset,
 ) -> anyhow::Result<()> {
     let catalog = &dataset.location_catalog;
@@ -296,7 +298,7 @@ async fn insert_location_pages(
          ) ",
         &pages,
         |row, page| {
-            row.bind("dataset_id", dataset_id)
+            row.bind("dataset_id", *dataset_id.as_uuid())
                 .bind("page_id", page.page_id)
                 .bind("ordinal", page.ordinal)
                 .bind("namespace", page.namespace)
@@ -340,7 +342,7 @@ struct LocationSectionRow {
 /// Insert ordered sections and exact page/section membership relations.
 async fn insert_location_memberships(
     transaction: &mut Transaction<'_, Postgres>,
-    dataset_id: Uuid,
+    dataset_id: DatasetId,
     dataset: &Dataset,
 ) -> anyhow::Result<()> {
     let catalog = &dataset.location_catalog;
@@ -377,7 +379,7 @@ async fn insert_location_memberships(
          ) ",
         &sections,
         |row, section| {
-            row.bind("dataset_id", dataset_id)
+            row.bind("dataset_id", *dataset_id.as_uuid())
                 .bind("page_id", section.page_id)
                 .bind("section_id", section.section_id)
                 .bind("ordinal", section.ordinal)
@@ -395,7 +397,7 @@ async fn insert_location_memberships(
         "INSERT INTO location_page_areas (dataset_id, page_id, area_id) ",
         &page_areas,
         |row, (page_id, area_id)| {
-            row.bind("dataset_id", dataset_id)
+            row.bind("dataset_id", *dataset_id.as_uuid())
                 .bind("page_id", page_id)
                 .bind("area_id", area_id);
         },
@@ -410,7 +412,7 @@ async fn insert_location_memberships(
          ) ",
         &section_areas,
         |row, (page_id, section_id, area_id)| {
-            row.bind("dataset_id", dataset_id)
+            row.bind("dataset_id", *dataset_id.as_uuid())
                 .bind("page_id", page_id)
                 .bind("section_id", section_id)
                 .bind("area_id", area_id);
@@ -532,7 +534,7 @@ impl<'rows> RowBinds<'_, 'rows, '_> {
 /// Insert species/form display names with the producer's name provenance.
 async fn insert_species(
     transaction: &mut Transaction<'_, Postgres>,
-    dataset_id: Uuid,
+    dataset_id: DatasetId,
     dataset: &Dataset,
 ) -> anyhow::Result<()> {
     let rows = dataset
@@ -561,7 +563,7 @@ async fn insert_species(
          ) ",
         &rows,
         |row, (species, form, name, provenance)| {
-            row.bind("dataset_id", dataset_id)
+            row.bind("dataset_id", *dataset_id.as_uuid())
                 .bind("species_id", species)
                 .bind("form_id", form)
                 .bind("name", name)
@@ -576,7 +578,7 @@ async fn insert_species(
 /// Insert one marker and source group for each published encounter table.
 async fn insert_encounter_tables(
     transaction: &mut Transaction<'_, Postgres>,
-    dataset_id: Uuid,
+    dataset_id: DatasetId,
     dataset: &Dataset,
 ) -> anyhow::Result<()> {
     let rows = dataset
@@ -596,7 +598,7 @@ async fn insert_encounter_tables(
         "INSERT INTO encounter_tables (dataset_id, area_id, provenance) ",
         &rows,
         |row, (area_id, provenance)| {
-            row.bind("dataset_id", dataset_id)
+            row.bind("dataset_id", *dataset_id.as_uuid())
                 .bind("area_id", area_id)
                 .bind("provenance", Json(provenance));
         },
@@ -631,7 +633,7 @@ struct SlotRow {
 /// Insert encounter slots in bounded batches without one query per slot.
 async fn insert_slots(
     transaction: &mut Transaction<'_, Postgres>,
-    dataset_id: Uuid,
+    dataset_id: DatasetId,
     dataset: &Dataset,
 ) -> anyhow::Result<()> {
     let rows = dataset
@@ -662,7 +664,7 @@ async fn insert_slots(
          ) ",
         &rows,
         |row, slot| {
-            row.bind("dataset_id", dataset_id)
+            row.bind("dataset_id", *dataset_id.as_uuid())
                 .bind("area_id", slot.area_id)
                 .bind("slot_index", slot.slot_index)
                 .bind("method", &slot.method)
@@ -682,7 +684,7 @@ async fn insert_slots(
 /// Persist ROM-derived Headbutt counts, groups, slots, and the full area provenance.
 async fn insert_headbutt_encounters(
     transaction: &mut Transaction<'_, Postgres>,
-    dataset_id: Uuid,
+    dataset_id: DatasetId,
     dataset: &Dataset,
 ) -> anyhow::Result<()> {
     insert_headbutt_areas(transaction, dataset_id, dataset).await?;
@@ -693,7 +695,7 @@ async fn insert_headbutt_encounters(
 /// Insert per-area Headbutt tree counts and their source provenance.
 async fn insert_headbutt_areas(
     transaction: &mut Transaction<'_, Postgres>,
-    dataset_id: Uuid,
+    dataset_id: DatasetId,
     dataset: &Dataset,
 ) -> anyhow::Result<()> {
     let areas = dataset
@@ -716,7 +718,7 @@ async fn insert_headbutt_areas(
          ) ",
         &areas,
         |row, (area_id, normal_count, special_count, provenance)| {
-            row.bind("dataset_id", dataset_id)
+            row.bind("dataset_id", *dataset_id.as_uuid())
                 .bind("area_id", area_id)
                 .bind("normal_tree_count", normal_count)
                 .bind("special_tree_count", special_count)
@@ -731,7 +733,7 @@ async fn insert_headbutt_areas(
 /// Insert the Headbutt A/B/C group identities for every area.
 async fn insert_headbutt_groups(
     transaction: &mut Transaction<'_, Postgres>,
-    dataset_id: Uuid,
+    dataset_id: DatasetId,
     dataset: &Dataset,
 ) -> anyhow::Result<()> {
     let groups = dataset
@@ -748,7 +750,7 @@ async fn insert_headbutt_groups(
         "INSERT INTO headbutt_groups (dataset_id, area_id, group_name) ",
         &groups,
         |row, (area_id, group_name)| {
-            row.bind("dataset_id", dataset_id)
+            row.bind("dataset_id", *dataset_id.as_uuid())
                 .bind("area_id", area_id)
                 .bind("group_name", group_name);
         },
@@ -761,7 +763,7 @@ async fn insert_headbutt_groups(
 /// Insert each published Headbutt slot in its source position.
 async fn insert_headbutt_slots(
     transaction: &mut Transaction<'_, Postgres>,
-    dataset_id: Uuid,
+    dataset_id: DatasetId,
     dataset: &Dataset,
 ) -> anyhow::Result<()> {
     let slots = dataset
@@ -790,7 +792,7 @@ async fn insert_headbutt_slots(
          ) ",
         &slots,
         |row, (area_id, group_name, slot, rate, species, minimum, maximum)| {
-            row.bind("dataset_id", dataset_id)
+            row.bind("dataset_id", *dataset_id.as_uuid())
                 .bind("area_id", area_id)
                 .bind("group_name", group_name)
                 .bind("slot_index", slot)

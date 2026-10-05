@@ -27,12 +27,12 @@ function encounterFeedback(detail: AreaDetail): string | null {
   return null;
 }
 
-/** Match the API's `has_encounters` definition for standard and Headbutt slots. */
+export function hasHeadbuttEncounterSlots(detail: AreaDetail): boolean {
+  return detail.headbutt_encounters?.groups.some((group) => group.slots.length > 0) ?? false;
+}
+
 export function hasEncounterSlots(detail: AreaDetail): boolean {
-  return (
-    (detail.encounters?.slots.length ?? 0) > 0 ||
-    (detail.headbutt_encounters?.groups.some((group) => group.slots.length > 0) ?? false)
-  );
+  return (detail.encounters?.slots.length ?? 0) > 0 || hasHeadbuttEncounterSlots(detail);
 }
 
 function hasRenderableContent(group: ZoneGroup): boolean {

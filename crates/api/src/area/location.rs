@@ -16,7 +16,6 @@ use sgss_data::scalars::AreaId;
 use sqlx::types::Json as SqlJson;
 use sqlx::{FromRow, PgPool, Postgres, Transaction};
 use tracing::info;
-use uuid::Uuid;
 
 use super::{
     ApiError, AreaDetail, AreaDetailRow, DatasetScope, PendingAreaDetail, RomEventMember,
@@ -24,6 +23,7 @@ use super::{
     rom_map_from_columns,
 };
 use crate::AppState;
+use sgss_api::DatasetId;
 /// Query parameters for the scoped catalog index.
 #[derive(Debug, Deserialize)]
 #[expect(
@@ -32,7 +32,7 @@ use crate::AppState;
 )]
 pub(crate) struct LocationIndexQuery {
     /// Dataset identity selected by the consumer.
-    dataset_id: Option<Uuid>,
+    dataset_id: Option<DatasetId>,
     /// Hack that must match the selected dataset identity.
     hack: Option<Hack>,
 }
@@ -45,7 +45,7 @@ pub(crate) struct LocationIndexQuery {
 )]
 pub(crate) struct LocationDetailQuery {
     /// Dataset identity selected by the consumer.
-    dataset_id: Option<Uuid>,
+    dataset_id: Option<DatasetId>,
     /// Hack that must match the selected dataset identity.
     hack: Option<Hack>,
     /// Exact producer revision to pin.
@@ -432,7 +432,7 @@ pub(crate) async fn location_index(
     require_catalog(&mut transaction, scope).await?;
 
     let page_rows = sqlx::query_as::<_, LocationPageIndexRow>(LOCATION_PAGE_INDEX_SQL)
-        .bind(scope.dataset_id.0)
+        .bind(*scope.dataset_id.as_uuid())
         .fetch_all(&mut *transaction)
         .await
         .map_err(|error| {
@@ -462,7 +462,7 @@ pub(crate) async fn location_index(
     }
 
     let area_rows = sqlx::query_as::<_, LocationAreaIndexRow>(LOCATION_AREA_INDEX_SQL)
-        .bind(scope.dataset_id.0)
+        .bind(*scope.dataset_id.as_uuid())
         .fetch_all(&mut *transaction)
         .await
         .map_err(|error| {
@@ -522,7 +522,7 @@ pub(crate) async fn location_detail(
     let pool = require_pool(&state)?;
     let mut transaction = read_transaction(pool).await?;
     let page_row = sqlx::query_as::<_, LocationPageDetailRow>(LOCATION_PAGE_DETAIL_SQL)
-        .bind(scope.dataset_id.0)
+        .bind(*scope.dataset_id.as_uuid())
         .bind(i64::from(page_id.0))
         .bind(&revision_id.0)
         .fetch_optional(&mut *transaction)
@@ -540,7 +540,7 @@ pub(crate) async fn location_detail(
         return Err(ApiError::NotFound("location page revision not found"));
     }
     let section_values = sqlx::query_scalar::<_, SqlJson<Value>>(LOCATION_SECTION_DETAIL_SQL)
-        .bind(scope.dataset_id.0)
+        .bind(*scope.dataset_id.as_uuid())
         .bind(i64::from(page_id.0))
         .fetch_one(&mut *transaction)
         .await
@@ -560,7 +560,7 @@ pub(crate) async fn location_detail(
         Vec::new()
     } else {
         sqlx::query_as::<_, AreaDetailRow>(PAGE_MEMBER_DETAIL_SQL)
-            .bind(scope.dataset_id.0)
+            .bind(*scope.dataset_id.as_uuid())
             .bind(&member_ids)
             .fetch_all(&mut *transaction)
             .await
@@ -603,7 +603,7 @@ async fn require_catalog(
          LEFT JOIN location_catalogs c ON c.dataset_id = d.id
          WHERE d.id = $1",
     )
-    .bind(scope.dataset_id.0)
+    .bind(*scope.dataset_id.as_uuid())
     .fetch_optional(&mut **transaction)
     .await
     .map_err(|error| {

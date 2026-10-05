@@ -7,6 +7,8 @@ import {
   buildCombinedEncounterCharts,
   formatBasisPoints,
   formatLevels,
+  sharedTimeRate,
+  SPLIT_TIMES,
   type CombinedEncounterChart,
   type CombinedEncounterChartRow,
 } from "./encounterCharts";
@@ -20,6 +22,7 @@ import {
 import {
   type EncounterSection,
   hasEncounterSlots,
+  hasHeadbuttEncounterSlots,
   memberFeedback,
   pageEncounterSections,
 } from "./encounterSections";
@@ -42,7 +45,7 @@ type EncounterPresentation = {
     Record<string, { readonly background: string; readonly border: string }>
   >;
   readonly icons: Readonly<
-    Record<"morning" | "day" | "night", EncounterIcon> & Partial<Record<string, EncounterIcon>>
+    Record<(typeof SPLIT_TIMES)[number], EncounterIcon> & Partial<Record<string, EncounterIcon>>
   >;
 };
 const encounterPresentation = presentation as EncounterPresentation;
@@ -148,20 +151,6 @@ function formatChartRate(rateBp: number): string {
   return formatBasisPoints(rateBp).replace(/\.?0+%$/, "%");
 }
 
-/** Return the shared split-time rate only when Morning, Day, and Night agree. */
-function sharedTimeRate(
-  row: CombinedEncounterChartRow,
-  chart: Pick<CombinedEncounterChart, "timeFamily">,
-): number | null {
-  const morningCell = row.cells["morning"];
-  return chart.timeFamily === "split" &&
-    morningCell != null &&
-    row.cells["day"]?.rateBp === morningCell.rateBp &&
-    row.cells["night"]?.rateBp === morningCell.rateBp
-    ? morningCell.rateBp
-    : null;
-}
-
 function EncounterChartRow({
   row,
   chart,
@@ -257,7 +246,7 @@ function EncounterChartRow({
       {equalTimeRate !== null ? (
         <td
           className="rate-cell all-day-rate"
-          colSpan={3}
+          colSpan={SPLIT_TIMES.length}
           headers={cellHeaders("rate")}
           aria-label={`Morning, Day, Night: ${formatChartRate(equalTimeRate)}`}
           title={`${rateTitle ? `${rateTitle}; ` : ""}Same published share for Morning, Day, Night`}
@@ -265,7 +254,7 @@ function EncounterChartRow({
           {formatChartRate(equalTimeRate)}
         </td>
       ) : chart.timeFamily === "split" ? (
-        (["morning", "day", "night"] as const).map((time) => {
+        SPLIT_TIMES.map((time) => {
           const cell = row.cells[time];
           return cell == null ? (
             <td
@@ -291,7 +280,7 @@ function EncounterChartRow({
         <td
           className="rate-cell all-day-rate"
           headers={cellHeaders("rate")}
-          colSpan={3}
+          colSpan={SPLIT_TIMES.length}
           title={rateTitle}
         >
           {formatChartRate(row.cells["all"]?.rateBp ?? 0)}
@@ -300,7 +289,7 @@ function EncounterChartRow({
         <td
           className="rate-cell unknown-time-rate"
           headers={cellHeaders("rate")}
-          colSpan={3}
+          colSpan={SPLIT_TIMES.length}
           title={rateTitle}
         >
           {`${timeLabel(chart.times[0] ?? "")}: ${formatChartRate(
@@ -406,7 +395,7 @@ function EncounterTableHead({
         <th
           id={`${tableId}-rate`}
           scope="colgroup"
-          colSpan={3}
+          colSpan={SPLIT_TIMES.length}
           className="rate-heading"
           aria-label="Rate: published slot share, not encounter frequency"
           title="Published slot share, not encounter frequency"
@@ -416,7 +405,7 @@ function EncounterTableHead({
       </tr>
       {timeRow && (
         <tr>
-          {(["morning", "day", "night"] as const).map((time) => {
+          {SPLIT_TIMES.map((time) => {
             const icon = encounterPresentation.icons[time];
             return (
               <th
@@ -469,7 +458,7 @@ function EncounterCharts({
           <col span={2} />
           <col />
           <col />
-          <col span={3} />
+          <col span={SPLIT_TIMES.length} />
         </colgroup>
         <EncounterTableHead tableId={tableId} timeRow={timeRow} />
         {prepared.map((section, sectionIndex) => {
@@ -584,9 +573,7 @@ export function PageCharts({
       members.flatMap(({ entries: memberEntries }) => memberEntries),
     ),
   ];
-  const hasHeadbutt = entries.some(({ detail }) =>
-    detail.headbutt_encounters?.groups.some((group) => group.slots.length > 0),
-  );
+  const hasHeadbutt = entries.some(({ detail }) => hasHeadbuttEncounterSlots(detail));
   if (sections.length === 0 && !hasHeadbutt) return null;
   const displaySections =
     sections.length > 0

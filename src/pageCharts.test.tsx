@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { AreaDetail, DatasetIdentity, EncounterSlot, LocationSummary } from "./api";
+import { hasEncounterSlots, hasHeadbuttEncounterSlots } from "./encounterSections";
 import { PageCharts } from "./pageCharts";
 import type { LocationPageGroups, SectionGroup, ZoneGroup } from "./locationPages";
 const dataset = (hack: DatasetIdentity["game"]["hack"]): DatasetIdentity => ({
@@ -152,7 +153,7 @@ describe("wild encounter chart categories", () => {
     };
     const markup = renderToStaticMarkup(
       <PageCharts
-        groups={{ pageLevel: [swarmGroup, headbuttOnlyGroup], sections: [] }}
+        groups={{ pageLevel: [headbuttOnlyGroup], sections: [] }}
         page={page}
         datasets={[dataset("sacred_gold")]}
       />,
@@ -273,5 +274,151 @@ describe("empty encounter table sections", () => {
     expect(markup).toBe("");
     expect(markup).not.toContain("No standard wild encounter table");
     expect(markup).not.toContain("1F");
+  });
+
+  test("Headbutt slot presence controls the fallback table independently of table data", () => {
+    const noTableDetail: AreaDetail = {
+      ...swarmDetail,
+      area: {
+        ...swarmDetail.area,
+        encounter_source: { status: "no_table", member: 255 },
+      },
+      encounters: null,
+    };
+    const emptyHeadbutt = {
+      normal_tree_count: 2,
+      special_tree_count: 1,
+      provenance: [],
+      groups: [],
+    };
+    const details: readonly [string, AreaDetail, boolean][] = [
+      ["null Headbutt data", { ...noTableDetail, headbutt_encounters: null }, false],
+      [
+        "no Headbutt groups",
+        {
+          ...noTableDetail,
+          headbutt_encounters: { ...emptyHeadbutt, groups: [] },
+        },
+        false,
+      ],
+      [
+        "empty Headbutt group",
+        {
+          ...noTableDetail,
+          headbutt_encounters: {
+            ...emptyHeadbutt,
+            groups: [{ group: "a", slots: [] }],
+          },
+        },
+        false,
+      ],
+      [
+        "zero-rate Headbutt slot",
+        {
+          ...noTableDetail,
+          headbutt_encounters: {
+            ...emptyHeadbutt,
+            groups: [
+              {
+                group: "a",
+                slots: [
+                  {
+                    slot: 0,
+                    rate_bp: 0,
+                    species: { id: 190, name: "Aipom", provenance: [] },
+                    min_level: 10,
+                    max_level: 12,
+                  },
+                ],
+              },
+            ],
+          },
+        },
+        true,
+      ],
+    ];
+
+    for (const [name, detail, hasSlot] of details) {
+      const group: ZoneGroup = {
+        key: "zone-no-table",
+        entries: [{ dataset: dataset("sacred_gold"), detail }],
+      };
+      const markup = renderToStaticMarkup(
+        <PageCharts
+          groups={{ pageLevel: [group], sections: [] }}
+          page={page}
+          datasets={[dataset("sacred_gold")]}
+        />,
+      );
+
+      if (!hasSlot) {
+        expect(markup, name).toBe("");
+      } else {
+        expect(markup.match(/class="encounter-chart"/g), name).toHaveLength(1);
+        expect(markup, name).toContain("Group A");
+        expect(markup, name).toContain("Aipom");
+        expect(markup, name).toContain("0%");
+      }
+    }
+  });
+
+  test("ordinary slots do not imply Headbutt slots", () => {
+    const ordinaryOnly: AreaDetail = { ...swarmDetail, headbutt_encounters: null };
+
+    expect(hasHeadbuttEncounterSlots(ordinaryOnly)).toBe(false);
+    expect(hasEncounterSlots(ordinaryOnly)).toBe(true);
+  });
+});
+
+function splitTimeMarkup(times: readonly string[]): string {
+  const detail: AreaDetail = {
+    ...swarmDetail,
+    encounters: {
+      provenance: [],
+      slots: times.map((time_of_day, slot) => ({
+        ...swarmSlot,
+        slot,
+        method: "grass",
+        time_of_day,
+        rate_bp: 1000,
+      })),
+    },
+    headbutt_encounters: null,
+  };
+  const group: ZoneGroup = {
+    key: "zone-split-time",
+    entries: [{ dataset: dataset("sacred_gold"), detail }],
+  };
+
+  return renderToStaticMarkup(
+    <PageCharts
+      groups={{ pageLevel: [group], sections: [] }}
+      page={page}
+      datasets={[dataset("sacred_gold")]}
+    />,
+  );
+}
+
+describe("split-time rate rendering", () => {
+  test("collapses three equal present rates into one shared cell", () => {
+    const markup = splitTimeMarkup(["morning", "day", "night"]);
+
+    expect(markup.match(/class="encounter-chart"/g)).toHaveLength(1);
+    expect(markup.match(/class="rate-cell all-day-rate" colSpan="3"/g)).toHaveLength(1);
+    expect(markup).toContain('aria-label="Morning, Day, Night: 10%"');
+    expect(markup).toContain(">10%</td>");
+  });
+
+  test("keeps canonical cells and a missing-time zero", () => {
+    const markup = splitTimeMarkup(["day", "night"]);
+
+    expect(markup.match(/class="rate-cell (?:morning|day|night)-rate"/g)).toHaveLength(3);
+    expect(markup).toMatch(
+      /class="rate-cell morning-rate"[^>]*aria-label="Morning: 0%"[^>]*>0%<\/td>/,
+    );
+    expect(markup).toMatch(/class="rate-cell day-rate"[^>]*>10%<\/td>/);
+    expect(markup).toMatch(/class="rate-cell night-rate"[^>]*>10%<\/td>/);
+    expect(markup.indexOf("morning-heading")).toBeLessThan(markup.indexOf("day-heading"));
+    expect(markup.indexOf("day-heading")).toBeLessThan(markup.indexOf("night-heading"));
   });
 });

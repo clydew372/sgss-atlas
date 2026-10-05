@@ -3,6 +3,16 @@
 
 ## 2026-10-05
 
+* **Top-three refactor debt sweep:** Centralized Headbutt slot presence,
+  dataset identity, and split-time policy; removed the duplicate inline
+  Headbutt check, private area `DatasetId`, and page-local rate query. The
+  behavioral boundaries now have presence/rendering/query tests, while raw UUID
+  call rejection is enforced by the newtype. No additional rule or suppression
+  was warranted. Drift audit: `AGENTS.md` matches the build and hook; triggered
+  artifacts and recorded decisions were followed; the performance budget is
+  unchanged; no suppression changed. Read Fowler *Refactoring* 2e chs. 3, 6–8;
+  McConnell *Code Complete* ch. 7; Richards/Ford *Fundamentals of Software
+  Architecture* ch. 3; Beizer *Software Testing Techniques* ch. 6.
 * **Top-three refactor execution:** Captured two stable live API baselines and
   the frontend decoder output before editing. Named importer binds now fail
   before SQL execution when they differ from the header order; a deliberate

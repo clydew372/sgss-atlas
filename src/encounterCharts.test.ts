@@ -1,10 +1,12 @@
 import { describe, expect, test } from "bun:test";
+import type { CombinedEncounterChartRow } from "./encounterCharts";
 import type { EncounterSlot, SlotSpecies } from "./api";
 import {
   buildCombinedEncounterCharts,
   buildEncounterCharts,
   formatBasisPoints,
   formatLevels,
+  sharedTimeRate,
 } from "./encounterCharts";
 
 describe("combined encounter chart projection for synthetic inputs", () => {
@@ -515,5 +517,40 @@ describe("encounter chart projection for synthetic inputs", () => {
         ).rows[0]?.cells["morning"]?.levels ?? [],
       ),
     ).toBe("1–5");
+  });
+});
+
+describe("shared split-time rate query", () => {
+  const cells = (
+    rates: Partial<Record<"morning" | "day" | "night", number | null>>,
+  ): CombinedEncounterChartRow["cells"] => {
+    const result: Record<string, { rateBp: number; levels: never[] } | null> = {};
+    for (const [time, rateBp] of Object.entries(rates)) {
+      result[time] = rateBp === null ? null : { rateBp, levels: [] };
+    }
+    return result;
+  };
+
+  test("returns one rate only for three present, equal canonical split-time cells", () => {
+    const cases: readonly [
+      string,
+      CombinedEncounterChartRow["cells"],
+      "split" | "all" | "other",
+      number | null,
+    ][] = [
+      ["equal published rates", cells({ morning: 1000, day: 1000, night: 1000 }), "split", 1000],
+      ["equal explicit zeros", cells({ morning: 0, day: 0, night: 0 }), "split", 0],
+      ["unequal rate", cells({ morning: 1000, day: 1001, night: 1000 }), "split", null],
+      ["null Morning", cells({ morning: null, day: 1000, night: 1000 }), "split", null],
+      ["omitted Morning", cells({ day: 1000, night: 1000 }), "split", null],
+      ["null Day", cells({ morning: 1000, day: null, night: 1000 }), "split", null],
+      ["null Night", cells({ morning: 1000, day: 1000, night: null }), "split", null],
+      ["all-day family", cells({ morning: 1000, day: 1000, night: 1000 }), "all", null],
+      ["other-time family", cells({ morning: 1000, day: 1000, night: 1000 }), "other", null],
+    ];
+
+    for (const [name, rowCells, timeFamily, expected] of cases) {
+      expect(sharedTimeRate({ cells: rowCells }, { timeFamily }), name).toBe(expected);
+    }
   });
 });
