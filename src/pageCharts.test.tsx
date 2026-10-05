@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { AreaDetail, DatasetIdentity, EncounterSlot, LocationSummary } from "./api";
-import { PageCharts } from "./App";
+import { PageCharts } from "./pageCharts";
 import type { LocationPageGroups, SectionGroup, ZoneGroup } from "./locationPages";
 const dataset = (hack: DatasetIdentity["game"]["hack"]): DatasetIdentity => ({
   id: hack,
