@@ -211,9 +211,9 @@ struct LocationSummary {
     sections: Vec<LocationSectionSummary>,
 }
 
-/// One producer area listed with its table-presence fact.
+/// ROM and canonical identity of one zone, shared by index summaries and area detail.
 #[derive(Debug, Serialize)]
-struct LocationAreaSummary {
+struct ZoneView {
     /// Exact ROM zone identifier.
     id: AreaId,
     /// Display name extracted from the ROM.
@@ -222,10 +222,18 @@ struct LocationAreaSummary {
     region: Region,
     /// Matrix/event resource members selected by the zone.
     rom_map: RomMapView,
-    /// Tagged canonical identity state.
+    /// Tagged canonical identity state, kept separate from the ROM display name.
     location_identity: LocationIdentity,
     /// Tagged encounter-table source state.
     encounter_source: EncounterSource,
+}
+
+/// One producer area listed with its table-presence fact.
+#[derive(Debug, Serialize)]
+struct LocationAreaSummary {
+    /// ROM and canonical zone identity.
+    #[serde(flatten)]
+    zone: ZoneView,
     /// True only when at least one source slot exists.
     has_encounters: bool,
 }
@@ -513,18 +521,9 @@ struct RomMapView {
 /// One area with source status and provenance attached to its identity.
 #[derive(Debug, Serialize)]
 struct AreaView {
-    /// Zone-table area identity.
-    id: AreaId,
-    /// Place-name retained from the ROM.
-    rom_name: String,
-    /// Producer region classification.
-    region: Region,
-    /// ROM matrix and event resource members.
-    rom_map: RomMapView,
-    /// Canonical identity, kept separate from the ROM display name.
-    location_identity: LocationIdentity,
-    /// Producer's encounter header disposition.
-    encounter_source: EncounterSource,
+    /// ROM and canonical zone identity.
+    #[serde(flatten)]
+    zone: ZoneView,
     /// Full producer provenance for area fact groups.
     provenance: Vec<FieldOrigin>,
 }
@@ -1061,7 +1060,7 @@ pub(super) async fn area_detail(
     };
     scope.require_hack(&first.dataset_hack)?;
     let mut detail = PendingAreaDetail::from_first_row(&mut first, row_count)?;
-    let area_id = i32::from(detail.area.id.get());
+    let area_id = i32::from(detail.area.zone.id.get());
     detail.push_slot(first)?;
     for row in rows {
         if row.dataset_hack != scope.hack.as_str() || row.area_id != Some(area_id) {
@@ -1132,16 +1131,17 @@ pub(super) async fn location_index(
             row.rom_matrix_member.map(RomMatrixMember),
             row.rom_event_member.map(RomEventMember),
         )?;
-        let (Some(identity), Some(source)) = (row.location_identity, row.encounter_source) else {
-            return Err(ApiError::CanonicalLocationsUnavailable);
-        };
         areas.push(LocationAreaSummary {
-            id: area_id_from_database(row.area_id)?,
-            rom_name: row.rom_name,
-            region: decode_enum(&row.region)?,
-            rom_map,
-            location_identity: decode_json(identity.0)?,
-            encounter_source: decode_json(source.0)?,
+            zone: ZoneView::from_columns(
+                ZoneIdentityColumns {
+                    area_id: row.area_id,
+                    rom_name: row.rom_name,
+                    region: &row.region,
+                },
+                rom_map,
+                row.location_identity,
+                row.encounter_source,
+            )?,
             has_encounters: row.has_encounters,
         });
     }
@@ -1468,6 +1468,40 @@ fn rom_map_from_columns(
     })
 }
 
+/// Database columns for one zone's persisted identity.
+struct ZoneIdentityColumns<'a> {
+    /// Producer area id.
+    area_id: i32,
+    /// ROM display name.
+    rom_name: String,
+    /// Producer region spelling.
+    region: &'a str,
+}
+
+impl ZoneView {
+    /// Decode one zone's columns; absent canonical columns mean a pre-v9 import.
+    fn from_columns(
+        columns: ZoneIdentityColumns<'_>,
+        rom_map: RomMapView,
+        location_identity: Option<SqlJson<Value>>,
+        encounter_source: Option<SqlJson<Value>>,
+    ) -> Result<Self, ApiError> {
+        let (Some(location_identity), Some(encounter_source)) =
+            (location_identity, encounter_source)
+        else {
+            return Err(ApiError::CanonicalLocationsUnavailable);
+        };
+        Ok(Self {
+            id: area_id_from_database(columns.area_id)?,
+            rom_name: columns.rom_name,
+            region: decode_enum(columns.region)?,
+            rom_map,
+            location_identity: decode_json(location_identity.0)?,
+            encounter_source: decode_json(encounter_source.0)?,
+        })
+    }
+}
+
 /// Build a v9 area response from the first joined row.
 fn area_from_row(row: &mut AreaDetailRow) -> Result<AreaView, ApiError> {
     let area_id = row
@@ -1481,30 +1515,26 @@ fn area_from_row(row: &mut AreaDetailRow) -> Result<AreaView, ApiError> {
         .area_region
         .take()
         .ok_or(ApiError::NotFound("area not found in selected dataset"))?;
-    let rom_map = rom_map_from_columns(
-        row.rom_matrix_member.map(RomMatrixMember),
-        row.rom_event_member.map(RomEventMember),
-    )?;
-    let location_identity = row
-        .area_location_identity
-        .take()
-        .ok_or(ApiError::CanonicalLocationsUnavailable)?;
-    let encounter_source = row
-        .area_encounter_source
-        .take()
-        .ok_or(ApiError::CanonicalLocationsUnavailable)?;
     let provenance = row
         .area_provenance
         .take()
         .ok_or(ApiError::NotFound("area not found in selected dataset"))?;
-
-    Ok(AreaView {
-        id: area_id_from_database(area_id)?,
-        rom_name,
-        region: decode_enum(&region)?,
+    let rom_map = rom_map_from_columns(
+        row.rom_matrix_member.map(RomMatrixMember),
+        row.rom_event_member.map(RomEventMember),
+    )?;
+    let zone = ZoneView::from_columns(
+        ZoneIdentityColumns {
+            area_id,
+            rom_name,
+            region: &region,
+        },
         rom_map,
-        location_identity: decode_json(location_identity.0)?,
-        encounter_source: decode_json(encounter_source.0)?,
+        row.area_location_identity.take(),
+        row.area_encounter_source.take(),
+    )?;
+    Ok(AreaView {
+        zone,
         provenance: decode_json(provenance.0)?,
     })
 }
