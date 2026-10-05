@@ -19,11 +19,7 @@ export interface EncounterSection {
 
 function encounterFeedback(detail: AreaDetail): string | null {
   const source = detail.area.encounter_source;
-  if (source.status === "no_table") {
-    return detail.headbutt_encounters?.groups.length
-      ? "No standard wild encounter table; Headbutt encounters are included in the table."
-      : "No standard wild encounter table was published.";
-  }
+  if (source.status === "no_table") return null;
   if (source.status === "unresolved") return "Wild encounter source unresolved.";
   if (source.inspection.status === "unresolved") return "Encounter table inspection unresolved.";
   if (detail.encounters === null) return "No encounter data published for this table.";
@@ -95,11 +91,24 @@ export function pageEncounterSections(
   const sections: EncounterSection[] = [];
   for (const group of groups.pageLevel) {
     const label = memberLabel(group);
+    const feedback = memberFeedback(group, label, datasets);
+    const hasEncounterFeedback = group.entries.some(
+      ({ detail }) => encounterFeedback(detail) !== null,
+    );
+    const hasSlots = group.entries.some(
+      ({ detail }) =>
+        (detail.encounters?.slots.length ?? 0) > 0 ||
+        (detail.headbutt_encounters?.groups.some(
+          (headbuttGroup) => headbuttGroup.slots.length > 0,
+        ) ??
+          false),
+    );
+    if (!hasSlots && !hasEncounterFeedback) continue;
     sections.push({
       label,
       entries: group.entries,
       format: tableFormatFor(page),
-      feedback: memberFeedback(group, label, datasets),
+      feedback,
       pageCategories: true,
     });
   }
@@ -122,6 +131,20 @@ export function pageEncounterSections(
     sectionMembers.forEach((group, memberIndex) => {
       const areaIds = memberAreaIds(sourceSections, memberIndex);
       const label = memberLabel(group, [sourcePaths], areaIds);
+      const memberMessages = memberFeedback(group, label, datasets);
+      const feedback = [...(memberIndex === 0 ? missingOwners : []), ...memberMessages];
+      const hasSlots = group.entries.some(
+        ({ detail }) =>
+          (detail.encounters?.slots.length ?? 0) > 0 ||
+          (detail.headbutt_encounters?.groups.some(
+            (headbuttGroup) => headbuttGroup.slots.length > 0,
+          ) ??
+            false),
+      );
+      const hasEncounterFeedback = group.entries.some(
+        ({ detail }) => encounterFeedback(detail) !== null,
+      );
+      if (!hasSlots && !hasEncounterFeedback) return;
       sections.push({
         label,
         entries: group.entries,
@@ -130,10 +153,7 @@ export function pageEncounterSections(
           sectionMembers.length > 1
             ? `${locationHeading} · Zones ${areaIds.join(", ")}`
             : locationHeading,
-        feedback: [
-          ...(memberIndex === 0 ? missingOwners : []),
-          ...memberFeedback(group, label, datasets),
-        ],
+        feedback,
         pageCategories: true,
       });
     });

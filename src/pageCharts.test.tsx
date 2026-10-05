@@ -160,9 +160,7 @@ describe("wild encounter chart categories", () => {
 
     expect(markup.match(/class="encounter-chart"/g)).toHaveLength(1);
     expect(markup).toContain("Headbutt<br/><small>Group A</small>");
-    expect(markup).toContain(
-      "No standard wild encounter table; Headbutt encounters are included in the table.",
-    );
+    expect(markup).not.toContain("No standard wild encounter table");
     expect(markup).not.toContain("headbutt-chart");
   });
 
@@ -239,5 +237,41 @@ describe("empty encounter table sections", () => {
     expect(markup).toBe("");
     expect(markup).not.toContain("No mapped encounter zones");
     expect(markup).not.toContain("This section is not published");
+  });
+
+  test("omits a room when its members have no published encounter table", () => {
+    const noTableDetail: AreaDetail = {
+      ...swarmDetail,
+      area: {
+        ...swarmDetail.area,
+        encounter_source: { status: "no_table", member: 255 },
+      },
+      encounters: null,
+      headbutt_encounters: null,
+    };
+    const markup = renderToStaticMarkup(
+      <PageCharts
+        groups={{
+          pageLevel: [],
+          sections: [
+            {
+              ...emptyFloor,
+              members: [
+                {
+                  key: "zone-7",
+                  entries: [{ dataset: dataset("sacred_gold"), detail: noTableDetail }],
+                },
+              ],
+            },
+          ],
+        }}
+        page={page}
+        datasets={[dataset("sacred_gold"), dataset("storm_silver")]}
+      />,
+    );
+
+    expect(markup).toBe("");
+    expect(markup).not.toContain("No standard wild encounter table");
+    expect(markup).not.toContain("1F");
   });
 });
