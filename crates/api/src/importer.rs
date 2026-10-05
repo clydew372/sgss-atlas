@@ -3,6 +3,7 @@
 use anyhow::Context as _;
 use sgss_data::conformance::{self, Report};
 use sgss_data::model::{Dataset, Hack};
+use sqlx::query_builder::Separated;
 use sqlx::types::Json;
 use sqlx::{PgPool, Postgres, QueryBuilder, Transaction};
 use uuid::Uuid;
@@ -160,33 +161,27 @@ async fn insert_areas(
         })
         .collect::<anyhow::Result<Vec<_>>>()?;
 
-    for batch in rows.chunks(INSERT_BATCH_SIZE) {
-        let mut query = QueryBuilder::<Postgres>::new(
-            "INSERT INTO areas (
-                 dataset_id, area_id, rom_name, rom_matrix_member, rom_event_member,
-                 location_identity, encounter_source, region, provenance
-             ) ",
-        );
-        query.push_values(
-            batch.iter(),
-            |mut row, (area_id, rom_name, matrix, event, identity, source, region, provenance)| {
-                row.push_bind(dataset_id)
-                    .push_bind(area_id)
-                    .push_bind(rom_name)
-                    .push_bind(matrix)
-                    .push_bind(event)
-                    .push_bind(Json(identity))
-                    .push_bind(Json(source))
-                    .push_bind(region)
-                    .push_bind(Json(provenance));
-            },
-        );
-        query
-            .build()
-            .execute(&mut **transaction)
-            .await
-            .context("inserting area batch")?;
-    }
+    insert_batches(
+        transaction,
+        "INSERT INTO areas (
+             dataset_id, area_id, rom_name, rom_matrix_member, rom_event_member,
+             location_identity, encounter_source, region, provenance
+         ) ",
+        &rows,
+        |mut row, (area_id, rom_name, matrix, event, identity, source, region, provenance)| {
+            row.push_bind(dataset_id)
+                .push_bind(area_id)
+                .push_bind(rom_name)
+                .push_bind(matrix)
+                .push_bind(event)
+                .push_bind(Json(identity))
+                .push_bind(Json(source))
+                .push_bind(region)
+                .push_bind(Json(provenance));
+        },
+        "inserting area batch",
+    )
+    .await?;
     Ok(())
 }
 
@@ -292,15 +287,15 @@ async fn insert_location_pages(
             })
         })
         .collect::<anyhow::Result<Vec<_>>>()?;
-    for batch in pages.chunks(INSERT_BATCH_SIZE) {
-        let mut query = QueryBuilder::<Postgres>::new(
-            "INSERT INTO location_pages (
-                 dataset_id, page_id, ordinal, namespace, canonical_title, revision_id,
-                 permalink, source_kind, source_path, source_sha256, readable_path,
-                 readable_sha256, role, coverage, provenance
-             ) ",
-        );
-        query.push_values(batch.iter(), |mut row, page| {
+    insert_batches(
+        transaction,
+        "INSERT INTO location_pages (
+             dataset_id, page_id, ordinal, namespace, canonical_title, revision_id,
+             permalink, source_kind, source_path, source_sha256, readable_path,
+             readable_sha256, role, coverage, provenance
+         ) ",
+        &pages,
+        |mut row, page| {
             row.push_bind(dataset_id)
                 .push_bind(page.page_id)
                 .push_bind(page.ordinal)
@@ -316,13 +311,10 @@ async fn insert_location_pages(
                 .push_bind(&page.role)
                 .push_bind(Json(&page.coverage))
                 .push_bind(Json(&page.provenance));
-        });
-        query
-            .build()
-            .execute(&mut **transaction)
-            .await
-            .context("inserting location page batch")?;
-    }
+        },
+        "inserting location page batch",
+    )
+    .await?;
     Ok(())
 }
 
@@ -377,14 +369,14 @@ async fn insert_location_memberships(
         }
     }
 
-    for batch in sections.chunks(INSERT_BATCH_SIZE) {
-        let mut query = QueryBuilder::<Postgres>::new(
-            "INSERT INTO location_sections (
-                 dataset_id, page_id, section_id, ordinal, heading_path,
-                 coverage, guide_scope, provenance
-             ) ",
-        );
-        query.push_values(batch.iter(), |mut row, section| {
+    insert_batches(
+        transaction,
+        "INSERT INTO location_sections (
+             dataset_id, page_id, section_id, ordinal, heading_path,
+             coverage, guide_scope, provenance
+         ) ",
+        &sections,
+        |mut row, section| {
             row.push_bind(dataset_id)
                 .push_bind(section.page_id)
                 .push_bind(section.section_id)
@@ -393,54 +385,72 @@ async fn insert_location_memberships(
                 .push_bind(Json(&section.coverage))
                 .push_bind(Json(&section.guide_scope))
                 .push_bind(Json(&section.provenance));
-        });
-        query
-            .build()
-            .execute(&mut **transaction)
-            .await
-            .context("inserting location section batch")?;
-    }
+        },
+        "inserting location section batch",
+    )
+    .await?;
 
-    for batch in page_areas.chunks(INSERT_BATCH_SIZE) {
-        let mut query = QueryBuilder::<Postgres>::new(
-            "INSERT INTO location_page_areas (dataset_id, page_id, area_id) ",
-        );
-        query.push_values(batch.iter(), |mut row, (page_id, area_id)| {
+    insert_batches(
+        transaction,
+        "INSERT INTO location_page_areas (dataset_id, page_id, area_id) ",
+        &page_areas,
+        |mut row, (page_id, area_id)| {
             row.push_bind(dataset_id)
                 .push_bind(page_id)
                 .push_bind(area_id);
-        });
-        query
-            .build()
-            .execute(&mut **transaction)
-            .await
-            .context("inserting location page membership batch")?;
-    }
+        },
+        "inserting location page membership batch",
+    )
+    .await?;
 
-    for batch in section_areas.chunks(INSERT_BATCH_SIZE) {
-        let mut query = QueryBuilder::<Postgres>::new(
-            "INSERT INTO location_section_areas (
-                 dataset_id, page_id, section_id, area_id
-             ) ",
-        );
-        query.push_values(batch.iter(), |mut row, (page_id, section_id, area_id)| {
+    insert_batches(
+        transaction,
+        "INSERT INTO location_section_areas (
+             dataset_id, page_id, section_id, area_id
+         ) ",
+        &section_areas,
+        |mut row, (page_id, section_id, area_id)| {
             row.push_bind(dataset_id)
                 .push_bind(page_id)
                 .push_bind(section_id)
                 .push_bind(area_id);
-        });
-        query
-            .build()
-            .execute(&mut **transaction)
-            .await
-            .context("inserting location section membership batch")?;
-    }
+        },
+        "inserting location section membership batch",
+    )
+    .await?;
     Ok(())
 }
 
 /// Batch size keeps every dynamically bound statement well below PostgreSQL's
 /// parameter limit, including the 10 binds used by an encounter slot.
 const INSERT_BATCH_SIZE: usize = 500;
+
+/// Insert `rows` in `INSERT_BATCH_SIZE` statements under one column header.
+///
+/// `header` is `INSERT INTO table (columns) ` and `bind_row` binds one row's
+/// values in exactly that column order. An empty `rows` issues no statement.
+async fn insert_batches<'rows, T, F>(
+    transaction: &mut Transaction<'_, Postgres>,
+    header: &'static str,
+    rows: &'rows [T],
+    mut bind_row: F,
+    context: &'static str,
+) -> anyhow::Result<()>
+where
+    T: Sync,
+    F: FnMut(Separated<'_, 'rows, Postgres, &'static str>, &'rows T) + Send,
+{
+    for batch in rows.chunks(INSERT_BATCH_SIZE) {
+        let mut query = QueryBuilder::<Postgres>::new(header);
+        query.push_values(batch, &mut bind_row);
+        query
+            .build()
+            .execute(&mut **transaction)
+            .await
+            .context(context)?;
+    }
+    Ok(())
+}
 
 /// Insert species/form display names with the producer's name provenance.
 async fn insert_species(
@@ -467,28 +477,22 @@ async fn insert_species(
         })
         .collect::<anyhow::Result<Vec<_>>>()?;
 
-    for batch in rows.chunks(INSERT_BATCH_SIZE) {
-        let mut query = QueryBuilder::<Postgres>::new(
-            "INSERT INTO species_forms (
-                 dataset_id, species_id, form_id, name, name_provenance
-             ) ",
-        );
-        query.push_values(
-            batch.iter(),
-            |mut row, (species, form, name, provenance)| {
-                row.push_bind(dataset_id)
-                    .push_bind(species)
-                    .push_bind(form)
-                    .push_bind(name)
-                    .push_bind(Json(provenance));
-            },
-        );
-        query
-            .build()
-            .execute(&mut **transaction)
-            .await
-            .context("inserting species/form batch")?;
-    }
+    insert_batches(
+        transaction,
+        "INSERT INTO species_forms (
+             dataset_id, species_id, form_id, name, name_provenance
+         ) ",
+        &rows,
+        |mut row, (species, form, name, provenance)| {
+            row.push_bind(dataset_id)
+                .push_bind(species)
+                .push_bind(form)
+                .push_bind(name)
+                .push_bind(Json(provenance));
+        },
+        "inserting species/form batch",
+    )
+    .await?;
     Ok(())
 }
 
@@ -510,21 +514,18 @@ async fn insert_encounter_tables(
         })
         .collect::<anyhow::Result<Vec<_>>>()?;
 
-    for batch in rows.chunks(INSERT_BATCH_SIZE) {
-        let mut query = QueryBuilder::<Postgres>::new(
-            "INSERT INTO encounter_tables (dataset_id, area_id, provenance) ",
-        );
-        query.push_values(batch.iter(), |mut row, (area_id, provenance)| {
+    insert_batches(
+        transaction,
+        "INSERT INTO encounter_tables (dataset_id, area_id, provenance) ",
+        &rows,
+        |mut row, (area_id, provenance)| {
             row.push_bind(dataset_id)
                 .push_bind(area_id)
                 .push_bind(Json(provenance));
-        });
-        query
-            .build()
-            .execute(&mut **transaction)
-            .await
-            .context("inserting encounter table batch")?;
-    }
+        },
+        "inserting encounter table batch",
+    )
+    .await?;
     Ok(())
 }
 
@@ -576,14 +577,14 @@ async fn insert_slots(
         })
         .collect::<anyhow::Result<Vec<_>>>()?;
 
-    for batch in rows.chunks(INSERT_BATCH_SIZE) {
-        let mut query = QueryBuilder::<Postgres>::new(
-            "INSERT INTO encounter_slots (
-                 dataset_id, area_id, slot_index, method, time_of_day, rate_bp,
-                 species_id, form_id, min_level, max_level
-             ) ",
-        );
-        query.push_values(batch.iter(), |mut row, slot| {
+    insert_batches(
+        transaction,
+        "INSERT INTO encounter_slots (
+             dataset_id, area_id, slot_index, method, time_of_day, rate_bp,
+             species_id, form_id, min_level, max_level
+         ) ",
+        &rows,
+        |mut row, slot| {
             row.push_bind(dataset_id)
                 .push_bind(slot.area_id)
                 .push_bind(slot.slot_index)
@@ -594,13 +595,10 @@ async fn insert_slots(
                 .push_bind(slot.form_id)
                 .push_bind(slot.min_level)
                 .push_bind(slot.max_level);
-        });
-        query
-            .build()
-            .execute(&mut **transaction)
-            .await
-            .context("inserting encounter slot batch")?;
-    }
+        },
+        "inserting encounter slot batch",
+    )
+    .await?;
     Ok(())
 }
 
@@ -634,28 +632,22 @@ async fn insert_headbutt_areas(
             ))
         })
         .collect::<anyhow::Result<Vec<_>>>()?;
-    for batch in areas.chunks(INSERT_BATCH_SIZE) {
-        let mut query = QueryBuilder::<Postgres>::new(
-            "INSERT INTO headbutt_encounter_areas (
-                 dataset_id, area_id, normal_tree_count, special_tree_count, provenance
-             ) ",
-        );
-        query.push_values(
-            batch.iter(),
-            |mut row, (area_id, normal_count, special_count, provenance)| {
-                row.push_bind(dataset_id)
-                    .push_bind(area_id)
-                    .push_bind(normal_count)
-                    .push_bind(special_count)
-                    .push_bind(Json(provenance));
-            },
-        );
-        query
-            .build()
-            .execute(&mut **transaction)
-            .await
-            .context("inserting Headbutt encounter areas")?;
-    }
+    insert_batches(
+        transaction,
+        "INSERT INTO headbutt_encounter_areas (
+             dataset_id, area_id, normal_tree_count, special_tree_count, provenance
+         ) ",
+        &areas,
+        |mut row, (area_id, normal_count, special_count, provenance)| {
+            row.push_bind(dataset_id)
+                .push_bind(area_id)
+                .push_bind(normal_count)
+                .push_bind(special_count)
+                .push_bind(Json(provenance));
+        },
+        "inserting Headbutt encounter areas",
+    )
+    .await?;
     Ok(())
 }
 
@@ -674,21 +666,18 @@ async fn insert_headbutt_groups(
                 .map(move |group| Ok((i32::from(area.area.get()), enum_text(&group.group)?)))
         })
         .collect::<anyhow::Result<Vec<_>>>()?;
-    for batch in groups.chunks(INSERT_BATCH_SIZE) {
-        let mut query = QueryBuilder::<Postgres>::new(
-            "INSERT INTO headbutt_groups (dataset_id, area_id, group_name) ",
-        );
-        query.push_values(batch.iter(), |mut row, (area_id, group_name)| {
+    insert_batches(
+        transaction,
+        "INSERT INTO headbutt_groups (dataset_id, area_id, group_name) ",
+        &groups,
+        |mut row, (area_id, group_name)| {
             row.push_bind(dataset_id)
                 .push_bind(area_id)
                 .push_bind(group_name);
-        });
-        query
-            .build()
-            .execute(&mut **transaction)
-            .await
-            .context("inserting Headbutt groups")?;
-    }
+        },
+        "inserting Headbutt groups",
+    )
+    .await?;
     Ok(())
 }
 
@@ -717,32 +706,26 @@ async fn insert_headbutt_slots(
             })
         })
         .collect::<anyhow::Result<Vec<_>>>()?;
-    for batch in slots.chunks(INSERT_BATCH_SIZE) {
-        let mut query = QueryBuilder::<Postgres>::new(
-            "INSERT INTO headbutt_slots (
-                 dataset_id, area_id, group_name, slot_index, rate_bp, species_id, form_id, min_level, max_level
-             ) ",
-        );
-        query.push_values(
-            batch.iter(),
-            |mut row, (area_id, group_name, slot, rate, species, minimum, maximum)| {
-                row.push_bind(dataset_id)
-                    .push_bind(area_id)
-                    .push_bind(group_name)
-                    .push_bind(slot)
-                    .push_bind(rate)
-                    .push_bind(species)
-                    .push_bind(0_i16)
-                    .push_bind(minimum)
-                    .push_bind(maximum);
-            },
-        );
-        query
-            .build()
-            .execute(&mut **transaction)
-            .await
-            .context("inserting Headbutt slots")?;
-    }
+    insert_batches(
+        transaction,
+        "INSERT INTO headbutt_slots (
+             dataset_id, area_id, group_name, slot_index, rate_bp, species_id, form_id, min_level, max_level
+         ) ",
+        &slots,
+        |mut row, (area_id, group_name, slot, rate, species, minimum, maximum)| {
+            row.push_bind(dataset_id)
+                .push_bind(area_id)
+                .push_bind(group_name)
+                .push_bind(slot)
+                .push_bind(rate)
+                .push_bind(species)
+                .push_bind(0_i16)
+                .push_bind(minimum)
+                .push_bind(maximum);
+        },
+        "inserting Headbutt slots",
+    )
+    .await?;
     Ok(())
 }
 
