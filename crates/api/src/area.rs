@@ -796,20 +796,39 @@ const LOCATION_SECTION_DETAIL_SQL: &str = concat!(
     "), '[]'::jsonb) FROM location_sections s WHERE s.dataset_id = $1 AND s.page_id = $2"
 );
 
+/// Expand to whether area `a` has at least one ordinary or Headbutt slot: the `has_encounters` contract.
+macro_rules! area_has_slots_sql {
+    () => {
+        "(EXISTS (
+             SELECT 1 FROM encounter_slots s
+             WHERE s.dataset_id = a.dataset_id AND s.area_id = a.area_id
+         ) OR EXISTS (
+             SELECT 1 FROM headbutt_slots hs
+             WHERE hs.dataset_id = a.dataset_id AND hs.area_id = a.area_id
+         ))"
+    };
+}
+
+/// Every raw area of dataset `$1` with its catalog facts and slot presence.
+const LOCATION_AREA_INDEX_SQL: &str = concat!(
+    "SELECT a.area_id, a.rom_name, a.region,
+            a.rom_matrix_member, a.rom_event_member,
+            a.location_identity, a.encounter_source,
+            ",
+    area_has_slots_sql!(),
+    " AS has_encounters
+     FROM areas a
+     WHERE a.dataset_id = $1"
+);
+
 /// Expand to the area list for dataset `$1`, with slot presence when `$2` is true; the argument is the `areas` join, the only clause that differs by region filter.
 macro_rules! area_list_sql {
     ($areas_join:literal) => {
         concat!(
             "SELECT d.hack AS dataset_hack, a.area_id, a.rom_name, a.region,
-                    CASE WHEN $2 THEN (
-                        EXISTS (
-                            SELECT 1 FROM encounter_slots s
-                            WHERE s.dataset_id = d.id AND s.area_id = a.area_id
-                        ) OR EXISTS (
-                            SELECT 1 FROM headbutt_slots hs
-                            WHERE hs.dataset_id = d.id AND hs.area_id = a.area_id
-                        )
-                    ) ELSE FALSE END AS has_encounters
+                    CASE WHEN $2 THEN ",
+            area_has_slots_sql!(),
+            " ELSE FALSE END AS has_encounters
              FROM datasets d ",
             $areas_join,
             " WHERE d.id = $1"
@@ -1041,34 +1060,16 @@ pub(super) async fn area_detail(
         return Err(ApiError::NotFound("dataset not found"));
     };
     scope.require_hack(&first.dataset_hack)?;
-    let headbutt_encounters = first.headbutt_encounters.take();
-    let area = area_from_row(&mut first)?;
-    let encounter_provenance = first
-        .encounter_provenance
-        .take()
-        .map(|provenance| provenance.0);
-
-    let mut slots = Vec::with_capacity(row_count);
-    if let Some(slot) = slot_from_row(first)? {
-        slots.push(slot);
-    }
+    let mut detail = PendingAreaDetail::from_first_row(&mut first, row_count)?;
+    let area_id = i32::from(detail.area.id.get());
+    detail.push_slot(first)?;
     for row in rows {
-        if row.dataset_hack != scope.hack.as_str() || row.area_id != Some(i32::from(area.id.get()))
-        {
+        if row.dataset_hack != scope.hack.as_str() || row.area_id != Some(area_id) {
             return Err(ApiError::Internal);
         }
-        if let Some(slot) = slot_from_row(row)? {
-            slots.push(slot);
-        }
+        detail.push_slot(row)?;
     }
-
-    let encounters =
-        encounter_provenance.map(|provenance| EncounterTableView { provenance, slots });
-    Ok(Json(AreaDetail {
-        area,
-        encounters,
-        headbutt_encounters,
-    }))
+    Ok(Json(detail.finish()))
 }
 
 /// Read all canonical page summaries and raw-zone choices for one dataset.
@@ -1117,27 +1118,14 @@ pub(super) async fn location_index(
         });
     }
 
-    let area_rows = sqlx::query_as::<_, LocationAreaIndexRow>(
-        "SELECT a.area_id, a.rom_name, a.region,
-                a.rom_matrix_member, a.rom_event_member,
-                a.location_identity, a.encounter_source,
-                EXISTS (
-                    SELECT 1 FROM encounter_slots s
-                    WHERE s.dataset_id = a.dataset_id AND s.area_id = a.area_id
-                ) OR EXISTS (
-                    SELECT 1 FROM headbutt_slots hs
-                    WHERE hs.dataset_id = a.dataset_id AND hs.area_id = a.area_id
-                ) AS has_encounters
-         FROM areas a
-         WHERE a.dataset_id = $1",
-    )
-    .bind(scope.dataset_id.0)
-    .fetch_all(&mut *transaction)
-    .await
-    .map_err(|error| {
-        info!(%error, "location area index query failed");
-        ApiError::Internal
-    })?;
+    let area_rows = sqlx::query_as::<_, LocationAreaIndexRow>(LOCATION_AREA_INDEX_SQL)
+        .bind(scope.dataset_id.0)
+        .fetch_all(&mut *transaction)
+        .await
+        .map_err(|error| {
+            info!(%error, "location area index query failed");
+            ApiError::Internal
+        })?;
     let mut areas = Vec::with_capacity(area_rows.len());
     for row in area_rows {
         let rom_map = rom_map_from_columns(
@@ -1339,6 +1327,59 @@ fn page_view_from_row(
     })
 }
 
+/// One area's detail while joined rows are read: identity from the first row, slots from every row.
+#[derive(Debug)]
+struct PendingAreaDetail {
+    /// Area identity and display facts from the first row.
+    area: AreaView,
+    /// Encounter-table provenance; `None` means no table was published.
+    encounter_provenance: Option<Value>,
+    /// Grouped Headbutt charts; `None` on a pre-v10 dataset.
+    headbutt_encounters: Option<SqlJson<Value>>,
+    /// Slots collected from every joined row.
+    slots: Vec<SlotView>,
+}
+
+impl PendingAreaDetail {
+    /// Take the area, table, and Headbutt columns from an area's first joined row.
+    fn from_first_row(row: &mut AreaDetailRow, slot_capacity: usize) -> Result<Self, ApiError> {
+        let headbutt_encounters = row.headbutt_encounters.take();
+        let area = area_from_row(row)?;
+        let encounter_provenance = row
+            .encounter_provenance
+            .take()
+            .map(|provenance| provenance.0);
+        Ok(Self {
+            area,
+            encounter_provenance,
+            headbutt_encounters,
+            slots: Vec::with_capacity(slot_capacity),
+        })
+    }
+
+    /// Append the row's slot unless it is the left-join marker row.
+    fn push_slot(&mut self, row: AreaDetailRow) -> Result<(), ApiError> {
+        if let Some(slot) = slot_from_row(row)? {
+            self.slots.push(slot);
+        }
+        Ok(())
+    }
+
+    /// Close the detail; slots attach only to a published table.
+    fn finish(self) -> AreaDetail {
+        AreaDetail {
+            area: self.area,
+            encounters: self
+                .encounter_provenance
+                .map(|provenance| EncounterTableView {
+                    provenance,
+                    slots: self.slots,
+                }),
+            headbutt_encounters: self.headbutt_encounters,
+        }
+    }
+}
+
 /// Group joined member rows into one independent area detail per page member, in page order.
 fn member_details_from_rows(
     rows: Vec<AreaDetailRow>,
@@ -1351,29 +1392,20 @@ fn member_details_from_rows(
             return Err(ApiError::Internal);
         }
         let area_id = row.area_id.ok_or(ApiError::Internal)?;
-        if let std::collections::hash_map::Entry::Vacant(entry) = member_details.entry(area_id) {
-            let area = area_from_row(&mut row)?;
-            let provenance = row.encounter_provenance.take().map(|value| value.0);
-            let headbutt_encounters = row.headbutt_encounters.take();
-            entry.insert((area, provenance, headbutt_encounters, Vec::new()));
-        }
-        let (_, _, _, slots) = member_details.get_mut(&area_id).ok_or(ApiError::Internal)?;
-        if let Some(slot) = slot_from_row(row)? {
-            slots.push(slot);
-        }
+        let detail = match member_details.entry(area_id) {
+            std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
+            std::collections::hash_map::Entry::Vacant(entry) => {
+                entry.insert(PendingAreaDetail::from_first_row(&mut row, 0)?)
+            }
+        };
+        detail.push_slot(row)?;
     }
     let mut areas = Vec::with_capacity(area_ids.len());
     for area_id in area_ids {
-        let key = i32::from(area_id.get());
-        let (area, encounter_provenance, headbutt_encounters, slots) =
-            member_details.remove(&key).ok_or(ApiError::Internal)?;
-        let encounters =
-            encounter_provenance.map(|provenance| EncounterTableView { provenance, slots });
-        areas.push(AreaDetail {
-            area,
-            encounters,
-            headbutt_encounters,
-        });
+        let detail = member_details
+            .remove(&i32::from(area_id.get()))
+            .ok_or(ApiError::Internal)?;
+        areas.push(detail.finish());
     }
     if !member_details.is_empty() {
         return Err(ApiError::Internal);
@@ -1800,6 +1832,14 @@ mod tests {
         assert_eq!(page_areas.len(), 1);
         let member_area = json_field(page_areas.first().ok_or("page member missing")?, "area")?;
         assert_eq!(json_field(member_area, "id")?, &serde_json::json!(0));
+        let member_headbutt = json_field(
+            page_areas.first().ok_or("page member missing")?,
+            "headbutt_encounters",
+        )?;
+        assert_eq!(
+            json_field(member_headbutt, "groups")?,
+            &serde_json::json!([])
+        );
 
         for (area_id, expected_slots, expected_source) in
             [(0, 0, "no_table"), (1, 5, "table"), (2, 0, "table")]
@@ -1870,6 +1910,29 @@ mod tests {
             })
             .ok_or("zero-rate fixture area missing")?;
         assert_eq!(json_field(zero_area, "has_encounters")?, &Value::Bool(true));
+        sqlx::query("DELETE FROM encounter_slots WHERE dataset_id = $1 AND area_id = 1")
+            .bind(first.dataset_id)
+            .execute(pool)
+            .await?;
+        let area_list_url = format!(
+            "/api/areas?dataset_id={}&hack={}&fields=encounter_presence",
+            first.dataset_id,
+            first.hack.as_str()
+        );
+        for url in [&index_url, &area_list_url] {
+            let (status, body) = request_with_pool(Some(pool.clone()), url).await;
+            assert_eq!(status, StatusCode::OK);
+            let body = body.ok_or("Headbutt-only presence returned invalid JSON")?;
+            let area = json_field(&body, "areas")?
+                .as_array()
+                .and_then(|areas| {
+                    areas
+                        .iter()
+                        .find(|area| area.get("id").and_then(Value::as_u64) == Some(1))
+                })
+                .ok_or("Headbutt-only fixture area missing")?;
+            assert_eq!(json_field(area, "has_encounters")?, &Value::Bool(true));
+        }
         sgss_api::importer::import_json(pool, VALID_FIXTURE, "valid.json").await?;
 
         let mut second_document: Value = serde_json::from_str(VALID_FIXTURE)?;
