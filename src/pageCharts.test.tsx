@@ -136,6 +136,23 @@ describe("wild encounter chart categories", () => {
     expect(markup).toContain("Heracross");
   });
 
+  test("opens one Headbutt divider row per group, in group order", () => {
+    const markup = renderToStaticMarkup(
+      <PageCharts
+        groups={{ pageLevel: [swarmGroup], sections: [] }}
+        page={page}
+        datasets={[dataset("sacred_gold")]}
+      />,
+    );
+    const dividers = [...markup.matchAll(/Headbutt<br\/><small>(Group [A-C])<\/small>/g)].map(
+      ([, group]) => group,
+    );
+
+    expect(dividers).toEqual(["Group A", "Group B", "Group C"]);
+    expect(markup.indexOf("Pineco")).toBeGreaterThan(markup.indexOf("<small>Group B</small>"));
+    expect(markup.indexOf("Heracross")).toBeGreaterThan(markup.indexOf("<small>Group C</small>"));
+  });
+
   test("renders Headbutt-only members in the unified encounter table", () => {
     const headbuttOnlyDetail: AreaDetail = {
       ...swarmDetail,
