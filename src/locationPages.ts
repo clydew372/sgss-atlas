@@ -1,3 +1,4 @@
+import { compareHacks } from "./hacks";
 import {
   ApiError,
   type AreaDetail,
@@ -47,16 +48,14 @@ interface DatasetIndex {
   readonly index: LocationIndex;
 }
 
-const hackOrder = { sacred_gold: 0, storm_silver: 1 } as const;
-
 function ordered<T extends { readonly dataset: DatasetIdentity }>(entries: readonly T[]): T[] {
-  return [...entries].sort(
-    (left, right) => hackOrder[left.dataset.game.hack] - hackOrder[right.dataset.game.hack],
+  return [...entries].sort((left, right) =>
+    compareHacks(left.dataset.game.hack, right.dataset.game.hack),
   );
 }
 
 function orderedDatasets(entries: readonly DatasetIdentity[]): DatasetIdentity[] {
-  return [...entries].sort((left, right) => hackOrder[left.game.hack] - hackOrder[right.game.hack]);
+  return [...entries].sort((left, right) => compareHacks(left.game.hack, right.game.hack));
 }
 
 function pageIdentity(page: Pick<LocationSummary, "page_id" | "revision_id">): string {

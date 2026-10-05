@@ -2,6 +2,22 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-04 — Refine dataset-scoped fetches
+
+* Grouped server dataset identity and hack validation in `DatasetScope`; client
+  fetches now accept the complete `DatasetIdentity`. Location detail sections
+  decode once, and hack ordering/abbreviations have one owner. The response,
+  request parameters, and rendered ordering remain unchanged. For a malformed
+  section combined with a second page defect, the first reported decoder error
+  can change because provenance now decodes with the section.
+* The full verification gate, 56 Bun tests, production build, decoder smoke, and
+  no-database validation-route smoke passed. Populated-database mismatch and UI
+  flows were unavailable because `DATABASE_URL` and
+  `SGSS_TEST_DATABASE_URL` were unset.
+* Read Fowler *Refactoring* 2e ch. 6 ("Extract Function," "Change Function
+  Declaration," "Introduce Parameter Object"), ch. 8 ("Move Function"), and
+  ch. 11 ("Preserve Whole Object").
+
 ## 2026-10-04 — Refine progressive documentation
 
 * Split pinned location-table formatting into a focused OKF concept and added

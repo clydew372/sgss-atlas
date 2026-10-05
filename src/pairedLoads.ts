@@ -45,7 +45,7 @@ export function loadLocationChoices(
     datasets.map((dataset) =>
       withHackFailurePrefix(dataset, async () => ({
         dataset,
-        index: await fetchLocations(dataset.id, dataset.game.hack),
+        index: await fetchLocations(dataset),
       })),
     ),
   ).then((lists) => ({ key, choices: buildLocationChoices(lists) }));
@@ -63,12 +63,7 @@ async function loadPageDetail(
   const entries = await Promise.all(
     choice.datasets.map((dataset) =>
       withHackFailurePrefix(dataset, async () => {
-        const detail = await fetchLocation(
-          choice.page.page_id,
-          choice.page.revision_id,
-          dataset.id,
-          dataset.game.hack,
-        );
+        const detail = await fetchLocation(choice.page, dataset);
         if (!samePageMetadata(detail.page, choice.page)) {
           throw new ApiError("The returned place does not match the selected place.");
         }
@@ -86,7 +81,7 @@ async function loadZoneDetail(
   const entries = await Promise.all(
     choice.datasets.map((dataset) =>
       withHackFailurePrefix(dataset, async () => {
-        const detail = await fetchArea(choice.area.id, dataset.id, dataset.game.hack);
+        const detail = await fetchArea(choice.area.id, dataset);
         if (zoneIdentity(detail.area) !== zoneIdentity(choice.area)) {
           throw new ApiError("The returned zone does not match the selected zone.");
         }

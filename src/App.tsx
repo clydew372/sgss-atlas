@@ -13,7 +13,7 @@ import {
   type CombinedEncounterChartRow,
 } from "./encounterCharts";
 import { encounterMethod, isOverlayMethod, methodCategory } from "./encounterMethods";
-import { HACKS, hackName } from "./hacks";
+import { HACKS, hackAbbreviation, hackName } from "./hacks";
 import { type LocationChoice, type LocationPageGroups, type ZoneGroup } from "./locationPages";
 import {
   FALLBACK_FORMAT,
@@ -231,7 +231,7 @@ function EncounterChartRow({
       </th>
       {HACKS.map((hack) => {
         const published = row.games.includes(hack);
-        const label = hack === "sacred_gold" ? "SG" : "SS";
+        const label = hackAbbreviation(hack);
         const title = `${hackName(hack)}: ${published ? "published encounter row" : "no matching encounter row published"}`;
         return (
           <td

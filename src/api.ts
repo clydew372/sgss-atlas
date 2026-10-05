@@ -356,15 +356,25 @@ function decodeSectionSummary(value: unknown, label: string): LocationSectionSum
   };
 }
 
-function decodeLocationSummary(value: unknown, label: string): LocationSummary {
-  const page = readObject(value, label);
+function decodeSectionDetail(value: unknown, label: string): LocationSectionDetail {
+  return {
+    ...decodeSectionSummary(value, label),
+    provenance: readOrigins(readObject(value, label)["provenance"], `${label}.provenance`),
+  };
+}
+
+function decodeLocationPage<Section extends LocationSectionSummary>(
+  page: Record<string, unknown>,
+  label: string,
+  decodeSection: (value: unknown, label: string) => Section,
+): Omit<LocationSummary, "sections"> & { readonly sections: readonly Section[] } {
   const revision = readRevisionId(page["revision_id"], `${label}.revision_id`);
   const role = readString(page["role"], `${label}.role`);
   if (role !== "location_article" && role !== "non_location" && role !== "editorial") {
     throw new ApiError(`${label}.role is not supported`);
   }
   const sections = readArray(page["sections"], `${label}.sections`).map((section, index) =>
-    decodeSectionSummary(section, `${label}.sections[${String(index)}]`),
+    decodeSection(section, `${label}.sections[${String(index)}]`),
   );
   if (new Set(sections.map(({ section_id }) => section_id)).size !== sections.length) {
     throw new ApiError(`${label}.sections contains duplicate IDs`);
@@ -379,6 +389,10 @@ function decodeLocationSummary(value: unknown, label: string): LocationSummary {
     area_ids: decodeUniqueIds(page["area_ids"], `${label}.area_ids`, 0, 65_535),
     sections,
   };
+}
+
+function decodeLocationSummary(value: unknown, label: string): LocationSummary {
+  return decodeLocationPage(readObject(value, label), label, decodeSectionSummary);
 }
 
 function readBulbapediaPermalink(value: unknown, label: string): string {
@@ -542,8 +556,8 @@ export function decodeAreaDetail(value: unknown, label: string): AreaDetail {
 }
 
 /** Read a v9 location index, retaining each database identity separately. */
-export async function fetchLocations(datasetId: string, hack: Hack): Promise<LocationIndex> {
-  const query = new URLSearchParams({ dataset_id: datasetId, hack });
+export async function fetchLocations(dataset: DatasetIdentity): Promise<LocationIndex> {
+  const query = new URLSearchParams({ dataset_id: dataset.id, hack: dataset.game.hack });
   const body = readObject(await fetchJson(`/api/locations?${query.toString()}`), "location index");
   const pages = readArray(body["pages"], "location index.pages").map((page, index) =>
     decodeLocationSummary(page, `location index.pages[${String(index)}]`),
@@ -562,37 +576,26 @@ export async function fetchLocations(datasetId: string, hack: Hack): Promise<Loc
 
 /** Read one complete canonical page and every member-zone encounter table. */
 export async function fetchLocation(
-  pageId: number,
-  revisionId: string,
-  datasetId: string,
-  hack: Hack,
+  page: Pick<LocationSummary, "page_id" | "revision_id">,
+  dataset: DatasetIdentity,
 ): Promise<LocationPageDetail> {
-  readInteger(pageId, "page_id", 1, 4_294_967_295);
-  const revision = readRevisionId(revisionId, "revision_id");
+  readInteger(page.page_id, "page_id", 1, 4_294_967_295);
+  const revision = readRevisionId(page.revision_id, "revision_id");
   const query = new URLSearchParams({
-    dataset_id: datasetId,
-    hack,
+    dataset_id: dataset.id,
+    hack: dataset.game.hack,
     revision_id: revision,
     fields: "slots",
   });
   const body = readObject(
-    await fetchJson(`/api/locations/${String(pageId)}?${query.toString()}`),
+    await fetchJson(`/api/locations/${String(page.page_id)}?${query.toString()}`),
     "location detail",
   );
   const pageValue = readObject(body["page"], "location detail.page");
-  const summary = decodeLocationSummary(pageValue, "location detail.page");
-  if (summary.page_id !== pageId || summary.revision_id !== revision) {
+  const decodedPage = decodeLocationPage(pageValue, "location detail.page", decodeSectionDetail);
+  if (decodedPage.page_id !== page.page_id || decodedPage.revision_id !== revision) {
     throw new ApiError("location detail returned a different page revision");
   }
-  const sections = readArray(pageValue["sections"], "location detail.page.sections").map(
-    (section, index) => {
-      const label = `location detail.page.sections[${String(index)}]`;
-      return {
-        ...decodeSectionSummary(section, label),
-        provenance: readOrigins(readObject(section, label)["provenance"], `${label}.provenance`),
-      };
-    },
-  );
   const namespace = readInteger(
     pageValue["namespace"],
     "location detail.page.namespace",
@@ -611,14 +614,14 @@ export async function fetchLocation(
     throw new ApiError("location detail.areas contains duplicate IDs");
   }
   if (
-    memberIds.length !== summary.area_ids.length ||
-    summary.area_ids.some((areaId) => !memberIds.includes(areaId))
+    memberIds.length !== decodedPage.area_ids.length ||
+    decodedPage.area_ids.some((areaId) => !memberIds.includes(areaId))
   ) {
     throw new ApiError("location detail.areas does not match page membership");
   }
   return {
     page: {
-      ...summary,
+      ...decodedPage,
       namespace,
       source_kind: sourceKind,
       source_path: readString(pageValue["source_path"], "location detail.page.source_path"),
@@ -629,19 +632,18 @@ export async function fetchLocation(
         "location detail.page.readable_sha256",
       ),
       provenance: readOrigins(pageValue["provenance"], "location detail.page.provenance"),
-      sections,
     },
     areas,
   };
 }
 
 /** Read one area's slots and the provenance needed to inspect them. */
-export async function fetchArea(
-  areaId: number,
-  datasetId: string,
-  hack: Hack,
-): Promise<AreaDetail> {
-  const query = new URLSearchParams({ dataset_id: datasetId, hack, fields: "slots" });
+export async function fetchArea(areaId: number, dataset: DatasetIdentity): Promise<AreaDetail> {
+  const query = new URLSearchParams({
+    dataset_id: dataset.id,
+    hack: dataset.game.hack,
+    fields: "slots",
+  });
   return decodeAreaDetail(
     await fetchJson(`/api/areas/${String(areaId)}?${query.toString()}`),
     "area detail",

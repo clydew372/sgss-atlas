@@ -23,6 +23,33 @@ use super::AppState;
 /// Database identity used to scope every read to one complete producer dataset.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct DatasetId(Uuid);
+/// One explicit dataset selection: the database identity and the hack it must belong to.
+#[derive(Debug, Clone, Copy)]
+struct DatasetScope {
+    /// Exact dataset row returned by `/api/datasets`.
+    dataset_id: DatasetId,
+    /// Hack the selected dataset row must carry.
+    hack: Hack,
+}
+
+impl DatasetScope {
+    /// Require both halves of a dataset selection, reporting a missing `dataset_id` first.
+    fn require(dataset_id: Option<Uuid>, hack: Option<Hack>) -> Result<Self, ApiError> {
+        let dataset_id =
+            DatasetId(dataset_id.ok_or(ApiError::BadRequest("dataset_id is required"))?);
+        let hack = hack.ok_or(ApiError::BadRequest("hack is required"))?;
+        Ok(Self { dataset_id, hack })
+    }
+
+    /// Reject a stored dataset hack that differs from the selected one.
+    fn require_hack(self, stored: &str) -> Result<(), ApiError> {
+        if stored == self.hack.as_str() {
+            Ok(())
+        } else {
+            Err(ApiError::BadRequest("hack does not match dataset_id"))
+        }
+    }
+}
 
 /// Query parameters shared by the dataset-scoped area list.
 #[derive(Debug, Deserialize)]
@@ -873,12 +900,7 @@ pub(super) async fn list_areas(
     query: Result<Query<AreaListQuery>, QueryRejection>,
 ) -> Result<Json<AreaList>, ApiError> {
     let Query(query) = query.map_err(|_| ApiError::BadRequest("invalid area query parameters"))?;
-    let dataset_id = DatasetId(
-        query
-            .dataset_id
-            .ok_or(ApiError::BadRequest("dataset_id is required"))?,
-    );
-    let hack = query.hack.ok_or(ApiError::BadRequest("hack is required"))?;
+    let scope = DatasetScope::require(query.dataset_id, query.hack)?;
     let include_encounter_presence = match query.fields.as_deref() {
         None => false,
         Some("encounter_presence") => true,
@@ -889,7 +911,7 @@ pub(super) async fn list_areas(
     let rows = match query.region {
         Some(region) => {
             sqlx::query_as::<_, AreaListRow>(REGION_AREA_LIST_SQL)
-                .bind(dataset_id.0)
+                .bind(scope.dataset_id.0)
                 .bind(include_encounter_presence)
                 .bind(region_text(region))
                 .fetch_all(pool)
@@ -897,7 +919,7 @@ pub(super) async fn list_areas(
         }
         None => {
             sqlx::query_as::<_, AreaListRow>(AREA_LIST_SQL)
-                .bind(dataset_id.0)
+                .bind(scope.dataset_id.0)
                 .bind(include_encounter_presence)
                 .fetch_all(pool)
                 .await
@@ -912,7 +934,7 @@ pub(super) async fn list_areas(
         return Err(ApiError::NotFound("dataset not found"));
     };
     let selected_hack = first.dataset_hack.clone();
-    require_matching_hack(&selected_hack, hack)?;
+    scope.require_hack(&selected_hack)?;
 
     let mut areas = Vec::with_capacity(rows.len());
     for row in rows {
@@ -951,19 +973,14 @@ pub(super) async fn area_detail(
     let area_id = AreaId::try_from(u64::from(numeric_area_id))
         .map_err(|_| ApiError::BadRequest("area id is outside the producer schema range"))?;
     let Query(query) = query.map_err(|_| ApiError::BadRequest("invalid area query parameters"))?;
-    let dataset_id = DatasetId(
-        query
-            .dataset_id
-            .ok_or(ApiError::BadRequest("dataset_id is required"))?,
-    );
-    let hack = query.hack.ok_or(ApiError::BadRequest("hack is required"))?;
+    let scope = DatasetScope::require(query.dataset_id, query.hack)?;
     if query.fields.as_deref() != Some("slots") {
         return Err(ApiError::BadRequest("fields=slots is required"));
     }
     let pool = require_pool(&state)?;
 
     let rows = sqlx::query_as::<_, AreaDetailRow>(AREA_DETAIL_SQL)
-        .bind(dataset_id.0)
+        .bind(scope.dataset_id.0)
         .bind(i32::from(area_id.get()))
         .fetch_all(pool)
         .await
@@ -977,7 +994,7 @@ pub(super) async fn area_detail(
     let Some(mut first) = rows.next() else {
         return Err(ApiError::NotFound("dataset not found"));
     };
-    require_matching_hack(&first.dataset_hack, hack)?;
+    scope.require_hack(&first.dataset_hack)?;
     let area = area_from_row(&mut first)?;
     let encounter_provenance = first
         .encounter_provenance
@@ -989,7 +1006,8 @@ pub(super) async fn area_detail(
         slots.push(slot);
     }
     for row in rows {
-        if row.dataset_hack != hack.as_str() || row.area_id != Some(i32::from(area.id.get())) {
+        if row.dataset_hack != scope.hack.as_str() || row.area_id != Some(i32::from(area.id.get()))
+        {
             return Err(ApiError::Internal);
         }
         if let Some(slot) = slot_from_row(row)? {
@@ -1013,18 +1031,13 @@ pub(super) async fn location_index(
 ) -> Result<Json<LocationIndex>, ApiError> {
     let Query(query) =
         query.map_err(|_| ApiError::BadRequest("invalid location query parameters"))?;
-    let dataset_id = DatasetId(
-        query
-            .dataset_id
-            .ok_or(ApiError::BadRequest("dataset_id is required"))?,
-    );
-    let hack = query.hack.ok_or(ApiError::BadRequest("hack is required"))?;
+    let scope = DatasetScope::require(query.dataset_id, query.hack)?;
     let pool = require_pool(&state)?;
     let mut transaction = read_transaction(pool).await?;
-    require_catalog(&mut transaction, dataset_id, hack).await?;
+    require_catalog(&mut transaction, scope).await?;
 
     let page_rows = sqlx::query_as::<_, LocationPageIndexRow>(LOCATION_PAGE_INDEX_SQL)
-        .bind(dataset_id.0)
+        .bind(scope.dataset_id.0)
         .fetch_all(&mut *transaction)
         .await
         .map_err(|error| {
@@ -1064,7 +1077,7 @@ pub(super) async fn location_index(
          FROM areas a
          WHERE a.dataset_id = $1",
     )
-    .bind(dataset_id.0)
+    .bind(scope.dataset_id.0)
     .fetch_all(&mut *transaction)
     .await
     .map_err(|error| {
@@ -1111,12 +1124,7 @@ pub(super) async fn location_detail(
     let page_id = LocationPageId::parse(&raw_page_id)?;
     let Query(query) =
         query.map_err(|_| ApiError::BadRequest("invalid location detail query parameters"))?;
-    let dataset_id = DatasetId(
-        query
-            .dataset_id
-            .ok_or(ApiError::BadRequest("dataset_id is required"))?,
-    );
-    let hack = query.hack.ok_or(ApiError::BadRequest("hack is required"))?;
+    let scope = DatasetScope::require(query.dataset_id, query.hack)?;
     let revision_id = LocationRevisionId::parse(
         query
             .revision_id
@@ -1128,7 +1136,7 @@ pub(super) async fn location_detail(
     let pool = require_pool(&state)?;
     let mut transaction = read_transaction(pool).await?;
     let page_row = sqlx::query_as::<_, LocationPageDetailRow>(LOCATION_PAGE_DETAIL_SQL)
-        .bind(dataset_id.0)
+        .bind(scope.dataset_id.0)
         .bind(i64::from(page_id.0))
         .bind(&revision_id.0)
         .fetch_optional(&mut *transaction)
@@ -1138,7 +1146,7 @@ pub(super) async fn location_detail(
             ApiError::Internal
         })?
         .ok_or(ApiError::NotFound("dataset not found"))?;
-    require_matching_hack(&page_row.dataset_hack, hack)?;
+    scope.require_hack(&page_row.dataset_hack)?;
     if !page_row.has_catalog {
         return Err(ApiError::CanonicalLocationsUnavailable);
     }
@@ -1146,7 +1154,7 @@ pub(super) async fn location_detail(
         return Err(ApiError::NotFound("location page revision not found"));
     }
     let section_values = sqlx::query_scalar::<_, SqlJson<Value>>(LOCATION_SECTION_DETAIL_SQL)
-        .bind(dataset_id.0)
+        .bind(scope.dataset_id.0)
         .bind(i64::from(page_id.0))
         .fetch_one(&mut *transaction)
         .await
@@ -1166,7 +1174,7 @@ pub(super) async fn location_detail(
         Vec::new()
     } else {
         sqlx::query_as::<_, AreaDetailRow>(PAGE_MEMBER_DETAIL_SQL)
-            .bind(dataset_id.0)
+            .bind(scope.dataset_id.0)
             .bind(&member_ids)
             .fetch_all(&mut *transaction)
             .await
@@ -1175,7 +1183,7 @@ pub(super) async fn location_detail(
                 ApiError::Internal
             })?
     };
-    let areas = member_details_from_rows(detail_rows, hack, &page.area_ids)?;
+    let areas = member_details_from_rows(detail_rows, scope.hack, &page.area_ids)?;
     transaction.commit().await.map_err(|error| {
         info!(%error, "location detail transaction commit failed");
         ApiError::Internal
@@ -1202,8 +1210,7 @@ async fn read_transaction(pool: &PgPool) -> Result<Transaction<'_, Postgres>, Ap
 /// Verify the selected database identity and its v9 catalog projection.
 async fn require_catalog(
     transaction: &mut Transaction<'_, Postgres>,
-    dataset_id: DatasetId,
-    hack: Hack,
+    scope: DatasetScope,
 ) -> Result<(), ApiError> {
     let row = sqlx::query_as::<_, LocationCatalogIdentityRow>(
         "SELECT d.hack, c.dataset_id IS NOT NULL AS has_catalog
@@ -1211,7 +1218,7 @@ async fn require_catalog(
          LEFT JOIN location_catalogs c ON c.dataset_id = d.id
          WHERE d.id = $1",
     )
-    .bind(dataset_id.0)
+    .bind(scope.dataset_id.0)
     .fetch_optional(&mut **transaction)
     .await
     .map_err(|error| {
@@ -1219,7 +1226,7 @@ async fn require_catalog(
         ApiError::Internal
     })?
     .ok_or(ApiError::NotFound("dataset not found"))?;
-    require_matching_hack(&row.hack, hack)?;
+    scope.require_hack(&row.hack)?;
     if !row.has_catalog {
         return Err(ApiError::CanonicalLocationsUnavailable);
     }
@@ -1339,15 +1346,6 @@ const fn region_text(region: Region) -> &'static str {
         Region::Johto => "johto",
         Region::Kanto => "kanto",
         Region::Postgame => "postgame",
-    }
-}
-
-/// Reject a dataset/hack pair that selects different producer identities.
-fn require_matching_hack(value: &str, selected: Hack) -> Result<(), ApiError> {
-    if value == selected.as_str() {
-        Ok(())
-    } else {
-        Err(ApiError::BadRequest("hack does not match dataset_id"))
     }
 }
 

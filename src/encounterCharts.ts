@@ -1,5 +1,6 @@
 import type { EncounterSlot, Hack, SlotSpecies } from "./api";
 import { methodRank } from "./encounterMethods";
+import { compareHacks } from "./hacks";
 
 export interface CombinedEncounterChart extends Omit<EncounterChart, "rows"> {
   readonly rows: readonly CombinedEncounterChartRow[];
@@ -15,8 +16,6 @@ interface CombinedEntry {
   readonly games: Hack[];
   readonly row: Omit<CombinedEncounterChartRow, "games">;
 }
-
-const HACK_ORDER: readonly Hack[] = ["sacred_gold", "storm_silver"];
 
 function sameLevels(left: readonly LevelInterval[], right: readonly LevelInterval[]): boolean {
   return (
@@ -78,9 +77,7 @@ export function buildCombinedEncounterCharts(
       rows: Map<string, CombinedEntry>;
     }
   >();
-  const orderedEntries = [...entries].sort(
-    (a, b) => HACK_ORDER.indexOf(a.hack) - HACK_ORDER.indexOf(b.hack),
-  );
+  const orderedEntries = [...entries].sort((a, b) => compareHacks(a.hack, b.hack));
   for (const entry of orderedEntries) {
     for (const chart of buildEncounterCharts(entry.slots)) {
       const key = chartKey(chart.method, chart.timeFamily, chart.times[0] ?? "");

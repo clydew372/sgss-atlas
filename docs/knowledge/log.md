@@ -22,6 +22,15 @@
 
 ## 2026-10-04
 
+
+* **Dataset-scoped request and decoder refactor:** Grouped dataset identity and
+  hack validation on the server; client fetches preserve `DatasetIdentity`;
+  page sections decode once; hack ordering and labels have one owner. The gate,
+  56 Bun tests, build, decoder checks, and no-database validation routes passed.
+  Populated-DB mismatch and UI flows were unavailable because local database
+  URLs were unset. The sweep found no remaining copies of the three targeted
+  rules; no new enforcement mechanism, suppression, schema, or measured-path
+  change was needed. Read Fowler *Refactoring* 2nd ed. chs. 6, 8, and 11.
 * **Progressive-discovery documentation:** Split revision-pinned location table
   formatting from the serving contract, linked it from the architecture index
   and README, and removed duplicated inventory detail. Removed duplicate
