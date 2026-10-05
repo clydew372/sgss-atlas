@@ -176,6 +176,12 @@ export function methodDivider(
   code: string,
   format: Pick<TableFormat, "divs" | "theme">,
 ): MethodDivider | null {
+  if (code.startsWith("headbutt_group_")) {
+    return {
+      label: `Headbutt Group ${code.slice("headbutt_group_".length).toUpperCase()}`,
+      type: format.theme,
+    };
+  }
   const method = encounterMethod(code);
   if (method === undefined) return { label: code, type: format.theme };
   if (method.divider === null) return null;

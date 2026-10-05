@@ -3,6 +3,17 @@
 
 ## 2026-10-05
 
+* **Bulbapedia Headbutt group formatting:** Moved Headbutt slots into the
+  general encounter table and matched the pinned Johto Route 29 divider:
+  centered “Headbutt” with “Group A/B/C” on a smaller line, using its `land`
+  palette. Checked the cached page 9209/revision 4614002 wikitext and rendered
+  HTML directly. Chromium fixture showed one unified table, source-shaped group
+  markup, and `#A2E0A3`; all 60 tests, frontend gates, and OKF validation passed.
+  Updated the behavior model and R-02. Removed the obsolete separate Headbutt
+  tables/styles. No API, producer facts, measured paths, or suppressions changed.
+  Drift review found no other project contract to correct.
+
+
 * **Canonical-location consumer projection:** Added Atlas v9 persistence for
   producer page/section/area identities and provenance, then exposed explicit
   dataset-scoped location index and pinned page-detail routes. Exact zone tables

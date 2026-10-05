@@ -129,24 +129,25 @@ the player-facing page does not render a service-status panel or fetch them.
 
 The browser uses one flat Area selector of eligible mapped pages plus raw
 non-mapped zones with ordinary or Headbutt slots. Selecting a page loads its
-complete page detail and presents ordinary encounter-table entries inside one
-unified location encounter table, with one outer header/footer and one
+complete page detail and presents ordinary and Headbutt encounter entries
+inside one unified location encounter table, with one outer header/footer and one
 horizontal scroll region. Mapped members whose encounter source is explicitly
-`no_table` are omitted from that table; unresolved sources and listed tables
-with no slots retain their distinct feedback when a member table is present.
+`no_table` are omitted from ordinary-encounter presentation; Headbutt rows may
+still appear in the same table without implying ordinary encounters exist.
 Verified consecutive numeric floors with exact-identical display charts may
 share an internal range-labelled section showing actual coverage. Other
 floor/range/member sections remain identifiable inside that same table only
 when they contain a visible member table. Floors and sections with no visible
-ordinary encounter-table entries are omitted rather than rendered as empty
-headings or “not published” placeholders. Each floor presents normal encounters
-first, then separately identified swarm/sound methods. All source-zone slots,
-rates, and provenance remain associated with their independent dataset/member;
-the unified presentation does not concatenate them. Differing facts and
-unresolved, published-empty, or uninspected sources retain their own internal
-sections and feedback. Raw fallback labels retain the ROM name and zone ID.
-Headbutt charts remain separate dataset/member-scoped tables organized only by
-Groups A, B, and C; the display does not classify trees as normal or special.
+encounter entries are omitted rather than rendered as empty headings or “not
+published” placeholders. Each floor presents ordinary encounters first, then
+separately identified swarm/sound methods. Headbutt Groups A, B, and C follow
+the same Pokémon/Games/Location/Levels/Rate table structure. Their centered
+divider headings show “Headbutt” above a smaller “Group A/B/C” subheading;
+their Location cells read “Headbutt”. All source-zone slots, rates, and provenance
+remain associated with their independent dataset/member; the unified
+presentation does not concatenate them. Differing facts and unresolved,
+published-empty, or uninspected sources retain their own internal sections and
+feedback. Raw fallback labels retain the ROM name and zone ID.
 Headbutt facts and provenance are exposed through the existing scoped detail
 routes.
 
@@ -177,14 +178,16 @@ member in API responses and the single-hack aggregation.
 Rate values remain integer basis points representing published slot shares, not
 encounter frequency; overlay shares are never normalized.
 
-Headbutt charts are separate from map-wide method charts and retain one table
-per dataset/member and group A, B, or C. Each source table has six slots with
-fixed shares of 50%, 15%, 15%, 10%, 5%, and 5%; rates are conditional shares
-within that group, not tree availability or encounter-trigger probability.
-The values come from the zone-indexed ROM archive `a/2/5/2`; the shipped
-`Pokemon Locations` guide explicitly excludes Headbutt and is not a factual
-cross-check. The API retains source provenance. The browser does not display a
-separate special-tree category.
+Headbutt entries appear inside the general location encounter table, separated
+by group A, B, or C divider rows and formatted with the same Pokémon, Games,
+Location, Levels, and Rate columns as other encounter rows. Each source group
+retains its dataset/member scope. Each source table has six slots with fixed
+shares of 50%, 15%, 15%, 10%, 5%, and 5%; rates are conditional shares within
+that group, not tree availability or encounter-trigger probability. The values
+come from the zone-indexed ROM archive `a/2/5/2`; the shipped `Pokemon
+Locations` guide explicitly excludes Headbutt and is not a factual cross-check.
+The API retains source provenance. The browser does not display a separate
+special-tree category.
 
 ### Location-specific table formatting
 

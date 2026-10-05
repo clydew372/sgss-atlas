@@ -101,12 +101,12 @@ published groups; older imported schema identities have no Headbutt family.
 
 | Condition | Required display/action |
 | --- | --- |
-| `headbutt_encounters` is `null` | Render no Headbutt chart; retain compatibility with datasets predating schema v10. |
-| A published Headbutt record has no groups | Render no empty chart. |
-| A group A, B, or C has source slots | Render its own group-labelled table, preserving source slot, species, levels, share, dataset, member, and provenance. |
-| Two hacks publish identical Headbutt facts | Keep hack-owned charts separate; do not merge or add group shares. |
-| Area has Headbutt slots but no map-wide encounter slots | Keep the area eligible in the one Area selector and render Headbutt data without claiming a map-wide table exists. |
-| Source group differs or is absent in one hack | Keep the group and its source facts within that hack; absence is not in-game unavailability. |
+| `headbutt_encounters` is `null` | Render no Headbutt rows; retain compatibility with datasets predating schema v10. |
+| A published Headbutt record has no groups | Render no empty Headbutt section. |
+| A group A, B, or C has source slots | Render rows in the unified general encounter table, using the existing Pokémon/Games/Location/Levels/Rate columns and a group divider; preserve source slot, species, levels, share, dataset, member, and provenance. |
+| Two hacks publish identical Headbutt facts | Merge only identical display rows into one row with both game labels; do not add group shares. |
+| Area has Headbutt slots but no map-wide encounter slots | Render Headbutt rows in the unified table without claiming a map-wide ordinary encounter table exists. |
+| Source group differs or is absent in one hack | Keep the group and source facts within that hack; absence is not in-game unavailability. |
 
 Group rates are integer basis-point slot shares within the selected group, not
 tree-availability or encounter-trigger probabilities. The browser presents

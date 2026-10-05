@@ -21,7 +21,7 @@ function encounterFeedback(detail: AreaDetail): string | null {
   const source = detail.area.encounter_source;
   if (source.status === "no_table") {
     return detail.headbutt_encounters?.groups.length
-      ? "No standard wild encounter table; Headbutt charts are shown separately."
+      ? "No standard wild encounter table; Headbutt encounters are included in the table."
       : "No standard wild encounter table was published.";
   }
   if (source.status === "unresolved") return "Wild encounter source unresolved.";

@@ -55,7 +55,7 @@ limits are recorded in the architecture and linked attestations.
 | AC-7 | The browser uses the published pair and flat Area selector, renders selected-page membership in one encounter table, and keeps member facts and provenance distinct. | Compare selector and rendered rows with scoped APIs; exercise page states and keyboard navigation in the running browser. |
 | AC-8 | Atlas has no competing ROM extraction/schema owner; imports use the sibling `sgss-data` producer. | Workspace and command review. |
 | AC-9 | Area and canonical page detail query counts are bounded independently of slot count and the documented local p95 budgets hold. | Query instrumentation and the [area API attestation](../computations/bench-area-api-attestation.md). |
-| AC-10 | Imported schema-v10 Headbutt records and provenance remain dataset/member scoped; the browser renders the published A/B/C charts as Headbutt encounters without pooling groups or classifying trees as normal/special. | Compare imported and served Headbutt facts/provenance with producer input; exercise A/B/C charts and group-specific species, levels, shares, and tree-count-free labels on the running browser. |
+| AC-10 | Imported schema-v10 Headbutt records and provenance remain dataset/member scoped; the browser presents published A/B/C groups as rows in the general wild encounter table, without adding shares or classifying trees as normal/special. | Compare imported and served Headbutt facts/provenance with producer input; exercise group divider rows and group-specific species, levels, shares, and tree-count-free labels on the running browser. |
 
 # Correctness boundaries
 

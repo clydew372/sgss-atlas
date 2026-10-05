@@ -121,22 +121,21 @@ describe("wild encounter chart categories", () => {
     expect(markup).toContain("0%");
     expect(markup).not.toContain("absent-rate");
     expect(markup).not.toContain("No encounter data published");
-    expect(markup).toContain("Each rate is a published slot share within its tree group");
-    expect(markup).toContain("chance of finding a tree or triggering an encounter");
-    expect(markup).toContain(">Group A</h6>");
-    expect(markup).toContain(">Group B</h6>");
-    expect(markup).toContain(">Group C</h6>");
-    expect(markup.match(/class="headbutt-chart"/g)).toHaveLength(3);
-    expect(markup).toContain("Source slot");
-    expect(markup).toContain("Slot share");
+    expect(markup).toContain("50%");
+    expect(markup).toContain("10-12");
+    expect(markup).not.toContain("headbutt-chart");
+    expect(markup).toContain("Headbutt<br/><small>Group A</small>");
+    expect(markup).toContain(">Headbutt</td>");
+    expect(markup).toContain("Pokémon");
+    expect(markup).toContain("Games");
+    expect(markup).toContain("Location");
+    expect(markup).toContain("Levels");
+    expect(markup).toContain("Rate");
     expect(markup).toContain("Aipom");
     expect(markup).toContain("Heracross");
-
-    expect(markup).toContain("50%");
-    expect(markup).toContain("10–12");
   });
 
-  test("keeps Headbutt charts separate and member-labelled on multi-zone pages", () => {
+  test("renders Headbutt-only members in the unified encounter table", () => {
     const headbuttOnlyDetail: AreaDetail = {
       ...swarmDetail,
       area: {
@@ -159,15 +158,15 @@ describe("wild encounter chart categories", () => {
       />,
     );
 
-    expect(markup.match(/class="headbutt-chart"/g)).toHaveLength(6);
-    expect(markup).toContain("Sacred Gold — Bell Tower · Zone 7");
-    expect(markup).toContain("Sacred Gold — Bell Tower · Zone 8");
+    expect(markup.match(/class="encounter-chart"/g)).toHaveLength(1);
+    expect(markup).toContain("Headbutt<br/><small>Group A</small>");
     expect(markup).toContain(
-      "No standard wild encounter table; Headbutt charts are shown separately.",
+      "No standard wild encounter table; Headbutt encounters are included in the table.",
     );
+    expect(markup).not.toContain("headbutt-chart");
   });
 
-  test("keeps hack-owned Headbutt charts separate", () => {
+  test("keeps hack-specific Headbutt rows in the unified table", () => {
     const stormDetail: AreaDetail = {
       ...swarmDetail,
       headbutt_encounters: {
@@ -202,11 +201,10 @@ describe("wild encounter chart categories", () => {
       />,
     );
 
-    expect(markup.match(/class="headbutt-chart"/g)).toHaveLength(4);
-    expect(markup).toContain("Sacred Gold — Bell Tower");
-    expect(markup).toContain("Storm Silver — Bell Tower");
-    expect(markup).toContain(">50%</td>");
-    expect(markup).toContain(">25%</td>");
+    expect(markup.match(/class="encounter-chart"/g)).toHaveLength(1);
+    expect(markup).toContain("Headbutt<br/><small>Group A</small>");
+    expect(markup).toContain(">SG</td>");
+    expect(markup).toContain(">SS</td>");
   });
 });
 
