@@ -87,10 +87,13 @@ export interface LocationSummary {
   readonly sections: readonly LocationSectionSummary[];
 }
 
-export interface LocationAreaSummary extends AreaSummary {
+export interface ZoneSummary extends AreaSummary {
   readonly rom_map: RomMapResources;
   readonly location_identity: LocationIdentity;
   readonly encounter_source: EncounterSource;
+}
+
+export interface LocationAreaSummary extends ZoneSummary {
   readonly has_encounters: boolean;
 }
 
@@ -165,12 +168,7 @@ export interface EncounterTable {
 
 /** A full area view, including the exact ROM and canonical evidence states. */
 export interface AreaDetail {
-  readonly area: AreaSummary & {
-    readonly rom_map: RomMapResources;
-    readonly location_identity: LocationIdentity;
-    readonly encounter_source: EncounterSource;
-    readonly provenance: readonly FieldOrigin[];
-  };
+  readonly area: ZoneSummary & { readonly provenance: readonly FieldOrigin[] };
   readonly encounters: EncounterTable | null;
   readonly headbutt_encounters: HeadbuttEncounterArea | null;
 }
@@ -437,11 +435,8 @@ function readBulbapediaPermalink(value: unknown, label: string): string {
   return permalink;
 }
 
-function decodeLocationAreaSummary(value: unknown, label: string): LocationAreaSummary {
+function decodeZoneSummary(value: unknown, label: string): ZoneSummary {
   const area = readObject(value, label);
-  if (typeof area["has_encounters"] !== "boolean") {
-    throw new ApiError(`${label}.has_encounters is not a boolean`);
-  }
   return {
     ...decodeAreaSummary(area, label),
     rom_map: decodeRomMap(area["rom_map"], `${label}.rom_map`),
@@ -450,6 +445,16 @@ function decodeLocationAreaSummary(value: unknown, label: string): LocationAreaS
       `${label}.location_identity`,
     ),
     encounter_source: decodeEncounterSource(area["encounter_source"], `${label}.encounter_source`),
+  };
+}
+
+function decodeLocationAreaSummary(value: unknown, label: string): LocationAreaSummary {
+  const area = readObject(value, label);
+  if (typeof area["has_encounters"] !== "boolean") {
+    throw new ApiError(`${label}.has_encounters is not a boolean`);
+  }
+  return {
+    ...decodeZoneSummary(area, label),
     has_encounters: area["has_encounters"],
   };
 }
@@ -608,16 +613,7 @@ export function decodeAreaDetail(value: unknown, label: string): AreaDetail {
   }
   return {
     area: {
-      ...decodeAreaSummary(area, `${label}.area`),
-      rom_map: decodeRomMap(area["rom_map"], `${label}.area.rom_map`),
-      location_identity: decodeLocationIdentity(
-        area["location_identity"],
-        `${label}.area.location_identity`,
-      ),
-      encounter_source: decodeEncounterSource(
-        area["encounter_source"],
-        `${label}.area.encounter_source`,
-      ),
+      ...decodeZoneSummary(area, `${label}.area`),
       provenance: readOrigins(area["provenance"], `${label}.area.provenance`),
     },
     encounters,
