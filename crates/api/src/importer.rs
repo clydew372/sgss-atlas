@@ -168,16 +168,16 @@ async fn insert_areas(
              location_identity, encounter_source, region, provenance
          ) ",
         &rows,
-        |mut row, (area_id, rom_name, matrix, event, identity, source, region, provenance)| {
-            row.push_bind(dataset_id)
-                .push_bind(area_id)
-                .push_bind(rom_name)
-                .push_bind(matrix)
-                .push_bind(event)
-                .push_bind(Json(identity))
-                .push_bind(Json(source))
-                .push_bind(region)
-                .push_bind(Json(provenance));
+        |row, (area_id, rom_name, matrix, event, identity, source, region, provenance)| {
+            row.bind("dataset_id", dataset_id)
+                .bind("area_id", area_id)
+                .bind("rom_name", rom_name)
+                .bind("rom_matrix_member", matrix)
+                .bind("rom_event_member", event)
+                .bind("location_identity", Json(identity))
+                .bind("encounter_source", Json(source))
+                .bind("region", region)
+                .bind("provenance", Json(provenance));
         },
         "inserting area batch",
     )
@@ -295,22 +295,22 @@ async fn insert_location_pages(
              readable_sha256, role, coverage, provenance
          ) ",
         &pages,
-        |mut row, page| {
-            row.push_bind(dataset_id)
-                .push_bind(page.page_id)
-                .push_bind(page.ordinal)
-                .push_bind(page.namespace)
-                .push_bind(page.canonical_title)
-                .push_bind(&page.revision_id)
-                .push_bind(page.permalink)
-                .push_bind(&page.source_kind)
-                .push_bind(page.source_path)
-                .push_bind(&page.source_sha256)
-                .push_bind(page.readable_path)
-                .push_bind(&page.readable_sha256)
-                .push_bind(&page.role)
-                .push_bind(Json(&page.coverage))
-                .push_bind(Json(&page.provenance));
+        |row, page| {
+            row.bind("dataset_id", dataset_id)
+                .bind("page_id", page.page_id)
+                .bind("ordinal", page.ordinal)
+                .bind("namespace", page.namespace)
+                .bind("canonical_title", page.canonical_title)
+                .bind("revision_id", &page.revision_id)
+                .bind("permalink", page.permalink)
+                .bind("source_kind", &page.source_kind)
+                .bind("source_path", page.source_path)
+                .bind("source_sha256", &page.source_sha256)
+                .bind("readable_path", page.readable_path)
+                .bind("readable_sha256", &page.readable_sha256)
+                .bind("role", &page.role)
+                .bind("coverage", Json(&page.coverage))
+                .bind("provenance", Json(&page.provenance));
         },
         "inserting location page batch",
     )
@@ -376,15 +376,15 @@ async fn insert_location_memberships(
              coverage, guide_scope, provenance
          ) ",
         &sections,
-        |mut row, section| {
-            row.push_bind(dataset_id)
-                .push_bind(section.page_id)
-                .push_bind(section.section_id)
-                .push_bind(section.ordinal)
-                .push_bind(Json(&section.heading_path))
-                .push_bind(Json(&section.coverage))
-                .push_bind(Json(&section.guide_scope))
-                .push_bind(Json(&section.provenance));
+        |row, section| {
+            row.bind("dataset_id", dataset_id)
+                .bind("page_id", section.page_id)
+                .bind("section_id", section.section_id)
+                .bind("ordinal", section.ordinal)
+                .bind("heading_path", Json(&section.heading_path))
+                .bind("coverage", Json(&section.coverage))
+                .bind("guide_scope", Json(&section.guide_scope))
+                .bind("provenance", Json(&section.provenance));
         },
         "inserting location section batch",
     )
@@ -394,10 +394,10 @@ async fn insert_location_memberships(
         transaction,
         "INSERT INTO location_page_areas (dataset_id, page_id, area_id) ",
         &page_areas,
-        |mut row, (page_id, area_id)| {
-            row.push_bind(dataset_id)
-                .push_bind(page_id)
-                .push_bind(area_id);
+        |row, (page_id, area_id)| {
+            row.bind("dataset_id", dataset_id)
+                .bind("page_id", page_id)
+                .bind("area_id", area_id);
         },
         "inserting location page membership batch",
     )
@@ -409,11 +409,11 @@ async fn insert_location_memberships(
              dataset_id, page_id, section_id, area_id
          ) ",
         &section_areas,
-        |mut row, (page_id, section_id, area_id)| {
-            row.push_bind(dataset_id)
-                .push_bind(page_id)
-                .push_bind(section_id)
-                .push_bind(area_id);
+        |row, (page_id, section_id, area_id)| {
+            row.bind("dataset_id", dataset_id)
+                .bind("page_id", page_id)
+                .bind("section_id", section_id)
+                .bind("area_id", area_id);
         },
         "inserting location section membership batch",
     )
@@ -428,7 +428,10 @@ const INSERT_BATCH_SIZE: usize = 500;
 /// Insert `rows` in `INSERT_BATCH_SIZE` statements under one column header.
 ///
 /// `header` is `INSERT INTO table (columns) ` and `bind_row` binds one row's
-/// values in exactly that column order. An empty `rows` issues no statement.
+/// values with `RowBinds::bind`, naming each column in header order. A row that
+/// names a column out of order, binds past the header, or leaves a header column
+/// unbound fails the import before its statement runs. An empty `rows` issues no
+/// statement.
 async fn insert_batches<'rows, T, F>(
     transaction: &mut Transaction<'_, Postgres>,
     header: &'static str,
@@ -438,11 +441,27 @@ async fn insert_batches<'rows, T, F>(
 ) -> anyhow::Result<()>
 where
     T: Sync,
-    F: FnMut(Separated<'_, 'rows, Postgres, &'static str>, &'rows T) + Send,
+    F: FnMut(&mut RowBinds<'_, 'rows, '_>, &'rows T) + Send,
 {
+    let columns = header_columns(header)?;
     for batch in rows.chunks(INSERT_BATCH_SIZE) {
         let mut query = QueryBuilder::<Postgres>::new(header);
-        query.push_values(batch, &mut bind_row);
+        let mut mismatch = None;
+        query.push_values(batch, |separated, row| {
+            let mut binds = RowBinds {
+                separated,
+                remaining: columns.iter(),
+                mismatch: None,
+            };
+            bind_row(&mut binds, row);
+            let row_mismatch = binds
+                .mismatch
+                .or_else(|| binds.remaining.next().copied().map(BindMismatch::Missing));
+            mismatch = mismatch.or(row_mismatch);
+        });
+        if let Some(mismatch) = mismatch {
+            return Err(mismatch.error(context));
+        }
         query
             .build()
             .execute(&mut **transaction)
@@ -450,6 +469,64 @@ where
             .context(context)?;
     }
     Ok(())
+}
+
+/// Column names listed in an `INSERT INTO table (columns) ` header, in order.
+fn header_columns(header: &'static str) -> anyhow::Result<Vec<&'static str>> {
+    let (_, after_open) = header
+        .split_once('(')
+        .context("insert header names no column list")?;
+    let (list, _) = after_open
+        .split_once(')')
+        .context("insert header column list is unterminated")?;
+    Ok(list.split(',').map(str::trim).collect())
+}
+
+/// How one row's binds departed from its header's column list.
+#[derive(Debug, Clone, Copy)]
+enum BindMismatch {
+    /// A bind named this column where the header expects a different column or none.
+    Unexpected(&'static str),
+    /// The row ended before binding this header column.
+    Missing(&'static str),
+}
+
+impl BindMismatch {
+    /// Describe the departure for the failing insert stage.
+    fn error(self, context: &'static str) -> anyhow::Error {
+        match self {
+            Self::Unexpected(column) => {
+                anyhow::anyhow!("{context}: bound column {column} out of header order")
+            }
+            Self::Missing(column) => {
+                anyhow::anyhow!("{context}: row left header column {column} unbound")
+            }
+        }
+    }
+}
+
+/// One row's value list, bound column by column against the header's column order.
+struct RowBinds<'qb, 'rows, 'cols> {
+    /// The row's comma-separated value list.
+    separated: Separated<'qb, 'rows, Postgres, &'static str>,
+    /// Header columns still awaiting a value, in order.
+    remaining: std::slice::Iter<'cols, &'static str>,
+    /// First bind that departed from the header; `None` while every bind matches.
+    mismatch: Option<BindMismatch>,
+}
+
+impl<'rows> RowBinds<'_, 'rows, '_> {
+    /// Bind `value` as `column`, recording the first bind whose column is not the header's next one.
+    fn bind<V>(&mut self, column: &'static str, value: V) -> &mut Self
+    where
+        V: 'rows + sqlx::Encode<'rows, Postgres> + sqlx::Type<Postgres>,
+    {
+        if self.mismatch.is_none() && self.remaining.next() != Some(&column) {
+            self.mismatch = Some(BindMismatch::Unexpected(column));
+        }
+        self.separated.push_bind(value);
+        self
+    }
 }
 
 /// Insert species/form display names with the producer's name provenance.
@@ -483,12 +560,12 @@ async fn insert_species(
              dataset_id, species_id, form_id, name, name_provenance
          ) ",
         &rows,
-        |mut row, (species, form, name, provenance)| {
-            row.push_bind(dataset_id)
-                .push_bind(species)
-                .push_bind(form)
-                .push_bind(name)
-                .push_bind(Json(provenance));
+        |row, (species, form, name, provenance)| {
+            row.bind("dataset_id", dataset_id)
+                .bind("species_id", species)
+                .bind("form_id", form)
+                .bind("name", name)
+                .bind("name_provenance", Json(provenance));
         },
         "inserting species/form batch",
     )
@@ -518,10 +595,10 @@ async fn insert_encounter_tables(
         transaction,
         "INSERT INTO encounter_tables (dataset_id, area_id, provenance) ",
         &rows,
-        |mut row, (area_id, provenance)| {
-            row.push_bind(dataset_id)
-                .push_bind(area_id)
-                .push_bind(Json(provenance));
+        |row, (area_id, provenance)| {
+            row.bind("dataset_id", dataset_id)
+                .bind("area_id", area_id)
+                .bind("provenance", Json(provenance));
         },
         "inserting encounter table batch",
     )
@@ -584,17 +661,17 @@ async fn insert_slots(
              species_id, form_id, min_level, max_level
          ) ",
         &rows,
-        |mut row, slot| {
-            row.push_bind(dataset_id)
-                .push_bind(slot.area_id)
-                .push_bind(slot.slot_index)
-                .push_bind(&slot.method)
-                .push_bind(&slot.time_of_day)
-                .push_bind(slot.rate_bp)
-                .push_bind(slot.species_id)
-                .push_bind(slot.form_id)
-                .push_bind(slot.min_level)
-                .push_bind(slot.max_level);
+        |row, slot| {
+            row.bind("dataset_id", dataset_id)
+                .bind("area_id", slot.area_id)
+                .bind("slot_index", slot.slot_index)
+                .bind("method", &slot.method)
+                .bind("time_of_day", &slot.time_of_day)
+                .bind("rate_bp", slot.rate_bp)
+                .bind("species_id", slot.species_id)
+                .bind("form_id", slot.form_id)
+                .bind("min_level", slot.min_level)
+                .bind("max_level", slot.max_level);
         },
         "inserting encounter slot batch",
     )
@@ -638,12 +715,12 @@ async fn insert_headbutt_areas(
              dataset_id, area_id, normal_tree_count, special_tree_count, provenance
          ) ",
         &areas,
-        |mut row, (area_id, normal_count, special_count, provenance)| {
-            row.push_bind(dataset_id)
-                .push_bind(area_id)
-                .push_bind(normal_count)
-                .push_bind(special_count)
-                .push_bind(Json(provenance));
+        |row, (area_id, normal_count, special_count, provenance)| {
+            row.bind("dataset_id", dataset_id)
+                .bind("area_id", area_id)
+                .bind("normal_tree_count", normal_count)
+                .bind("special_tree_count", special_count)
+                .bind("provenance", Json(provenance));
         },
         "inserting Headbutt encounter areas",
     )
@@ -670,10 +747,10 @@ async fn insert_headbutt_groups(
         transaction,
         "INSERT INTO headbutt_groups (dataset_id, area_id, group_name) ",
         &groups,
-        |mut row, (area_id, group_name)| {
-            row.push_bind(dataset_id)
-                .push_bind(area_id)
-                .push_bind(group_name);
+        |row, (area_id, group_name)| {
+            row.bind("dataset_id", dataset_id)
+                .bind("area_id", area_id)
+                .bind("group_name", group_name);
         },
         "inserting Headbutt groups",
     )
@@ -712,16 +789,16 @@ async fn insert_headbutt_slots(
              dataset_id, area_id, group_name, slot_index, rate_bp, species_id, form_id, min_level, max_level
          ) ",
         &slots,
-        |mut row, (area_id, group_name, slot, rate, species, minimum, maximum)| {
-            row.push_bind(dataset_id)
-                .push_bind(area_id)
-                .push_bind(group_name)
-                .push_bind(slot)
-                .push_bind(rate)
-                .push_bind(species)
-                .push_bind(0_i16)
-                .push_bind(minimum)
-                .push_bind(maximum);
+        |row, (area_id, group_name, slot, rate, species, minimum, maximum)| {
+            row.bind("dataset_id", dataset_id)
+                .bind("area_id", area_id)
+                .bind("group_name", group_name)
+                .bind("slot_index", slot)
+                .bind("rate_bp", rate)
+                .bind("species_id", species)
+                .bind("form_id", 0_i16)
+                .bind("min_level", minimum)
+                .bind("max_level", maximum);
         },
         "inserting Headbutt slots",
     )
