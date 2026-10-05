@@ -3,6 +3,18 @@
 
 ## 2026-10-05
 
+* **Smell-audit refactor sweep:** Acted on the top three findings of a
+  Fowler bad-smell audit. Headbutt became a special case inside the method
+  module (Repeated Switches), client wire ranges became one named table
+  (Duplicated Code / Primitive Obsession), and zone columns became one
+  parameter object (Data Clumps). Each change was test-first; one injected
+  mutation per new test failed it. No rule, lint, or suppression changed.
+  Deferred: a typed chart-method identity (waits for a second non-registry
+  chart kind), single-sourcing client ranges from sgss-data (cross-repo,
+  needs design review), and a shared `#[sqlx(flatten)]` zone row (needs SQL
+  alias changes). Gap found: `scripts/verify.sh` and CI do not run
+  `bun test`. Read Fowler *Refactoring* 2e chs. 3, 6, 7, and 10; McConnell
+  *Code Complete* ch. 24.
 * **Top-three refactor debt sweep:** Centralized Headbutt slot presence,
   dataset identity, and split-time policy; removed the duplicate inline
   Headbutt check, private area `DatasetId`, and page-local rate query. The

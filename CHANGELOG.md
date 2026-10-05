@@ -2,6 +2,25 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-05 — Smell-audit refactors: Headbutt, client ranges, zone columns
+
+* Headbutt chart presentation now resolves in `encounterMethods.ts`:
+  `methodLocation` and a `MethodDivider.subheading` replace three
+  prefix checks in `pageCharts.tsx`. Divider grouping compares subheadings,
+  so Groups A/B/C keep separate rows; a new test pins that.
+* The API client names every wire integer range once (`RANGES`, an
+  `IntegerRange` parameter object) instead of repeating bare literals; new
+  boundary tests cover each scalar's on- and off-points.
+* Server zone conversion takes one `ZoneColumns` parameter object holding all
+  seven persisted zone columns; new unit tests pin the 503 pre-v9 versus 500
+  corrupt-member classification.
+* All 1,272 API responses for both retail hacks stayed byte-identical; all
+  92 location pages decoded and rendered byte-identically; Cherrygrove City's
+  live table showed separate Group A/B/C rows with no browser errors. The
+  lifecycle test passed on an isolated cluster; 93 Bun tests and the full
+  gate passed. Mutations (widened species bound, collapsed Headbutt label,
+  pre-v9 reported as 500) each failed their new test.
+
 ## 2026-10-05 — Centralize encounter policies
 
 * Extracted Headbutt-only slot presence without broadening the page fallback,

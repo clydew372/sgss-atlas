@@ -13,10 +13,9 @@ import {
   type CombinedEncounterChartRow,
 } from "./encounterCharts";
 import {
-  encounterMethod,
-  headbuttGroupLabel,
   isOverlayMethod,
   methodCategory,
+  methodLocation,
   type EncounterCategory,
 } from "./encounterMethods";
 import {
@@ -94,23 +93,21 @@ function MethodLocation({
   readonly method: string;
   readonly walking: TableFormat["walking"];
 }): React.JSX.Element {
-  const known = encounterMethod(method);
-  const ground = known?.section === "ground" ? walking : undefined;
+  const location = methodLocation(method);
+  const ground = location.ground ? walking : undefined;
   const icon =
     ground?.icon ??
     (Object.hasOwn(encounterPresentation.icons, method)
       ? encounterPresentation.icons[method]
       : undefined);
-  const label =
-    ground?.label ??
-    (headbuttGroupLabel(method) !== null ? "Headbutt" : (known?.locationLabel ?? method));
-  const qualifier = known?.qualifier ?? null;
-  const title = ground === undefined ? known?.article : undefined;
+  const label = ground?.label ?? location.label;
+  const qualifier = location.qualifier;
+  const title = ground === undefined ? location.article : null;
   return (
     <table
       className="location-layout"
       role="presentation"
-      title={known?.overlay === true ? OVERLAY_DESCRIPTION : undefined}
+      title={isOverlayMethod(method) ? OVERLAY_DESCRIPTION : undefined}
     >
       <tbody>
         <tr>
@@ -303,22 +300,19 @@ function EncounterChartRow({
 
 function MethodDividerRow({
   divider,
-  method,
 }: {
   readonly divider: NonNullable<AssociatedChart["divider"]>;
-  readonly method: string;
 }): React.JSX.Element {
-  const headbuttGroup = headbuttGroupLabel(method);
   return (
     <tr className="method-row" data-div={divider.type}>
       <th id={divider.id} colSpan={8} style={paletteStyle(divider.type, "div")}>
-        {headbuttGroup === null ? (
+        {divider.subheading === null ? (
           divider.label
         ) : (
           <>
-            Headbutt
+            {divider.label}
             <br />
-            <small>{headbuttGroup}</small>
+            <small>{divider.subheading}</small>
           </>
         )}
       </th>
@@ -496,9 +490,7 @@ function EncounterCharts({
                     section.heading !== undefined ? floorId : null,
                   ).map(({ chart, divider, groups }, chartIndex) => (
                     <Fragment key={`${chart.method}-${chart.timeFamily}-${chart.times[0] ?? ""}`}>
-                      {divider !== null && (
-                        <MethodDividerRow divider={divider} method={chart.method} />
-                      )}
+                      {divider !== null && <MethodDividerRow divider={divider} />}
                       {chart.rows.map((row, rowIndex) => (
                         <EncounterChartRow
                           key={`${chart.method}-${row.species.id}-${row.species.form}-${rowIndex}`}

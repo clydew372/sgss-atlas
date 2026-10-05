@@ -3,10 +3,22 @@ import type { SectionKind, TableFormat } from "./tableFormats";
 
 export type EncounterCategory = "normal" | "sound" | "swarm";
 
-/** A Catch/div row's label and Locationcolor divider type. */
+/** A Catch/div row's heading and Locationcolor divider type. */
 export interface MethodDivider {
   readonly label: string;
+  /** Second heading line; distinguishes dividers sharing a label, such as Headbutt groups. */
+  readonly subheading: string | null;
   readonly type: string;
+}
+
+/** How one chart method presents in the Location column. */
+export interface MethodLocation {
+  readonly label: string;
+  readonly qualifier: string | null;
+  /** Bulbapedia article the label links to; null when unlinked. */
+  readonly article: string | null;
+  /** Ground methods take their label, icon, and link from the article's walking format. */
+  readonly ground: boolean;
 }
 
 interface EncounterMethod {
@@ -176,10 +188,26 @@ export function headbuttMethodCode(group: HeadbuttGroup["group"]): string {
   return `${HEADBUTT_METHOD_PREFIX}${group}`;
 }
 
-export function headbuttGroupLabel(code: string): string | null {
+function headbuttGroupLabel(code: string): string | null {
   return code.startsWith(HEADBUTT_METHOD_PREFIX)
     ? `Group ${code.slice(HEADBUTT_METHOD_PREFIX.length).toUpperCase()}`
     : null;
+}
+
+/** Unregistered codes present as themselves; Headbutt groups present as one Headbutt location. */
+export function methodLocation(code: string): MethodLocation {
+  if (headbuttGroupLabel(code) !== null) {
+    return { label: "Headbutt", qualifier: null, article: null, ground: false };
+  }
+  const method = encounterMethod(code);
+  return method === undefined
+    ? { label: code, qualifier: null, article: null, ground: false }
+    : {
+        label: method.locationLabel,
+        qualifier: method.qualifier,
+        article: method.article,
+        ground: method.section === "ground",
+      };
 }
 
 export function methodDivider(
@@ -187,14 +215,17 @@ export function methodDivider(
   format: Pick<TableFormat, "divs" | "theme">,
 ): MethodDivider | null {
   const headbuttGroup = headbuttGroupLabel(code);
-  if (headbuttGroup !== null) return { label: `Headbutt ${headbuttGroup}`, type: format.theme };
+  if (headbuttGroup !== null) {
+    return { label: "Headbutt", subheading: headbuttGroup, type: format.theme };
+  }
 
   const method = encounterMethod(code);
-  if (method === undefined) return { label: code, type: format.theme };
+  if (method === undefined) return { label: code, subheading: null, type: format.theme };
   if (method.divider === null) return null;
   const { label, kind, fallback } = method.divider;
   return {
     label,
+    subheading: null,
     type: format.divs[kind] ?? (fallback === "water" ? "water" : format.theme),
   };
 }
