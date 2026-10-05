@@ -1,13 +1,30 @@
 import { describe, expect, test } from "bun:test";
 import type { CombinedEncounterChartRow } from "./encounterCharts";
-import type { EncounterSlot, SlotSpecies } from "./api";
+import type { AreaDetail, EncounterSlot, Hack, SlotSpecies } from "./api";
 import {
-  buildCombinedEncounterCharts,
-  buildEncounterCharts,
+  areaChartSlots,
+  buildCombinedEncounterCharts as buildCombinedChartProjection,
+  buildEncounterCharts as buildChartProjection,
   formatBasisPoints,
   formatLevels,
   sharedTimeRate,
+  sourceChartSlot,
 } from "./encounterCharts";
+import { methodKey } from "./encounterMethods";
+
+const chartSlots = (slots: readonly EncounterSlot[]) => slots.map(sourceChartSlot);
+
+function buildEncounterCharts(slots: readonly EncounterSlot[]) {
+  return buildChartProjection(chartSlots(slots));
+}
+
+function buildCombinedEncounterCharts(
+  entries: readonly { readonly hack: Hack; readonly slots: readonly EncounterSlot[] }[],
+) {
+  return buildCombinedChartProjection(
+    entries.map(({ hack, slots }) => ({ hack, slots: chartSlots(slots) })),
+  );
+}
 
 describe("combined encounter chart projection for synthetic inputs", () => {
   test("shares identical aggregated facts without summing rates across hacks", () => {
@@ -116,7 +133,7 @@ describe("combined encounter chart projection for synthetic inputs", () => {
       { hack: "storm_silver", slots },
       { hack: "sacred_gold", slots },
     ]);
-    expect(charts.map(({ method, timeFamily }) => `${method}/${timeFamily}`)).toEqual([
+    expect(charts.map(({ method, timeFamily }) => `${methodKey(method)}/${timeFamily}`)).toEqual([
       "grass/split",
       "grass/all",
       "grass/other",
@@ -212,7 +229,7 @@ function chartFor(
 ) {
   const chart = buildEncounterCharts(slots).find(
     (candidate) =>
-      candidate.method === method &&
+      methodKey(candidate.method) === method &&
       candidate.timeFamily === timeFamily &&
       (time === undefined || candidate.times.includes(time)),
   );
@@ -233,7 +250,7 @@ describe("encounter chart projection for synthetic inputs", () => {
         max_level: 5,
       }),
     );
-    expect(buildEncounterCharts(inputs).map((chart) => chart.method)).toEqual([
+    expect(buildEncounterCharts(inputs).map((chart) => methodKey(chart.method))).toEqual([
       "grass",
       "__proto__",
       "constructor",
@@ -352,7 +369,7 @@ describe("encounter chart projection for synthetic inputs", () => {
     ];
     const charts = buildEncounterCharts(sources);
     expect(chartFor(sources, "meridian_sound", "split").rows[0]?.cells["day"]?.rateBp).toBe(2000);
-    expect(charts.map(({ method }) => method)).toEqual([
+    expect(charts.map(({ method }) => methodKey(method))).toEqual([
       "grass",
       "surf",
       "swarm",
@@ -361,7 +378,8 @@ describe("encounter chart projection for synthetic inputs", () => {
       "meridian_sound",
     ]);
     expect(
-      charts.find(({ method }) => method === "meridian_sound")?.rows[0]?.cells["day"]?.slots,
+      charts.find(({ method }) => methodKey(method) === "meridian_sound")?.rows[0]?.cells["day"]
+        ?.slots,
     ).toHaveLength(2);
   });
 
@@ -424,7 +442,9 @@ describe("encounter chart projection for synthetic inputs", () => {
     ];
     const charts = buildEncounterCharts(inputs);
     expect(
-      charts.filter(({ method }) => method === "grass").map(({ timeFamily }) => timeFamily),
+      charts
+        .filter(({ method }) => methodKey(method) === "grass")
+        .map(({ timeFamily }) => timeFamily),
     ).toEqual(["split", "all", "other"]);
     expect(chartFor(inputs, "grass", "all").rows[0]?.cells["all"]?.rateBp).toBe(8000);
     expect(chartFor(inputs, "grass", "split").rows).toHaveLength(3);
@@ -484,11 +504,9 @@ describe("encounter chart projection for synthetic inputs", () => {
     const secondProjection = buildEncounterCharts([...unsorted].reverse());
     expect(firstProjection).toEqual(secondProjection);
     expect(unsorted).toEqual(untouchedOrder);
-    expect(firstProjection.map(({ method, timeFamily }) => `${method}/${timeFamily}`)).toEqual([
-      "grass/split",
-      "a_method/all",
-      "z_method/split",
-    ]);
+    expect(
+      firstProjection.map(({ method, timeFamily }) => `${methodKey(method)}/${timeFamily}`),
+    ).toEqual(["grass/split", "a_method/all", "z_method/split"]);
     expect(chartFor(unsorted, "grass", "split").rows[0]?.cells["night"]?.slots[0]?.slot).toBe(2);
     expect(buildEncounterCharts([])).toEqual([]);
     expect(
@@ -552,5 +570,54 @@ describe("shared split-time rate query", () => {
     for (const [name, rowCells, timeFamily, expected] of cases) {
       expect(sharedTimeRate({ cells: rowCells }, { timeFamily }), name).toBe(expected);
     }
+  });
+});
+
+describe("typed Headbutt chart identity", () => {
+  test("preserves source/generated key collisions and their aggregated share", () => {
+    const species = syntheticSpecies(190, 0, "Aipom");
+    const detail: Pick<AreaDetail, "encounters" | "headbutt_encounters"> = {
+      encounters: {
+        provenance: [],
+        slots: [
+          syntheticSlot({
+            slot: 0,
+            method: "headbutt_group_a",
+            time_of_day: "all",
+            rate_bp: 1000,
+            min_level: 10,
+            max_level: 12,
+            species,
+          }),
+        ],
+      },
+      headbutt_encounters: {
+        normal_tree_count: 1,
+        special_tree_count: 0,
+        provenance: [],
+        groups: [
+          {
+            group: "a",
+            slots: [
+              {
+                slot: 0,
+                rate_bp: 5000,
+                species,
+                min_level: 10,
+                max_level: 12,
+              },
+            ],
+          },
+        ],
+      },
+    };
+    const charts = buildChartProjection(areaChartSlots(detail));
+    const chart = charts[0];
+    if (chart === undefined) throw new Error("Missing collision chart");
+
+    expect(charts).toHaveLength(1);
+    expect(methodKey(chart.method)).toBe("headbutt_group_a");
+    expect(chart.rows[0]?.cells["all"]?.rateBp).toBe(6000);
+    expect(formatBasisPoints(chart.rows[0]?.cells["all"]?.rateBp ?? -1)).toBe("60.00%");
   });
 });

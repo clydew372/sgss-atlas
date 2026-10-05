@@ -1,5 +1,5 @@
 import type { LocationSummary } from "./api";
-import { buildCombinedEncounterCharts } from "./encounterCharts";
+import { buildCombinedEncounterCharts, sourceChartSlot } from "./encounterCharts";
 import { type SectionGroup, type ZoneGroup } from "./locationPages";
 import { tableFormatFor, type TableFormat } from "./tableFormats";
 
@@ -41,7 +41,7 @@ function memberSignature(member: ZoneGroup): unknown {
   const charts = buildCombinedEncounterCharts(
     entries.map(({ dataset, detail }) => ({
       hack: dataset.game.hack,
-      slots: detail.encounters?.slots ?? [],
+      slots: (detail.encounters?.slots ?? []).map(sourceChartSlot),
     })),
   );
   return {

@@ -3,6 +3,29 @@
 
 ## 2026-10-05
 
+* **Top-three refactors:** Extracted encounter-rate cell rendering, introduced
+  discriminated chart-only method identities, and centralized repeated SQLx
+  failure logging/error mapping. Source method spelling, generated/source
+  Headbutt key collision and aggregation, sorting, API payloads, and original
+  SQL error messages remain unchanged. Two stable pre-edit API captures and
+  frozen React markup for all 92 choices / 187 responses were replayed after
+  the cutover. Live browser proof covered Cherrygrove Headbutt groups, Bell
+  Tower floor ranges, Route 29 missing/unequal split cells, and Cerulean Cave
+  equal and unequal split cells; at 320px, document width stayed 320px and
+  keyboard End scrolled the focused table region. Header references resolved;
+  browser errors were empty. Typed-identity domain review found no actionable
+  defect. UI review found none in parent-captured screenshots/DOM; direct
+  browser interaction was unavailable to the reviewer. The full pre-commit
+  gate passed: 105 Bun tests, Rust fmt/clippy/tests, OKF validation and encoding
+  attestation; the dedicated-database lifecycle test remained ignored. No
+  wire/schema, producer data, transaction behavior, lint rule, or suppression
+  changed.
+  Read Fowler *Refactoring* 2e chs. 6, 7, 10; McConnell *Code Complete* ch. 7;
+  Beizer *Software Testing Techniques* chs. 6, 10; Richards/Ford
+  *Fundamentals of Software Architecture* ch. 3; Tidwell *Designing
+  Interfaces* ch. 9; Norman *The Design of Everyday Things* ch. 3; and Krug
+  *Don't Make Me Think* ch. 12.
+
 * **Gate runs Bun tests:** Closed the gap recorded below: `scripts/verify.sh`
   (shared by `.githooks/pre-commit` and CI) and `bun run gate` now run
   `bun test`, so the frontend and script tests block a red commit. `AGENTS.md`

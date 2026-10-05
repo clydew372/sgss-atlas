@@ -12,7 +12,6 @@ use sgss_data::provenance::FieldOrigin;
 use sgss_data::scalars::{AreaId, FormId, Level, RateBasisPoints, SlotIndex, SpeciesId};
 use sqlx::types::Json as SqlJson;
 use sqlx::{FromRow, PgPool};
-use tracing::info;
 use uuid::Uuid;
 
 use super::AppState;
@@ -506,6 +505,14 @@ struct ErrorBody {
     error: &'static str,
 }
 
+/// Log a database failure at INFO and map it to the generic API error.
+macro_rules! database_failure {
+    ($error:expr, $message:literal) => {{
+        let error = $error;
+        tracing::info!(%error, $message);
+        ApiError::Internal
+    }};
+}
 /// List imported identities, optionally restricted to each hack's publication.
 #[expect(
     clippy::redundant_pub_crate,
@@ -526,10 +533,7 @@ pub(super) async fn list_datasets(
     let rows = sqlx::query_as::<_, DatasetRow>(sql)
         .fetch_all(pool)
         .await
-        .map_err(|error| {
-            info!(%error, "dataset list query failed");
-            ApiError::Internal
-        })?;
+        .map_err(|error| database_failure!(error, "dataset list query failed"))?;
 
     let datasets = rows
         .into_iter()
@@ -589,10 +593,7 @@ pub(super) async fn list_areas(
                 .await
         }
     }
-    .map_err(|error| {
-        info!(%error, "area list query failed");
-        ApiError::Internal
-    })?;
+    .map_err(|error| database_failure!(error, "area list query failed"))?;
 
     let Some(first) = rows.first() else {
         return Err(ApiError::NotFound("dataset not found"));
@@ -648,10 +649,7 @@ pub(super) async fn area_detail(
         .bind(i32::from(area_id.get()))
         .fetch_all(pool)
         .await
-        .map_err(|error| {
-            info!(%error, "area detail query failed");
-            ApiError::Internal
-        })?;
+        .map_err(|error| database_failure!(error, "area detail query failed"))?;
 
     let row_count = rows.len();
     let mut rows = rows.into_iter();
@@ -1386,6 +1384,37 @@ mod tests {
             assert_eq!(status, StatusCode::BAD_REQUEST);
             assert!(body.is_some());
         }
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn closed_pool_failures_are_generic_json() -> Result<(), Box<dyn std::error::Error>> {
+        let subscriber = tracing_subscriber::fmt()
+            .json()
+            .with_test_writer()
+            .with_max_level(tracing::Level::INFO)
+            .finish();
+        let _subscriber = tracing::subscriber::set_default(subscriber);
+        let pool = PgPoolOptions::new()
+            .min_connections(0)
+            .connect_lazy("postgres://sgss_refactor:unused@127.0.0.1:1/unused")?;
+        pool.close().await;
+
+        for path in [
+            "/api/datasets",
+            "/api/areas?dataset_id=00000000-0000-0000-0000-000000000000&hack=sacred_gold",
+            "/api/areas/0?dataset_id=00000000-0000-0000-0000-000000000000&hack=sacred_gold&fields=slots",
+            "/api/locations?dataset_id=00000000-0000-0000-0000-000000000000&hack=sacred_gold",
+            "/api/locations/1?dataset_id=00000000-0000-0000-0000-000000000000&hack=sacred_gold&revision_id=1&fields=slots",
+        ] {
+            let (status, body) = request_with_pool(Some(pool.clone()), path).await;
+            assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR, "{path}");
+            assert_eq!(
+                body,
+                Some(serde_json::json!({"error": "database request failed"})),
+                "{path}"
+            );
+        }
+        Ok(())
     }
 
     /// SQL filter spellings and producer hack spellings round-trip through wire decoding.

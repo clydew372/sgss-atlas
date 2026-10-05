@@ -3,6 +3,7 @@ import type { AreaDetail, DatasetIdentity, EncounterSlot, LocationSummary } from
 import type { SectionGroup, ZoneGroup } from "./locationPages";
 import { groupFloorTables, type FloorTableGroup } from "./floorTables";
 import { buildCombinedEncounterCharts } from "./encounterCharts";
+import { sourceChartSlot } from "./encounterCharts";
 
 function fixtureEntry(group: SectionGroup): ZoneGroup["entries"][number] {
   const entry = group.members[0]?.entries[0];
@@ -94,7 +95,7 @@ describe("floor encounter table presentation groups", () => {
     const charts = buildCombinedEncounterCharts(
       (groups[0]?.members[0]?.entries ?? []).map(({ dataset, detail }) => ({
         hack: dataset.game.hack,
-        slots: detail.encounters?.slots ?? [],
+        slots: (detail.encounters?.slots ?? []).map(sourceChartSlot),
       })),
     );
     expect(charts[0]?.rows[0]?.cells["morning"]?.rateBp).toBe(1000);

@@ -1,18 +1,32 @@
 import type { AreaDetail, EncounterSlot, Hack, SlotSpecies } from "./api";
-import { headbuttMethodCode, methodRank } from "./encounterMethods";
+import {
+  headbuttChartMethod,
+  methodKey,
+  methodRank,
+  sourceChartMethod,
+  type ChartMethod,
+} from "./encounterMethods";
 import { compareHacks } from "./hacks";
 export const SPLIT_TIMES = ["morning", "day", "night"] as const;
+
+export interface ChartSlot extends Omit<EncounterSlot, "method"> {
+  readonly method: ChartMethod;
+}
+
+export function sourceChartSlot(slot: EncounterSlot): ChartSlot {
+  return { ...slot, method: sourceChartMethod(slot.method) };
+}
 
 /** Add each Headbutt group's slots as a separate all-day chart method. */
 export function areaChartSlots(
   detail: Pick<AreaDetail, "encounters" | "headbutt_encounters">,
-): readonly EncounterSlot[] {
+): readonly ChartSlot[] {
   return [
-    ...(detail.encounters?.slots ?? []),
+    ...(detail.encounters?.slots ?? []).map(sourceChartSlot),
     ...(detail.headbutt_encounters?.groups.flatMap((group) =>
       group.slots.map((slot) => ({
         slot: slot.slot,
-        method: headbuttMethodCode(group.group),
+        method: headbuttChartMethod(group.group),
         time_of_day: "all",
         rate_bp: slot.rate_bp,
         species: { ...slot.species, form: 0 },
@@ -102,12 +116,12 @@ function displayIdentity(
 }
 
 export function buildCombinedEncounterCharts(
-  entries: readonly { readonly hack: Hack; readonly slots: readonly EncounterSlot[] }[],
+  entries: readonly { readonly hack: Hack; readonly slots: readonly ChartSlot[] }[],
 ): readonly CombinedEncounterChart[] {
   const charts = new Map<
     string,
     {
-      method: string;
+      method: ChartMethod;
       timeFamily: EncounterChart["timeFamily"];
       times: readonly string[];
       rows: Map<string, CombinedEntry>;
@@ -165,7 +179,7 @@ export interface LevelInterval {
 export interface EncounterChartCell {
   readonly rateBp: number;
   readonly levels: readonly LevelInterval[];
-  readonly slots: readonly EncounterSlot[];
+  readonly slots: readonly ChartSlot[];
 }
 
 export interface EncounterChartRow {
@@ -174,7 +188,7 @@ export interface EncounterChartRow {
 }
 
 export interface EncounterChart {
-  readonly method: string;
+  readonly method: ChartMethod;
   readonly timeFamily: "split" | "all" | "other";
   readonly times: readonly string[];
   readonly rows: readonly EncounterChartRow[];
@@ -182,7 +196,7 @@ export interface EncounterChart {
 
 interface MutableCell {
   rateBp: number;
-  slots: EncounterSlot[];
+  slots: ChartSlot[];
 }
 
 interface MutableRow {
@@ -191,7 +205,7 @@ interface MutableRow {
 }
 
 interface MutableChart {
-  method: string;
+  method: ChartMethod;
   timeFamily: EncounterChart["timeFamily"];
   times: string[];
   rows: Map<string, MutableRow>;
@@ -203,8 +217,12 @@ function familyFor(time: string): EncounterChart["timeFamily"] {
   return "other";
 }
 
-function chartKey(method: string, timeFamily: EncounterChart["timeFamily"], time: string): string {
-  return JSON.stringify([method, timeFamily, timeFamily === "other" ? time : ""]);
+function chartKey(
+  method: ChartMethod,
+  timeFamily: EncounterChart["timeFamily"],
+  time: string,
+): string {
+  return JSON.stringify([methodKey(method), timeFamily, timeFamily === "other" ? time : ""]);
 }
 
 function speciesKey(species: SlotSpecies): string {
@@ -215,7 +233,7 @@ function compareText(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
-function compareSlots(left: EncounterSlot, right: EncounterSlot): number {
+function compareSlots(left: ChartSlot, right: ChartSlot): number {
   return (
     compareText(left.time_of_day, right.time_of_day) ||
     left.slot - right.slot ||
@@ -224,10 +242,25 @@ function compareSlots(left: EncounterSlot, right: EncounterSlot): number {
   );
 }
 
-function compareMethods(left: string, right: string): number {
+function compareMethods(left: ChartMethod, right: ChartMethod): number {
   const leftRank = methodRank(left);
   const rightRank = methodRank(right);
-  return leftRank - rightRank || compareText(left, right);
+  return leftRank - rightRank || compareText(methodKey(left), methodKey(right));
+}
+function levelUnion(slots: readonly ChartSlot[]): LevelInterval[] {
+  const ordered = slots
+    .map(({ min_level, max_level }) => ({ min: min_level, max: max_level }))
+    .sort((left, right) => left.min - right.min || left.max - right.max);
+  const merged: LevelInterval[] = [];
+  for (const interval of ordered) {
+    const previous = merged[merged.length - 1];
+    if (previous === undefined || interval.min > previous.max + 1) {
+      merged.push(interval);
+    } else {
+      merged[merged.length - 1] = { min: previous.min, max: Math.max(previous.max, interval.max) };
+    }
+  }
+  return merged;
 }
 
 function compareCharts(
@@ -246,22 +279,6 @@ function compareCharts(
   );
 }
 
-function levelUnion(slots: readonly EncounterSlot[]): LevelInterval[] {
-  const ordered = slots
-    .map(({ min_level, max_level }) => ({ min: min_level, max: max_level }))
-    .sort((left, right) => left.min - right.min || left.max - right.max);
-  const merged: LevelInterval[] = [];
-  for (const interval of ordered) {
-    const previous = merged[merged.length - 1];
-    if (previous === undefined || interval.min > previous.max + 1) {
-      merged.push(interval);
-    } else {
-      merged[merged.length - 1] = { min: previous.min, max: Math.max(previous.max, interval.max) };
-    }
-  }
-  return merged;
-}
-
 export function formatLevels(levels: readonly LevelInterval[]): string {
   return levels.map(({ min, max }) => (min === max ? String(min) : `${min}–${max}`)).join(", ");
 }
@@ -272,7 +289,7 @@ export function formatBasisPoints(rateBp: number): string {
   return `${whole}.${fraction}%`;
 }
 
-export function buildEncounterCharts(slots: readonly EncounterSlot[]): readonly EncounterChart[] {
+export function buildEncounterCharts(slots: readonly ChartSlot[]): readonly EncounterChart[] {
   const chartsByKey = new Map<string, MutableChart>();
   for (const slot of slots) {
     const timeFamily = familyFor(slot.time_of_day);

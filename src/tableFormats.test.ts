@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { methodKey, sourceChartMethod } from "./encounterMethods";
 import { FALLBACK_FORMAT, orderChartsForLocation, tableFormatFor } from "./tableFormats";
 
 // Page ids and headings come from the pinned Bulbapedia revisions in
@@ -55,27 +56,31 @@ describe("tableFormatFor", () => {
 describe("source divider ordering", () => {
   test("puts Mt. Silver 1F special methods before water methods, without disturbing rod order", () => {
     const charts = [
-      { method: "cave" },
-      { method: "surf" },
-      { method: "old_rod" },
-      { method: "good_rod" },
-      { method: "super_rod" },
-      { method: "meridian_sound" },
-      { method: "pastoral_sound" },
-      { method: "unknown_method" },
-    ] as const;
+      "cave",
+      "surf",
+      "old_rod",
+      "good_rod",
+      "super_rod",
+      "meridian_sound",
+      "pastoral_sound",
+      "unknown_method",
+    ].map((code) => ({ method: sourceChartMethod(code) }));
     // Mt. Silver Cave revision 4554313 places 1F charts in this source order.
-    expect(orderChartsForLocation(charts, tableFormatFor(MT_SILVER_CAVE, ["1F"]))).toEqual([
-      charts[0],
-      charts[5],
-      charts[6],
-      charts[1],
-      charts[2],
-      charts[3],
-      charts[4],
-      charts[7],
+    expect(
+      orderChartsForLocation(charts, tableFormatFor(MT_SILVER_CAVE, ["1F"])).map(({ method }) =>
+        methodKey(method),
+      ),
+    ).toEqual([
+      "cave",
+      "meridian_sound",
+      "pastoral_sound",
+      "surf",
+      "old_rod",
+      "good_rod",
+      "super_rod",
+      "unknown_method",
     ]);
-    expect(charts.map(({ method }) => method)).toEqual([
+    expect(charts.map(({ method }) => methodKey(method))).toEqual([
       "cave",
       "surf",
       "old_rod",

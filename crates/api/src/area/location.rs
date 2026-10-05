@@ -15,7 +15,6 @@ use sgss_data::provenance::FieldOrigin;
 use sgss_data::scalars::AreaId;
 use sqlx::types::Json as SqlJson;
 use sqlx::{FromRow, PgPool, Postgres, Transaction};
-use tracing::info;
 
 use super::{
     ApiError, AreaDetail, AreaDetailRow, DatasetScope, PendingAreaDetail, RomEventMember,
@@ -434,10 +433,7 @@ pub(crate) async fn location_index(
         .bind(*scope.dataset_id.as_uuid())
         .fetch_all(&mut *transaction)
         .await
-        .map_err(|error| {
-            info!(%error, "location page index query failed");
-            ApiError::Internal
-        })?;
+        .map_err(|error| database_failure!(error, "location page index query failed"))?;
 
     let mut pages = Vec::with_capacity(page_rows.len());
     for row in page_rows {
@@ -464,10 +460,7 @@ pub(crate) async fn location_index(
         .bind(*scope.dataset_id.as_uuid())
         .fetch_all(&mut *transaction)
         .await
-        .map_err(|error| {
-            info!(%error, "location area index query failed");
-            ApiError::Internal
-        })?;
+        .map_err(|error| database_failure!(error, "location area index query failed"))?;
     let mut areas = Vec::with_capacity(area_rows.len());
     for row in area_rows {
         areas.push(LocationAreaSummary {
@@ -483,10 +476,10 @@ pub(crate) async fn location_index(
             has_encounters: row.has_encounters,
         });
     }
-    transaction.commit().await.map_err(|error| {
-        info!(%error, "location index transaction commit failed");
-        ApiError::Internal
-    })?;
+    transaction
+        .commit()
+        .await
+        .map_err(|error| database_failure!(error, "location index transaction commit failed"))?;
     Ok(Json(LocationIndex { pages, areas }))
 }
 
@@ -521,10 +514,7 @@ pub(crate) async fn location_detail(
         .bind(&revision_id.0)
         .fetch_optional(&mut *transaction)
         .await
-        .map_err(|error| {
-            info!(%error, "location page detail query failed");
-            ApiError::Internal
-        })?
+        .map_err(|error| database_failure!(error, "location page detail query failed"))?
         .ok_or(ApiError::NotFound("dataset not found"))?;
     scope.require_hack(&page_row.dataset_hack)?;
     if !page_row.has_catalog {
@@ -538,10 +528,7 @@ pub(crate) async fn location_detail(
         .bind(i64::from(page_id.0))
         .fetch_one(&mut *transaction)
         .await
-        .map_err(|error| {
-            info!(%error, "location section detail query failed");
-            ApiError::Internal
-        })?;
+        .map_err(|error| database_failure!(error, "location section detail query failed"))?;
     let sections = decode_sections(section_values.0)?;
     let page = page_view_from_row(page_row, sections)?;
 
@@ -558,31 +545,25 @@ pub(crate) async fn location_detail(
             .bind(&member_ids)
             .fetch_all(&mut *transaction)
             .await
-            .map_err(|error| {
-                info!(%error, "location member encounter query failed");
-                ApiError::Internal
-            })?
+            .map_err(|error| database_failure!(error, "location member encounter query failed"))?
     };
     let areas = member_details_from_rows(detail_rows, scope.hack, &page.area_ids)?;
-    transaction.commit().await.map_err(|error| {
-        info!(%error, "location detail transaction commit failed");
-        ApiError::Internal
-    })?;
+    transaction
+        .commit()
+        .await
+        .map_err(|error| database_failure!(error, "location detail transaction commit failed"))?;
     Ok(Json(LocationPageDetail { page, areas }))
 }
 /// Start one immutable, read-only snapshot for a scoped location request.
 async fn read_transaction(pool: &PgPool) -> Result<Transaction<'_, Postgres>, ApiError> {
-    let mut transaction = pool.begin().await.map_err(|error| {
-        info!(%error, "starting location read transaction failed");
-        ApiError::Internal
-    })?;
+    let mut transaction = pool
+        .begin()
+        .await
+        .map_err(|error| database_failure!(error, "starting location read transaction failed"))?;
     sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
         .execute(&mut *transaction)
         .await
-        .map_err(|error| {
-            info!(%error, "setting location read transaction failed");
-            ApiError::Internal
-        })?;
+        .map_err(|error| database_failure!(error, "setting location read transaction failed"))?;
     Ok(transaction)
 }
 
@@ -600,10 +581,7 @@ async fn require_catalog(
     .bind(*scope.dataset_id.as_uuid())
     .fetch_optional(&mut **transaction)
     .await
-    .map_err(|error| {
-        info!(%error, "location catalog identity query failed");
-        ApiError::Internal
-    })?
+    .map_err(|error| database_failure!(error, "location catalog identity query failed"))?
     .ok_or(ApiError::NotFound("dataset not found"))?;
     scope.require_hack(&row.hack)?;
     if !row.has_catalog {

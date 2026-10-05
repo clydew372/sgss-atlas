@@ -387,17 +387,20 @@ describe("empty encounter table sections", () => {
   });
 });
 
-function splitTimeMarkup(times: readonly string[]): string {
+function rateMarkup(
+  cells: readonly { readonly time: string; readonly rateBp: number }[],
+  method = "grass",
+): string {
   const detail: AreaDetail = {
     ...swarmDetail,
     encounters: {
       provenance: [],
-      slots: times.map((time_of_day, slot) => ({
+      slots: cells.map(({ time: time_of_day, rateBp: rate_bp }, slot) => ({
         ...swarmSlot,
         slot,
-        method: "grass",
+        method,
         time_of_day,
-        rate_bp: 1000,
+        rate_bp,
       })),
     },
     headbutt_encounters: null,
@@ -418,7 +421,11 @@ function splitTimeMarkup(times: readonly string[]): string {
 
 describe("split-time rate rendering", () => {
   test("collapses three equal present rates into one shared cell", () => {
-    const markup = splitTimeMarkup(["morning", "day", "night"]);
+    const markup = rateMarkup([
+      { time: "morning", rateBp: 1000 },
+      { time: "day", rateBp: 1000 },
+      { time: "night", rateBp: 1000 },
+    ]);
 
     expect(markup.match(/class="encounter-chart"/g)).toHaveLength(1);
     expect(markup.match(/class="rate-cell all-day-rate" colSpan="3"/g)).toHaveLength(1);
@@ -426,16 +433,193 @@ describe("split-time rate rendering", () => {
     expect(markup).toContain(">10%</td>");
   });
 
-  test("keeps canonical cells and a missing-time zero", () => {
-    const markup = splitTimeMarkup(["day", "night"]);
+  test("preserves zero as a present equal split rate", () => {
+    const markup = rateMarkup([
+      { time: "morning", rateBp: 0 },
+      { time: "day", rateBp: 0 },
+      { time: "night", rateBp: 0 },
+    ]);
 
-    expect(markup.match(/class="rate-cell (?:morning|day|night)-rate"/g)).toHaveLength(3);
-    expect(markup).toMatch(
-      /class="rate-cell morning-rate"[^>]*aria-label="Morning: 0%"[^>]*>0%<\/td>/,
-    );
-    expect(markup).toMatch(/class="rate-cell day-rate"[^>]*>10%<\/td>/);
+    expect(markup).toContain('aria-label="Morning, Day, Night: 0%"');
+    expect(markup).toMatch(/class="rate-cell all-day-rate" colSpan="3"[^>]*>0%<\/td>/);
+  });
+
+  test("keeps unequal split shares in canonical cells", () => {
+    const markup = rateMarkup([
+      { time: "morning", rateBp: 1000 },
+      { time: "day", rateBp: 2000 },
+      { time: "night", rateBp: 1000 },
+    ]);
+
+    expect(markup).toMatch(/class="rate-cell morning-rate"[^>]*>10%<\/td>/);
+    expect(markup).toMatch(/class="rate-cell day-rate"[^>]*>20%<\/td>/);
     expect(markup).toMatch(/class="rate-cell night-rate"[^>]*>10%<\/td>/);
     expect(markup.indexOf("morning-heading")).toBeLessThan(markup.indexOf("day-heading"));
     expect(markup.indexOf("day-heading")).toBeLessThan(markup.indexOf("night-heading"));
+  });
+
+  test.each(["morning", "day", "night"])("keeps missing %s as an explicit zero cell", (missing) => {
+    const markup = rateMarkup(
+      (["morning", "day", "night"] as const)
+        .filter((time) => time !== missing)
+        .map((time) => ({ time, rateBp: 1000 })),
+    );
+    const label = missing.charAt(0).toUpperCase() + missing.slice(1);
+
+    expect(markup.match(/class="rate-cell (?:morning|day|night)-rate"/g)).toHaveLength(3);
+    const missingCell = markup.match(
+      new RegExp(
+        `<td class="rate-cell ${missing}-rate"[^>]*aria-label="${label}: 0%"[^>]*>0%</td>`,
+      ),
+    );
+    expect(missingCell).not.toBeNull();
+    const referenced = [...markup.matchAll(/\sheaders="([^"]+)"/g)].flatMap(
+      ([, value]) => value?.split(/\s+/) ?? [],
+    );
+    const ids = new Set([...markup.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id));
+    expect(referenced.every((id) => ids.has(id))).toBe(true);
+  });
+  test("preserves all-day and unknown-time rate cells", () => {
+    const allDay = rateMarkup([{ time: "all", rateBp: 1000 }]);
+    const unknown = rateMarkup([{ time: "dusk", rateBp: 1000 }]);
+
+    expect(allDay).toMatch(/class="rate-cell all-day-rate"[^>]*>10%<\/td>/);
+    expect(unknown).toMatch(/class="rate-cell unknown-time-rate"[^>]*>Dusk: 10%<\/td>/);
+  });
+
+  test("retains overlay titles only on present split cells", () => {
+    const markup = rateMarkup(
+      [
+        { time: "morning", rateBp: 1000 },
+        { time: "day", rateBp: 2000 },
+      ],
+      "meridian_sound",
+    );
+    const cells = [
+      ...markup.matchAll(/<td class="rate-cell (?:morning|day|night)-rate"[^>]*>/g),
+    ].map(([cell]) => cell);
+
+    expect(cells).toHaveLength(3);
+    expect(cells[0]).toContain("Partial replacement slot shares");
+    expect(cells[1]).toContain("Partial replacement slot shares");
+    expect(cells[2]).not.toContain("title=");
+  });
+});
+
+describe("source Headbutt-prefixed method presentation", () => {
+  test.each([
+    ["headbutt_group_not_a_group", "Headbutt", "Group NOT_A_GROUP"],
+    ["headbutt_group_", "Headbutt", "Group "],
+    ["HEADBUTT_GROUP_A", "HEADBUTT_GROUP_A", null],
+  ])("preserves source method presentation for %s", (method, location, divider) => {
+    const markup = rateMarkup([{ time: "all", rateBp: 1000 }], method);
+
+    expect(markup).toContain(`<td>${location}</td>`);
+    if (divider === null) {
+      expect(markup).toContain(`>${location}</th>`);
+    } else {
+      expect(markup).toContain(`<small>${divider}</small>`);
+    }
+  });
+});
+
+describe("source and generated Headbutt identity collisions", () => {
+  test("retains one Group A chart and aggregated display rate", () => {
+    const detail: AreaDetail = {
+      ...swarmDetail,
+      encounters: {
+        provenance: [],
+        slots: [
+          {
+            ...swarmSlot,
+            method: "headbutt_group_a",
+            time_of_day: "all",
+            rate_bp: 1000,
+            species: { id: 190, form: 0, name: "Aipom", provenance: [] },
+            min_level: 10,
+            max_level: 12,
+          },
+        ],
+      },
+    };
+    const group: ZoneGroup = {
+      key: "headbutt-collision",
+      entries: [{ dataset: dataset("sacred_gold"), detail }],
+    };
+    const markup = renderToStaticMarkup(
+      <PageCharts
+        groups={{ pageLevel: [group], sections: [] }}
+        page={page}
+        datasets={[dataset("sacred_gold")]}
+      />,
+    );
+
+    expect(markup.match(/class="encounter-chart"/g)).toHaveLength(1);
+    expect(markup).toContain("Headbutt<br/><small>Group A</small>");
+    expect(markup).toMatch(/class="rate-cell all-day-rate"[^>]*>60%<\/td>/);
+  });
+});
+
+describe("encounter table header associations", () => {
+  test("split overlay rates reference their row, rate, time, floor, and method headers", () => {
+    const section = { ...emptyFloor.section, area_ids: [7] };
+    const detail: AreaDetail = {
+      ...swarmDetail,
+      area: {
+        ...swarmDetail.area,
+        location_identity: { status: "mapped", page_id: page.page_id, section_ids: [1] },
+      },
+      encounters: {
+        provenance: [],
+        slots: [
+          { ...soundSlot, time_of_day: "morning", rate_bp: 1000 },
+          { ...soundSlot, slot: 2, time_of_day: "day", rate_bp: 2000 },
+          { ...soundSlot, slot: 3, time_of_day: "night", rate_bp: 1000 },
+        ],
+      },
+      headbutt_encounters: null,
+    };
+    const member: ZoneGroup = {
+      key: "mapped-zone",
+      entries: [{ dataset: dataset("sacred_gold"), detail }],
+    };
+    const floor: SectionGroup = { ...emptyFloor, section, members: [member] };
+    const markup = renderToStaticMarkup(
+      <PageCharts
+        groups={{ pageLevel: [], sections: [floor] }}
+        page={{ ...page, area_ids: [7], sections: [section] }}
+        datasets={[dataset("sacred_gold")]}
+      />,
+    );
+    const ids = new Set([...markup.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id));
+    const referenced = [...markup.matchAll(/\sheaders="([^"]+)"/g)].flatMap(
+      ([, value]) => value?.split(/\s+/) ?? [],
+    );
+    const rate = [...markup.matchAll(/<td class="rate-cell (?:morning|day|night)-rate"[^>]*>/g)]
+      .map(([cell]) => cell)
+      .find((cell) => cell.includes("Partial replacement slot shares"));
+    expect(rate).toBeDefined();
+    expect(referenced.every((id) => ids.has(id))).toBe(true);
+
+    const rateHeaders = rate?.match(/\sheaders="([^"]+)"/)?.[1]?.split(/\s+/) ?? [];
+    const rowId = markup.match(/<th id="([^"]+)"[^>]*class="pokemon-cell"/)?.[1];
+    const rateColumnId = markup.match(/<th id="([^"]+)"[^>]*>Rate<\/th>/)?.[1];
+    const timeId = markup.match(/<th id="([^"]+)"[^>]*class="time-heading morning-heading"/)?.[1];
+    const floorId = markup.match(/<tr class="location-row"[^>]*>[\s\S]*?<th id="([^"]+)"/)?.[1];
+    const methodId = markup.match(/<tr class="method-row"[^>]*>[\s\S]*?<th id="([^"]+)"/)?.[1];
+    if (
+      rowId === undefined ||
+      rateColumnId === undefined ||
+      timeId === undefined ||
+      floorId === undefined ||
+      methodId === undefined
+    ) {
+      throw new Error("The rendered table omitted a required column or group header");
+    }
+    expect(rateHeaders).toContain(rowId);
+    expect(rateHeaders).toContain(rateColumnId);
+    expect(rateHeaders).toContain(timeId);
+    expect(rateHeaders).toContain(floorId);
+    expect(rateHeaders).toContain(methodId);
   });
 });

@@ -15,7 +15,9 @@ import {
 import {
   isOverlayMethod,
   methodCategory,
+  methodKey,
   methodLocation,
+  type ChartMethod,
   type EncounterCategory,
 } from "./encounterMethods";
 import {
@@ -90,15 +92,16 @@ function MethodLocation({
   method,
   walking,
 }: {
-  readonly method: string;
+  readonly method: ChartMethod;
   readonly walking: TableFormat["walking"];
 }): React.JSX.Element {
+  const code = methodKey(method);
   const location = methodLocation(method);
   const ground = location.ground ? walking : undefined;
   const icon =
     ground?.icon ??
-    (Object.hasOwn(encounterPresentation.icons, method)
-      ? encounterPresentation.icons[method]
+    (Object.hasOwn(encounterPresentation.icons, code)
+      ? encounterPresentation.icons[code]
       : undefined);
   const label = ground?.label ?? location.label;
   const qualifier = location.qualifier;
@@ -148,6 +151,88 @@ function formatChartRate(rateBp: number): string {
   return formatBasisPoints(rateBp).replace(/\.?0+%$/, "%");
 }
 
+function EncounterRateCells({
+  row,
+  chart,
+  cellHeaders,
+}: {
+  readonly row: CombinedEncounterChartRow;
+  readonly chart: Pick<CombinedEncounterChart, "method" | "timeFamily" | "times">;
+  readonly cellHeaders: (column: string, time?: string) => string;
+}): React.JSX.Element {
+  const equalTimeRate = sharedTimeRate(row, chart);
+  const rateTitle = isOverlayMethod(chart.method) ? OVERLAY_DESCRIPTION : undefined;
+
+  if (equalTimeRate !== null) {
+    return (
+      <td
+        className="rate-cell all-day-rate"
+        colSpan={SPLIT_TIMES.length}
+        headers={cellHeaders("rate")}
+        aria-label={`Morning, Day, Night: ${formatChartRate(equalTimeRate)}`}
+        title={`${rateTitle ? `${rateTitle}; ` : ""}Same published share for Morning, Day, Night`}
+      >
+        {formatChartRate(equalTimeRate)}
+      </td>
+    );
+  }
+
+  if (chart.timeFamily === "split") {
+    return (
+      <>
+        {SPLIT_TIMES.map((time) => {
+          const cell = row.cells[time];
+          return cell == null ? (
+            <td
+              className={`rate-cell ${time}-rate`}
+              key={time}
+              headers={cellHeaders("rate", time)}
+              aria-label={`${timeLabel(time)}: 0%`}
+            >
+              0%
+            </td>
+          ) : (
+            <td
+              className={`rate-cell ${time}-rate`}
+              headers={cellHeaders("rate", time)}
+              key={time}
+              title={rateTitle}
+            >
+              {formatChartRate(cell.rateBp)}
+            </td>
+          );
+        })}
+      </>
+    );
+  }
+
+  if (chart.timeFamily === "all") {
+    return (
+      <td
+        className="rate-cell all-day-rate"
+        headers={cellHeaders("rate")}
+        colSpan={SPLIT_TIMES.length}
+        title={rateTitle}
+      >
+        {formatChartRate(row.cells["all"]?.rateBp ?? 0)}
+      </td>
+    );
+  }
+
+  return (
+    <td
+      className="rate-cell unknown-time-rate"
+      headers={cellHeaders("rate")}
+      colSpan={SPLIT_TIMES.length}
+      title={rateTitle}
+    >
+      {`${timeLabel(chart.times[0] ?? "")}: ${formatChartRate(
+        row.cells[chart.times[0] ?? ""]?.rateBp ?? 0,
+      )}`}
+    </td>
+  );
+}
+
 function EncounterChartRow({
   row,
   chart,
@@ -169,13 +254,11 @@ function EncounterChartRow({
     return cell == null ? [] : [cell];
   });
   const levels = formatLevels(presentCells[0]?.levels ?? []).replaceAll("–", "-");
-  const equalTimeRate = sharedTimeRate(row, chart);
   const speciesStyle =
     row.species.form === 0 ? encounterPresentation.species[String(row.species.id)] : undefined;
   const speciesWikiUrl = `https://bulbapedia.bulbagarden.net/wiki/${encodeURIComponent(
     `${row.species.name.replaceAll(" ", "_")}_(Pokémon)`,
   )}`;
-  const rateTitle = isOverlayMethod(chart.method) ? OVERLAY_DESCRIPTION : undefined;
   const cellHeaders = (column: string, time?: string): string =>
     `${headerContext.groups} ${headerContext.rowId} ${headerContext.tableId}-${column}${
       time !== undefined && headerContext.timeRow ? ` ${headerContext.tableId}-${time}` : ""
@@ -240,60 +323,7 @@ function EncounterChartRow({
       <td className="levels-cell" headers={cellHeaders("levels")}>
         {levels}
       </td>
-      {equalTimeRate !== null ? (
-        <td
-          className="rate-cell all-day-rate"
-          colSpan={SPLIT_TIMES.length}
-          headers={cellHeaders("rate")}
-          aria-label={`Morning, Day, Night: ${formatChartRate(equalTimeRate)}`}
-          title={`${rateTitle ? `${rateTitle}; ` : ""}Same published share for Morning, Day, Night`}
-        >
-          {formatChartRate(equalTimeRate)}
-        </td>
-      ) : chart.timeFamily === "split" ? (
-        SPLIT_TIMES.map((time) => {
-          const cell = row.cells[time];
-          return cell == null ? (
-            <td
-              className={`rate-cell ${time}-rate`}
-              key={time}
-              headers={cellHeaders("rate", time)}
-              aria-label={`${timeLabel(time)}: 0%`}
-            >
-              0%
-            </td>
-          ) : (
-            <td
-              className={`rate-cell ${time}-rate`}
-              headers={cellHeaders("rate", time)}
-              key={time}
-              title={rateTitle}
-            >
-              {formatChartRate(cell.rateBp)}
-            </td>
-          );
-        })
-      ) : chart.timeFamily === "all" ? (
-        <td
-          className="rate-cell all-day-rate"
-          headers={cellHeaders("rate")}
-          colSpan={SPLIT_TIMES.length}
-          title={rateTitle}
-        >
-          {formatChartRate(row.cells["all"]?.rateBp ?? 0)}
-        </td>
-      ) : (
-        <td
-          className="rate-cell unknown-time-rate"
-          headers={cellHeaders("rate")}
-          colSpan={SPLIT_TIMES.length}
-          title={rateTitle}
-        >
-          {`${timeLabel(chart.times[0] ?? "")}: ${formatChartRate(
-            row.cells[chart.times[0] ?? ""]?.rateBp ?? 0,
-          )}`}
-        </td>
-      )}
+      <EncounterRateCells row={row} chart={chart} cellHeaders={cellHeaders} />
     </tr>
   );
 }
@@ -489,11 +519,13 @@ function EncounterCharts({
                     `${tableId}-method-${sectionIndex}-${category ?? "all"}`,
                     section.heading !== undefined ? floorId : null,
                   ).map(({ chart, divider, groups }, chartIndex) => (
-                    <Fragment key={`${chart.method}-${chart.timeFamily}-${chart.times[0] ?? ""}`}>
+                    <Fragment
+                      key={`${methodKey(chart.method)}-${chart.timeFamily}-${chart.times[0] ?? ""}`}
+                    >
                       {divider !== null && <MethodDividerRow divider={divider} />}
                       {chart.rows.map((row, rowIndex) => (
                         <EncounterChartRow
-                          key={`${chart.method}-${row.species.id}-${row.species.form}-${rowIndex}`}
+                          key={`${methodKey(chart.method)}-${row.species.id}-${row.species.form}-${rowIndex}`}
                           row={row}
                           chart={chart}
                           walking={section.format.walking}

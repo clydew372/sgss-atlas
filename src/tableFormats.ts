@@ -1,6 +1,6 @@
 import type { LocationSummary } from "./api";
 import formats from "./bulbapediaTableFormats.json";
-import { encounterMethod } from "./encounterMethods";
+import { encounterMethod, type ChartMethod } from "./encounterMethods";
 
 /** Catch/div section kinds that Atlas encounter methods can fall under. */
 export type SectionKind = "surf" | "fishing" | "rock_smash" | "swarm" | "special";
@@ -101,7 +101,7 @@ const DEFAULT_SECTION_ORDER: readonly SectionKind[] = [
 ];
 
 /** Stable source-divider ordering; never merges or modifies chart facts. */
-export function orderChartsForLocation<T extends { readonly method: string }>(
+export function orderChartsForLocation<T extends { readonly method: ChartMethod }>(
   charts: readonly T[],
   format: TableFormat,
 ): T[] {
@@ -109,7 +109,7 @@ export function orderChartsForLocation<T extends { readonly method: string }>(
     ...format.sectionOrder,
     ...DEFAULT_SECTION_ORDER.filter((kind) => !format.sectionOrder.includes(kind)),
   ];
-  const rank = (method: string): number => {
+  const rank = (method: ChartMethod): number => {
     const section = encounterMethod(method)?.section;
     if (section === "ground") return -1;
     return section === undefined ? sections.length : sections.indexOf(section);
