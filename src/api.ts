@@ -200,7 +200,37 @@ function readRevisionId(value: unknown, label: string): string {
   return revision;
 }
 
-function readInteger(value: unknown, label: string, minimum: number, maximum: number): number {
+interface IntegerRange {
+  readonly minimum: number;
+  readonly maximum: number;
+}
+
+/**
+ * Inclusive wire ranges. Producer scalars mirror sgss-data's bounded types
+ * (`AreaId`, `SlotIndex`, `RateBasisPoints`, `SpeciesId`, `FormId`, `Level`;
+ * see the producer's docs/knowledge/architecture/dataset-schema.md).
+ */
+const RANGES = {
+  areaId: { minimum: 0, maximum: 65_535 },
+  romMember: { minimum: 0, maximum: 65_535 },
+  /** A published table's encounter archive member; 255 marks no table. */
+  tableMember: { minimum: 0, maximum: 254 },
+  noTableMember: { minimum: 255, maximum: 255 },
+  /** MediaWiki page ids and producer section ids are positive u32s. */
+  pageId: { minimum: 1, maximum: 4_294_967_295 },
+  sectionId: { minimum: 1, maximum: 4_294_967_295 },
+  namespace: { minimum: 0, maximum: 65_535 },
+  slotIndex: { minimum: 0, maximum: 255 },
+  /** Each Headbutt group table has six slots. */
+  headbuttSlotIndex: { minimum: 0, maximum: 5 },
+  rateBp: { minimum: 0, maximum: 10_000 },
+  speciesId: { minimum: 1, maximum: 493 },
+  formId: { minimum: 0, maximum: 31 },
+  level: { minimum: 1, maximum: 100 },
+  treeCount: { minimum: 0, maximum: 65_535 },
+} as const satisfies Record<string, IntegerRange>;
+
+function readInteger(value: unknown, label: string, { minimum, maximum }: IntegerRange): number {
   if (typeof value !== "number" || !Number.isInteger(value) || value < minimum || value > maximum) {
     throw new ApiError(`${label} is outside its integer range`);
   }
@@ -279,14 +309,9 @@ function decodeGuideScope(value: unknown, label: string): GuideScope {
   return { status: tagged.status, reason: tagged.reason ?? "" };
 }
 
-function decodeUniqueIds(
-  value: unknown,
-  label: string,
-  minimum: number,
-  maximum: number,
-): readonly number[] {
+function decodeUniqueIds(value: unknown, label: string, range: IntegerRange): readonly number[] {
   const ids = readArray(value, label).map((item, index) =>
-    readInteger(item, `${label}[${String(index)}]`, minimum, maximum),
+    readInteger(item, `${label}[${String(index)}]`, range),
   );
   if (new Set(ids).size !== ids.length) {
     throw new ApiError(`${label} contains duplicate IDs`);
@@ -300,12 +325,11 @@ function decodeLocationIdentity(value: unknown, label: string): LocationIdentity
   if (status === "mapped") {
     return {
       status,
-      page_id: readInteger(identity["page_id"], `${label}.page_id`, 1, 4_294_967_295),
+      page_id: readInteger(identity["page_id"], `${label}.page_id`, RANGES.pageId),
       section_ids: decodeUniqueIds(
         identity["section_ids"],
         `${label}.section_ids`,
-        1,
-        4_294_967_295,
+        RANGES.sectionId,
       ),
     };
   }
@@ -319,8 +343,8 @@ function decodeEncounterSource(value: unknown, label: string): EncounterSource {
   const source = readObject(value, label);
   const status = readString(source["status"], `${label}.status`);
   if (status === "no_table") {
-    readInteger(source["member"], `${label}.member`, 255, 255);
-    return { status, member: 255 };
+    readInteger(source["member"], `${label}.member`, RANGES.noTableMember);
+    return { status, member: RANGES.noTableMember.maximum };
   }
   if (status === "unresolved") {
     return { status, reason: readString(source["reason"], `${label}.reason`) };
@@ -342,7 +366,7 @@ function decodeEncounterSource(value: unknown, label: string): EncounterSource {
     }
     return {
       status,
-      member: readInteger(source["member"], `${label}.member`, 0, 254),
+      member: readInteger(source["member"], `${label}.member`, RANGES.tableMember),
       inspection: decodedInspection,
     };
   }
@@ -352,8 +376,8 @@ function decodeEncounterSource(value: unknown, label: string): EncounterSource {
 function decodeRomMap(value: unknown, label: string): RomMapResources {
   const map = readObject(value, label);
   return {
-    matrix_member: readInteger(map["matrix_member"], `${label}.matrix_member`, 0, 65_535),
-    event_member: readInteger(map["event_member"], `${label}.event_member`, 0, 65_535),
+    matrix_member: readInteger(map["matrix_member"], `${label}.matrix_member`, RANGES.romMember),
+    event_member: readInteger(map["event_member"], `${label}.event_member`, RANGES.romMember),
   };
 }
 
@@ -363,11 +387,11 @@ function decodeSectionSummary(value: unknown, label: string): LocationSectionSum
     readString(part, `${label}.heading_path[${String(index)}]`),
   );
   return {
-    section_id: readInteger(section["section_id"], `${label}.section_id`, 1, 4_294_967_295),
+    section_id: readInteger(section["section_id"], `${label}.section_id`, RANGES.sectionId),
     heading_path: heading,
     coverage: decodeCoverage(section["coverage"], `${label}.coverage`),
     guide_scope: decodeGuideScope(section["guide_scope"], `${label}.guide_scope`),
-    area_ids: decodeUniqueIds(section["area_ids"], `${label}.area_ids`, 0, 65_535),
+    area_ids: decodeUniqueIds(section["area_ids"], `${label}.area_ids`, RANGES.areaId),
   };
 }
 
@@ -395,13 +419,13 @@ function decodeLocationPage<Section extends LocationSectionSummary>(
     throw new ApiError(`${label}.sections contains duplicate IDs`);
   }
   return {
-    page_id: readInteger(page["page_id"], `${label}.page_id`, 1, 4_294_967_295),
+    page_id: readInteger(page["page_id"], `${label}.page_id`, RANGES.pageId),
     revision_id: revision,
     canonical_title: readString(page["canonical_title"], `${label}.canonical_title`),
     permalink: readBulbapediaPermalink(page["permalink"], `${label}.permalink`),
     role,
     coverage: decodeCoverage(page["coverage"], `${label}.coverage`),
-    area_ids: decodeUniqueIds(page["area_ids"], `${label}.area_ids`, 0, 65_535),
+    area_ids: decodeUniqueIds(page["area_ids"], `${label}.area_ids`, RANGES.areaId),
     sections,
   };
 }
@@ -495,7 +519,7 @@ function decodeDataset(value: unknown): DatasetIdentity {
 function decodeAreaSummary(value: unknown, label: string): AreaSummary {
   const area = readObject(value, label);
   return {
-    id: readInteger(area["id"], `${label}.id`, 0, 65_535),
+    id: readInteger(area["id"], `${label}.id`, RANGES.areaId),
     rom_name: readString(area["rom_name"], `${label}.rom_name`),
     region: readRegion(area["region"], `${label}.region`),
   };
@@ -505,18 +529,18 @@ function decodeSlot(value: unknown, label: string): EncounterSlot {
   const slot = readObject(value, label);
   const species = readObject(slot["species"], `${label}.species`);
   return {
-    slot: readInteger(slot["slot"], `${label}.slot`, 0, 255),
+    slot: readInteger(slot["slot"], `${label}.slot`, RANGES.slotIndex),
     method: readString(slot["method"], `${label}.method`),
     time_of_day: readString(slot["time_of_day"], `${label}.time_of_day`),
-    rate_bp: readInteger(slot["rate_bp"], `${label}.rate_bp`, 0, 10_000),
+    rate_bp: readInteger(slot["rate_bp"], `${label}.rate_bp`, RANGES.rateBp),
     species: {
-      id: readInteger(species["id"], `${label}.species.id`, 1, 493),
-      form: readInteger(species["form"], `${label}.species.form`, 0, 31),
+      id: readInteger(species["id"], `${label}.species.id`, RANGES.speciesId),
+      form: readInteger(species["form"], `${label}.species.form`, RANGES.formId),
       name: readString(species["name"], `${label}.species.name`),
       provenance: readOrigins(species["provenance"], `${label}.species.provenance`),
     },
-    min_level: readInteger(slot["min_level"], `${label}.min_level`, 1, 100),
-    max_level: readInteger(slot["max_level"], `${label}.max_level`, 1, 100),
+    min_level: readInteger(slot["min_level"], `${label}.min_level`, RANGES.level),
+    max_level: readInteger(slot["max_level"], `${label}.max_level`, RANGES.level),
   };
 }
 function decodeHeadbuttEncounters(value: unknown, label: string): HeadbuttEncounterArea {
@@ -525,14 +549,12 @@ function decodeHeadbuttEncounters(value: unknown, label: string): HeadbuttEncoun
     normal_tree_count: readInteger(
       area["normal_tree_count"],
       `${label}.normal_tree_count`,
-      0,
-      65_535,
+      RANGES.treeCount,
     ),
     special_tree_count: readInteger(
       area["special_tree_count"],
       `${label}.special_tree_count`,
-      0,
-      65_535,
+      RANGES.treeCount,
     ),
     provenance: readOrigins(area["provenance"], `${label}.provenance`),
     groups: readArray(area["groups"], `${label}.groups`).map((value, groupIndex) => {
@@ -549,15 +571,15 @@ function decodeHeadbuttEncounters(value: unknown, label: string): HeadbuttEncoun
             const slot = readObject(slotValue, slotLabel);
             const species = readObject(slot["species"], `${slotLabel}.species`);
             return {
-              slot: readInteger(slot["slot"], `${slotLabel}.slot`, 0, 5),
-              rate_bp: readInteger(slot["rate_bp"], `${slotLabel}.rate_bp`, 0, 10_000),
+              slot: readInteger(slot["slot"], `${slotLabel}.slot`, RANGES.headbuttSlotIndex),
+              rate_bp: readInteger(slot["rate_bp"], `${slotLabel}.rate_bp`, RANGES.rateBp),
               species: {
-                id: readInteger(species["id"], `${slotLabel}.species.id`, 1, 493),
+                id: readInteger(species["id"], `${slotLabel}.species.id`, RANGES.speciesId),
                 name: readString(species["name"], `${slotLabel}.species.name`),
                 provenance: readOrigins(species["provenance"], `${slotLabel}.species.provenance`),
               },
-              min_level: readInteger(slot["min_level"], `${slotLabel}.min_level`, 1, 100),
-              max_level: readInteger(slot["max_level"], `${slotLabel}.max_level`, 1, 100),
+              min_level: readInteger(slot["min_level"], `${slotLabel}.min_level`, RANGES.level),
+              max_level: readInteger(slot["max_level"], `${slotLabel}.max_level`, RANGES.level),
             };
           },
         ),
@@ -642,7 +664,7 @@ export async function fetchLocation(
   page: Pick<LocationSummary, "page_id" | "revision_id">,
   dataset: DatasetIdentity,
 ): Promise<LocationPageDetail> {
-  readInteger(page.page_id, "page_id", 1, 4_294_967_295);
+  readInteger(page.page_id, "page_id", RANGES.pageId);
   const revision = readRevisionId(page.revision_id, "revision_id");
   const query = new URLSearchParams({
     dataset_id: dataset.id,
@@ -662,8 +684,7 @@ export async function fetchLocation(
   const namespace = readInteger(
     pageValue["namespace"],
     "location detail.page.namespace",
-    0,
-    65_535,
+    RANGES.namespace,
   );
   const sourceKind = readString(pageValue["source_kind"], "location detail.page.source_kind");
   if (sourceKind !== "media_wiki_revision_json" && sourceKind !== "raw_html") {
