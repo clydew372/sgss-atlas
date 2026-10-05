@@ -3,6 +3,20 @@
 
 ## 2026-10-05
 
+* **Top-three refactor execution:** Captured two stable live API baselines and
+  the frontend decoder output before editing. Named importer binds now fail
+  before SQL execution when they differ from the header order; a deliberate
+  same-typed `min_level`/`max_level` swap failed with the expected assertion,
+  then passed after restoration. TypeScript and Rust share one zone summary.
+  The canonical location catalog moved into `area::location` with its existing
+  request scope and joined area-detail dependencies. Both retail datasets'
+  API snapshots remained byte-identical, and live decoder output matched.
+  The PostgreSQL importer/location lifecycle test, Rust checks, TypeScript
+  checks, and final `.githooks/pre-commit` gate passed (`gate passed`). Added
+  one documented `redundant_pub_crate` expectation for the crate-root module
+  route. Read Fowler *Refactoring* 2nd ed. chs. 6, 7, 8, and 10.
+
+
 * **Encounter chart refactor sweep:** Centralized Headbutt method-code creation
   and decoding, area slot assembly, and the chartable-slot predicate. Extracted
   chart preparation, time-row policy, category grouping, and table-head markup.
