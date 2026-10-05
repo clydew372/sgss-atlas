@@ -1729,22 +1729,35 @@ mod tests {
             .flat_map(|page| &page.sections)
             .map(|section| section.area_ids.len())
             .sum::<usize>();
+        let expected_headbutt_slots = producer_dataset
+            .headbutt_encounters
+            .iter()
+            .flat_map(|area| &area.groups)
+            .map(|group| group.slots.len())
+            .sum::<usize>();
+        assert!(
+            expected_headbutt_slots > 0,
+            "fixture must exercise Headbutt slot import"
+        );
 
         let first = sgss_api::importer::import_json(pool, VALID_FIXTURE, "valid.json").await?;
         let repeat = sgss_api::importer::import_json(pool, VALID_FIXTURE, "valid.json").await?;
         assert_eq!(first.dataset_id, repeat.dataset_id);
 
-        let (page_count, page_members, section_members): (i64, i64, i64) = sqlx::query_as(
-            "SELECT
+        let (page_count, page_members, section_members, headbutt_slots): (i64, i64, i64, i64) =
+            sqlx::query_as(
+                "SELECT
                     (SELECT count(*) FROM location_pages WHERE dataset_id = $1),
                     (SELECT count(*) FROM location_page_areas WHERE dataset_id = $1),
-                    (SELECT count(*) FROM location_section_areas WHERE dataset_id = $1)",
-        )
-        .bind(first.dataset_id)
-        .fetch_one(pool)
-        .await?;
+                    (SELECT count(*) FROM location_section_areas WHERE dataset_id = $1),
+                    (SELECT count(*) FROM headbutt_slots WHERE dataset_id = $1)",
+            )
+            .bind(first.dataset_id)
+            .fetch_one(pool)
+            .await?;
         assert_eq!(page_count, i64::try_from(expected_page_count)?);
         assert_eq!(usize::try_from(page_members)?, expected_page_members);
+        assert_eq!(usize::try_from(headbutt_slots)?, expected_headbutt_slots);
         assert_eq!(usize::try_from(section_members)?, expected_section_members);
 
         let revision_id: String = sqlx::query_scalar(
@@ -1817,6 +1830,29 @@ mod tests {
                 }
             }
         }
+        let headbutt_path = format!(
+            "/api/areas/1?dataset_id={}&hack={}&fields=slots",
+            first.dataset_id,
+            first.hack.as_str()
+        );
+        let (status, headbutt_body) = request_with_pool(Some(pool.clone()), &headbutt_path).await;
+        assert_eq!(status, StatusCode::OK);
+        let headbutt_detail = headbutt_body.ok_or("Headbutt area detail returned invalid JSON")?;
+        let served_headbutt_slots = json_field(
+            json_field(&headbutt_detail, "headbutt_encounters")?,
+            "groups",
+        )?
+        .as_array()
+        .ok_or("Headbutt groups missing")?
+        .iter()
+        .map(|group| {
+            group
+                .get("slots")
+                .and_then(Value::as_array)
+                .map_or(0, Vec::len)
+        })
+        .sum::<usize>();
+        assert_eq!(served_headbutt_slots, expected_headbutt_slots);
 
         sqlx::query("UPDATE encounter_slots SET rate_bp = 0 WHERE dataset_id = $1 AND area_id = 1")
             .bind(first.dataset_id)

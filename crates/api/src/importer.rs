@@ -720,7 +720,7 @@ async fn insert_headbutt_slots(
     for batch in slots.chunks(INSERT_BATCH_SIZE) {
         let mut query = QueryBuilder::<Postgres>::new(
             "INSERT INTO headbutt_slots (
-                 dataset_id, area_id, group_name, slot_index, rate_bp, species_id, min_level, max_level
+                 dataset_id, area_id, group_name, slot_index, rate_bp, species_id, form_id, min_level, max_level
              ) ",
         );
         query.push_values(
