@@ -6,7 +6,7 @@ tags: [architecture, performance, budget]
 status: draft
 generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-09-24T00:00:00Z }
 metric: area-list encoding allocations and area/location-detail HTTP p95 latency
-threshold: area-list encoding 0 heap allocations after warm-up; area and canonical page detail p95 <= 150 ms under documented local measurements
+threshold: "area-list encoding 0 heap allocations after warm-up; area detail p95 <= 150 ms is repeatably attested; canonical page detail has a 150 ms local target without a repeatable attester"
 sources:
   - id: pikus-ch12
     resource: "scope: authoring-workstation book library; outside this repository at /mnt/data12/library/books/reference/Fedor G. Pikus - The art of writing efficient programs.pdf"
@@ -22,8 +22,8 @@ Everything else is cold and is designed for clarity.
 | --- | --- | --- | --- | --- |
 | Area-list response encoding | Heap allocations per response, over 200 calls | 0 after warm-up | Micro-benchmark, attested | Measured |
 | Area-list response encoding | Median encode time, 256 areas | <= 40 µs | Micro-benchmark, attested | Measured |
-| Area-detail query | p95 end-to-end HTTP latency, including JSON parsing | <= 150 ms | `bun run bench:areas`, nearest-rank p95 after 10 warmups over 200 requests | v9 Sacred Gold zone 122: 8.48 ms, local development binary; deployment unmeasured |
-| Canonical page detail | p95 end-to-end HTTP latency, full response parsed | <= 150 ms | 10 warmups, nearest-rank p95 over 200 local requests on a populated current-schema database | v9 Sacred Gold cave page 295251/revision 4554313: 42.20 ms, 212,896 bytes; local development binary |
+| Area-detail query | p95 end-to-end HTTP latency, including JSON parsing | <= 150 ms | `bun run bench:areas`, nearest-rank p95 after 10 warmups over 200 requests | Producer-schema-v9 Sacred Gold zone 122: 8.48 ms; local development binary; producer-schema-v10 and deployment unmeasured |
+| Canonical page detail | p95 end-to-end HTTP latency, full response parsed | 150 ms target; not repeatably attested | One-time local throwaway evaluation; no benchmark command or attester | Producer-schema-v9 Sacred Gold cave page 295251/revision 4554313: 42.20 ms, 212,896 bytes; producer-schema-v10 and deployment unmeasured |
 
 # Rules
 
@@ -54,14 +54,17 @@ and reports nearest-rank p95. `SGSS_API_URL`, `SGSS_BENCH_WARMUPS`, and
 threshold is the table's 150 ms. The recorded workstation receipt does not claim
 deployment-target latency.
 
-The canonical page-detail threshold is checked against a complete page response,
-including JSON parsing, with the revision read from the dataset's live location
-index. Every zone member remains in the response; failure is not addressed by
-dropping memberships, caching, or weakening location naming evidence.
+The canonical page-detail 150 ms value is a target, not a repeatable attested
+budget. A one-time producer-schema-v9 observation is recorded in the
+[area API evidence](../computations/bench-area-api-attestation.md); no sanctioned
+command currently measures this route. Producer-schema-v10 and deployment
+performance therefore remain unverified. The page query must still return every
+zone member; latency is not improved by dropping memberships, caching, or
+weakening location naming evidence.
 
 # Testability
 
-Every threshold above names a command that produces its number, and the
-attested rows carry a receipt shape so the number cannot be improvised. A
-threshold without a producing command is not a budget; it is removed from this
-table.
+The encoding and area-detail thresholds name commands that produce their
+numbers, and their attested rows carry receipt shapes so values cannot be
+improvised. The canonical page-detail target lacks a repeatable computation and
+must not be described as an attested budget until one exists.

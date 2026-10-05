@@ -11,8 +11,9 @@ directory index narrows discovery to individual concepts.
 
 * **Understand product scope** — [System Concept](system-concept.md).
 * **Change imported or displayed area data** — [R-02](requirements/r02-area-encounters.md), the [area encounter model](models/area-encounters.md), and the [serving architecture](architecture/dataset-ingestion-and-area-serving.md).
+* **Change table presentation or source-style fallbacks** — [Location Table Formatting](architecture/location-table-formatting.md); encounter facts and service contracts stay in the [serving architecture](architecture/dataset-ingestion-and-area-serving.md).
+* **Read current performance evidence** — [performance budget](architecture/performance-budget.md) and its linked [attestations](computations/).
 * **Change a requirement, test, or project process** — use the [workflow index](workflow/) for triggers and completion evidence.
-* **Change an interface or performance decision** — browse [architecture](architecture/) and [decisions](decisions/); use the [performance budget](architecture/performance-budget.md) and linked [attestations](computations/) for measured claims.
 * **Find how a project rule was derived** — [reference audit](audits/reference-audit.md).
 
 # Browse the bundle

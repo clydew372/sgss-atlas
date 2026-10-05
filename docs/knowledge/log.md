@@ -3,6 +3,14 @@
 
 ## 2026-10-05
 
+* **Documentation consistency:** Added task routes from the bundle index to
+  location-formatting and performance concepts. Clarified that the area p95
+  receipt and one-time page-detail observation use producer schema v9, while
+  v10 and deployment performance are unverified; corrected R-02's evidence
+  claim and documented that page detail has no repeatable benchmark command.
+  Read OKF v0.2 §§4.2, 5, 6, 8–9, 11–12 and Fowler *Refactoring* chs. 2–3.
+  No implementation behavior changed.
+
 * **Bulbapedia Headbutt group formatting:** Moved Headbutt slots into the
   general encounter table and matched the pinned Johto Route 29 divider:
   centered “Headbutt” with “Group A/B/C” on a smaller line, using its `land`

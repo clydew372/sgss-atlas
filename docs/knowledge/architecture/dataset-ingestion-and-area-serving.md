@@ -284,12 +284,13 @@ current selection.
 # Performance disposition
 
 The design keeps the existing bulk-query, index-only, and PostgreSQL-source-of-
-truth decisions available. Area-detail p95 is budgeted at 150 ms end-to-end.
-Canonical page detail uses the same 150 ms local p95 ceiling over a populated
-page, including response parsing; the bounded set-based query must not trade
-completeness for latency. Timing is a workstation observation, not a deployment
-guarantee. No allocation claim is made for SQLx row decoding or Axum JSON
-serialization.
+truth decisions available. The area-detail p95 has a 150 ms threshold and a
+repeatable benchmark; its recorded receipt uses producer schema v9. Canonical
+page detail has a 150 ms local p95 target over a populated page, including
+response parsing, but only a one-time producer-schema-v9 observation. The
+bounded set-based query must not trade completeness for latency. Neither
+observation establishes producer-schema-v10 performance or deployment latency.
+No allocation claim is made for SQLx row decoding or Axum JSON serialization.
 
 # Testability
 
