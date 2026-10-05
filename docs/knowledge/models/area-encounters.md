@@ -137,11 +137,11 @@ Inspect the built surface at desktop and 320px widths.
    Exact-identical consecutive numeric floor tables may share an internal
    range-labelled section with explicit coverage; other source sections remain
    individually identifiable within the table. For each floor, normal
-   encounters come first, followed by explicitly separated swarm/sound methods.
-   This arrangement never combines member slots, source provenance, or rates.
-   Missing members/publication, no-table, published-empty, unresolved
-   source/inspection, and request failure remain distinct. Any required pair
-   request failure blocks partial paired content.
+   encounters come first, followed by Swarm and then sound-based methods using
+   their existing source dividers. This arrangement never combines member slots,
+   source provenance, or rates. Missing members/publication, no-table,
+   published-empty, unresolved source/inspection, and request failure remain
+   distinct. Any required pair request failure blocks partial paired content.
 7. Keyboard users can reach the labelled Area control, species/method links,
    and horizontal chart scroll region; focus remains visible.
 
@@ -165,7 +165,7 @@ and divider fidelity; gameplay facts continue to use the producer oracle.
 | Consecutive verified numeric floors; complete nonempty member tables; all paired display facts/states/formats match | Render one location table with an internal range section labelled for actual floor coverage; retain original sections and zone IDs. |
 | Missing floor, differing walking/overlay chart, dataset presence, rate, time, levels, species/form or format | Keep member facts distinct in their internal floor/member sections; never add rates or fabricate contiguous coverage. |
 | Empty/uninspected tables or non-floor section leaves | Preserve individual headings and feedback inside the location table; do not collapse the location-level no-table/missing/empty distinction. |
-| Floor has normal and swarm/sound encounters | Show normal rows first, then sound and swarm rows using the existing source method dividers; do not add redundant Normal/Sound/Swarm encounter headers or pool slots. |
+| Floor has normal and swarm/sound encounters | Show normal rows first, then Swarm rows, then sound-based rows using the existing source method dividers; do not add redundant Normal/Sound/Swarm encounter headers or pool slots. |
 | Multiple methods in one floor rowgroup | Explicit cell header references name only that cell's floor, method, species, column and applicable time; no preceding unrelated method leaks into its associations. |
 | Internal sections have different source themes | Floor rows inherit their own resolved section palette; the single outer table keeps its own palette and method dividers retain their source palettes. |
 | Bulbapedia Celestial Tower table | Layout example only; it supplies no SGSS encounter facts or floor grouping oracle. |

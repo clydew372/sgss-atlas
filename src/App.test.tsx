@@ -31,6 +31,16 @@ const swarmSlot: EncounterSlot = {
   max_level: 14,
 };
 
+const soundSlot: EncounterSlot = {
+  slot: 1,
+  method: "meridian_sound",
+  time_of_day: "all",
+  rate_bp: 2000,
+  species: { id: 58, form: 0, name: "Growlithe", provenance: [] },
+  min_level: 12,
+  max_level: 14,
+};
+
 const swarmDetail: AreaDetail = {
   area: {
     id: 7,
@@ -41,7 +51,7 @@ const swarmDetail: AreaDetail = {
     encounter_source: { status: "table", member: 7, inspection: { status: "complete" } },
     provenance: [],
   },
-  encounters: { provenance: [], slots: [swarmSlot] },
+  encounters: { provenance: [], slots: [swarmSlot, soundSlot] },
 };
 
 const swarmGroup: ZoneGroup = {
@@ -50,7 +60,7 @@ const swarmGroup: ZoneGroup = {
 };
 
 describe("wild encounter chart categories", () => {
-  test("renders published swarm slots in their own method section", () => {
+  test("renders the Swarm section before Special Pokémon", () => {
     const markup = renderToStaticMarkup(
       <PageCharts
         groups={{ pageLevel: [swarmGroup], sections: [] }}
@@ -59,10 +69,14 @@ describe("wild encounter chart categories", () => {
       />,
     );
 
-    expect(markup).toContain(">Swarm</th>");
+    expect(markup.indexOf(">Swarm</th>")).toBeGreaterThanOrEqual(0);
+    expect(markup.indexOf(">Special Pokémon</th>")).toBeGreaterThan(markup.indexOf(">Swarm</th>"));
     expect(markup).toContain("Whiscash");
     expect(markup).toContain("Ground");
     expect(markup).toContain("40%");
+    expect(markup).toContain('class="rate-cell day-rate"');
+    expect(markup).toContain("0%");
+    expect(markup).not.toContain("absent-rate");
     expect(markup).not.toContain("No encounter data published");
   });
 });

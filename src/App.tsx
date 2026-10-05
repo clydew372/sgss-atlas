@@ -266,13 +266,12 @@ function EncounterChartRow({
           const cell = row.cells[time];
           return cell == null ? (
             <td
-              className="rate-cell absent-rate"
+              className={`rate-cell ${time}-rate`}
               key={time}
               headers={cellHeaders("rate", time)}
-              aria-label={`No ${timeLabel(time)} slot published`}
-              title={`No ${timeLabel(time)} slot published`}
+              aria-label={`${timeLabel(time)}: 0%`}
             >
-              —
+              0%
             </td>
           ) : (
             <td
@@ -419,7 +418,7 @@ function EncounterCharts({
         {prepared.map((section, sectionIndex) => {
           const floorId = `${tableId}-floor-${sectionIndex}`;
           const categoryCharts = section.pageCategories
-            ? (["normal", "sound", "swarm"] as const).flatMap((category) => {
+            ? (["normal", "swarm", "sound"] as const).flatMap((category) => {
                 const charts = section.charts.filter(
                   (chart) => methodCategory(chart.method) === category,
                 );
