@@ -19,6 +19,7 @@ generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-22T00:00:00Z }
 | Expectation | Location | Reason |
 | --- | --- | --- |
 | `clippy::print_stdout`, `clippy::print_stderr` | `crates/bench/benches/encode.rs` | A benchmark harness reports its receipt and its failures on the standard streams; production code is still banned from printing. |
+| `clippy::redundant_pub_crate` | `crates/api/src/area.rs` (`location` module declaration) | The crate root must name the child module's handlers; `pub` is rejected by `unreachable_pub`. |
 
 # Rules
 
