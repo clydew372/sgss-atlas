@@ -3,6 +3,19 @@
 
 ## 2026-10-05
 
+* **Encounter chart refactor sweep:** Centralized Headbutt method-code creation
+  and decoding, area slot assembly, and the chartable-slot predicate. Extracted
+  chart preparation, time-row policy, category grouping, and table-head markup.
+  The generator uses the exported frontend catalog schema, with a compile-time
+  catalog assignment as the drift check. Removed duplicate predicate bodies
+  and script-local schema types; added no lint rule or suppression. Compared
+  every published area DOM after React-id normalization: 92/92 hashes matched,
+  including 58 Headbutt pages; captured the Headbutt table surface. The offline
+  catalog check, 61 Bun tests, production build, and full verification gate
+  passed. Read Fowler *Refactoring* 2e chs. 6 and 8, McConnell *Code Complete*
+  chs. 7 and 24, Beizer *Software Testing Techniques* ch. 10, and Tidwell
+  *Designing Interfaces* ch. 9.
+
 * **Documentation consistency:** Added task routes from the bundle index to
   location-formatting and performance concepts. Clarified that the area p95
   receipt and one-time page-detail observation use producer schema v9, while

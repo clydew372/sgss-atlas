@@ -2,6 +2,26 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-05 — Consolidate encounter chart responsibilities
+
+* Centralized Headbutt method-code construction/decoding, moved area slot
+  assembly to the encounter module, and shared the chartable-slot predicate.
+  Extracted section preparation, time-row policy, category grouping, and table
+  head rendering from `EncounterCharts`. The generator now type-checks its
+  catalog against the frontend's exported schema. Duplicate predicates and
+  script-local schema declarations were removed; API and rendered behavior
+  remain unchanged.
+* All 92 published area DOM hashes matched before/after (58 Headbutt pages);
+  the Headbutt table screenshot was captured. Generator check verified 143
+  articles, 141 tables, and 101 table pages. The `FormatCatalog` probe produced
+  the expected type errors, then was reverted. 61 Bun tests, production build,
+  and `./scripts/verify.sh` passed.
+* Read Fowler *Refactoring* 2e chs. 6 and 8; McConnell *Code Complete* chs. 7
+  and 24; Beizer *Software Testing Techniques* ch. 10; Tidwell *Designing
+  Interfaces* ch. 9. Sweep mechanisms: single-owner functions/constants and
+  compile-time `FormatCatalog` assignment. No new lint rule or suppression was
+  needed.
+
 ## 2026-10-04 — Refine dataset-scoped fetches
 
 * Grouped server dataset identity and hack validation in `DatasetScope`; client

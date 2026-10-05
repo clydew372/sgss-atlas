@@ -27,6 +27,21 @@ function encounterFeedback(detail: AreaDetail): string | null {
   return null;
 }
 
+/** Whether an area has at least one standard or Headbutt slot to chart (the API's `has_encounters` rule). */
+export function hasEncounterSlots(detail: AreaDetail): boolean {
+  return (
+    (detail.encounters?.slots.length ?? 0) > 0 ||
+    (detail.headbutt_encounters?.groups.some((group) => group.slots.length > 0) ?? false)
+  );
+}
+
+/** A member renders when any entry has chartable slots or a feedback message. */
+function hasRenderableContent(group: ZoneGroup): boolean {
+  return group.entries.some(
+    ({ detail }) => hasEncounterSlots(detail) || encounterFeedback(detail) !== null,
+  );
+}
+
 export function memberFeedback(
   group: ZoneGroup,
   label: string,
@@ -92,18 +107,7 @@ export function pageEncounterSections(
   for (const group of groups.pageLevel) {
     const label = memberLabel(group);
     const feedback = memberFeedback(group, label, datasets);
-    const hasEncounterFeedback = group.entries.some(
-      ({ detail }) => encounterFeedback(detail) !== null,
-    );
-    const hasSlots = group.entries.some(
-      ({ detail }) =>
-        (detail.encounters?.slots.length ?? 0) > 0 ||
-        (detail.headbutt_encounters?.groups.some(
-          (headbuttGroup) => headbuttGroup.slots.length > 0,
-        ) ??
-          false),
-    );
-    if (!hasSlots && !hasEncounterFeedback) continue;
+    if (!hasRenderableContent(group)) continue;
     sections.push({
       label,
       entries: group.entries,
@@ -133,18 +137,7 @@ export function pageEncounterSections(
       const label = memberLabel(group, [sourcePaths], areaIds);
       const memberMessages = memberFeedback(group, label, datasets);
       const feedback = [...(memberIndex === 0 ? missingOwners : []), ...memberMessages];
-      const hasSlots = group.entries.some(
-        ({ detail }) =>
-          (detail.encounters?.slots.length ?? 0) > 0 ||
-          (detail.headbutt_encounters?.groups.some(
-            (headbuttGroup) => headbuttGroup.slots.length > 0,
-          ) ??
-            false),
-      );
-      const hasEncounterFeedback = group.entries.some(
-        ({ detail }) => encounterFeedback(detail) !== null,
-      );
-      if (!hasSlots && !hasEncounterFeedback) return;
+      if (!hasRenderableContent(group)) return;
       sections.push({
         label,
         entries: group.entries,

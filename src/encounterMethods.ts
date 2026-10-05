@@ -1,4 +1,5 @@
 /** The single source for per-method chart ordering, divider, Location-cell and overlay facts. */
+import type { HeadbuttGroup } from "./api";
 import type { SectionKind, TableFormat } from "./tableFormats";
 
 export type EncounterCategory = "normal" | "sound" | "swarm";
@@ -171,17 +172,29 @@ export function methodRank(code: string): number {
   return METHOD_RANKS.get(code)?.rank ?? Number.MAX_SAFE_INTEGER;
 }
 
+/** Chart method prefix for Headbutt groups; groups are charted per group, not registered methods. */
+const HEADBUTT_METHOD_PREFIX = "headbutt_group_";
+
+/** Chart method code for one Headbutt group. */
+export function headbuttMethodCode(group: HeadbuttGroup["group"]): string {
+  return `${HEADBUTT_METHOD_PREFIX}${group}`;
+}
+
+/** Divider sub-label ("Group A") for a Headbutt chart method; null for every other method. */
+export function headbuttGroupLabel(code: string): string | null {
+  return code.startsWith(HEADBUTT_METHOD_PREFIX)
+    ? `Group ${code.slice(HEADBUTT_METHOD_PREFIX.length).toUpperCase()}`
+    : null;
+}
+
 /** Return the divider label and format-specific type for a method. */
 export function methodDivider(
   code: string,
   format: Pick<TableFormat, "divs" | "theme">,
 ): MethodDivider | null {
-  if (code.startsWith("headbutt_group_")) {
-    return {
-      label: `Headbutt Group ${code.slice("headbutt_group_".length).toUpperCase()}`,
-      type: format.theme,
-    };
-  }
+  const headbuttGroup = headbuttGroupLabel(code);
+  if (headbuttGroup !== null) return { label: `Headbutt ${headbuttGroup}`, type: format.theme };
+
   const method = encounterMethod(code);
   if (method === undefined) return { label: code, type: format.theme };
   if (method.divider === null) return null;

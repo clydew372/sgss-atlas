@@ -3,17 +3,29 @@ import { Fragment, useId, useState } from "react";
 import { type DatasetIdentity, type LocationSummary, type SlotSpecies } from "./api";
 import presentation from "./bulbapediaPresentation.json";
 import {
+  areaChartSlots,
   buildCombinedEncounterCharts,
   formatBasisPoints,
   formatLevels,
   type CombinedEncounterChart,
   type CombinedEncounterChartRow,
 } from "./encounterCharts";
-import { encounterMethod, isOverlayMethod, methodCategory } from "./encounterMethods";
-import { type EncounterSection, memberFeedback, pageEncounterSections } from "./encounterSections";
+import {
+  encounterMethod,
+  headbuttGroupLabel,
+  isOverlayMethod,
+  methodCategory,
+  type EncounterCategory,
+} from "./encounterMethods";
+import {
+  type EncounterSection,
+  hasEncounterSlots,
+  memberFeedback,
+  pageEncounterSections,
+} from "./encounterSections";
 import { HACKS, hackAbbreviation, hackName } from "./hacks";
 import { type LocationPageGroups, type ZoneGroup } from "./locationPages";
-import { associateMethodHeaders } from "./methodHeaders";
+import { associateMethodHeaders, type AssociatedChart } from "./methodHeaders";
 import {
   FALLBACK_FORMAT,
   locationPalette,
@@ -89,7 +101,7 @@ function MethodLocation({
       : undefined);
   const label =
     ground?.label ??
-    (method.startsWith("headbutt_group_") ? "Headbutt" : (known?.locationLabel ?? method));
+    (headbuttGroupLabel(method) !== null ? "Headbutt" : (known?.locationLabel ?? method));
   const qualifier = known?.qualifier ?? null;
   const title = ground === undefined ? known?.article : undefined;
   return (
@@ -301,42 +313,54 @@ function EncounterChartRow({
   );
 }
 
-function EncounterCharts({
-  areaName,
-  sections,
+function MethodDividerRow({
+  divider,
+  method,
 }: {
-  readonly areaName: string;
-  readonly sections: readonly EncounterSection[];
+  readonly divider: NonNullable<AssociatedChart["divider"]>;
+  readonly method: string;
 }): React.JSX.Element {
-  const tableId = useId();
-  const prepared = sections.map((section) => {
-    const charts = orderChartsForLocation(
+  const headbuttGroup = headbuttGroupLabel(method);
+  return (
+    <tr className="method-row" data-div={divider.type}>
+      <th id={divider.id} colSpan={8} style={paletteStyle(divider.type, "div")}>
+        {headbuttGroup === null ? (
+          divider.label
+        ) : (
+          <>
+            Headbutt
+            <br />
+            <small>{headbuttGroup}</small>
+          </>
+        )}
+      </th>
+    </tr>
+  );
+}
+
+interface PreparedSection extends EncounterSection {
+  readonly charts: readonly CombinedEncounterChart[];
+}
+
+/** Each section's combined charts, in its location's source-divider order. */
+function prepareSectionCharts(sections: readonly EncounterSection[]): readonly PreparedSection[] {
+  return sections.map((section) => ({
+    ...section,
+    charts: orderChartsForLocation(
       buildCombinedEncounterCharts(
         section.entries.map(({ dataset, detail }) => ({
           hack: dataset.game.hack,
-          slots: [
-            ...(detail.encounters?.slots ?? []),
-            ...(detail.headbutt_encounters?.groups.flatMap((group) =>
-              group.slots.map((slot) => ({
-                slot: slot.slot,
-                method: `headbutt_group_${group.group}`,
-                time_of_day: "all",
-                rate_bp: slot.rate_bp,
-                species: { ...slot.species, form: 0 },
-                min_level: slot.min_level,
-                max_level: slot.max_level,
-              })),
-            ) ?? []),
-          ],
+          slots: areaChartSlots(detail),
         })),
       ),
       section.format,
-    );
-    return { ...section, charts };
-  });
-  // One time header governs all sections; a differing rate requires time labels
-  // even when its source article omits that row.
-  const timeRow = prepared.some(
+    ),
+  }));
+}
+
+/** One time header governs all sections; a differing rate requires time labels even when its source article omits that row. */
+function needsTimeRow(prepared: readonly PreparedSection[]): boolean {
+  return prepared.some(
     ({ format, charts }) =>
       format.timeRow ||
       charts.some(
@@ -345,7 +369,91 @@ function EncounterCharts({
           chart.rows.some((row) => sharedTimeRate(row, chart) === null),
       ),
   );
+}
+
+/** Page tables split charts into normal, swarm, then sound groups; other tables keep one group. */
+function chartsByCategory(section: PreparedSection): readonly {
+  readonly category: EncounterCategory | null;
+  readonly charts: readonly CombinedEncounterChart[];
+}[] {
+  return section.pageCategories
+    ? (["normal", "swarm", "sound"] as const).flatMap((category) => {
+        const charts = section.charts.filter((chart) => methodCategory(chart.method) === category);
+        return charts.length === 0 ? [] : [{ category, charts }];
+      })
+    : [{ category: null, charts: section.charts }];
+}
+
+function EncounterTableHead({
+  tableId,
+  timeRow,
+}: {
+  readonly tableId: string;
+  readonly timeRow: boolean;
+}): React.JSX.Element {
   const headingRows = timeRow ? 2 : 1;
+  return (
+    <thead>
+      <tr>
+        <th id={`${tableId}-pokemon`} scope="col" rowSpan={headingRows} className="pokemon-heading">
+          Pokémon
+        </th>
+        <th id={`${tableId}-games`} scope="colgroup" rowSpan={headingRows} colSpan={2}>
+          Games
+        </th>
+        <th id={`${tableId}-location`} scope="col" rowSpan={headingRows}>
+          Location
+        </th>
+        <th id={`${tableId}-levels`} scope="col" rowSpan={headingRows}>
+          Levels
+        </th>
+        <th
+          id={`${tableId}-rate`}
+          scope="colgroup"
+          colSpan={3}
+          className="rate-heading"
+          aria-label="Rate: published slot share, not encounter frequency"
+          title="Published slot share, not encounter frequency"
+        >
+          Rate
+        </th>
+      </tr>
+      {timeRow && (
+        <tr>
+          {(["morning", "day", "night"] as const).map((time) => {
+            const icon = encounterPresentation.icons[time];
+            return (
+              <th
+                id={`${tableId}-${time}`}
+                scope="col"
+                className={`time-heading ${time}-heading`}
+                key={time}
+              >
+                <img
+                  src={`/encounter-icons/bulbagarden/${icon.filename}`}
+                  width={icon.width}
+                  height={icon.height}
+                  alt={timeLabel(time)}
+                />
+              </th>
+            );
+          })}
+        </tr>
+      )}
+    </thead>
+  );
+}
+
+function EncounterCharts({
+  areaName,
+  sections,
+}: {
+  readonly areaName: string;
+  readonly sections: readonly EncounterSection[];
+}): React.JSX.Element {
+  const tableId = useId();
+  const prepared = prepareSectionCharts(sections);
+  const timeRow = needsTimeRow(prepared);
 
   return (
     <div
@@ -367,69 +475,10 @@ function EncounterCharts({
           <col />
           <col span={3} />
         </colgroup>
-        <thead>
-          <tr>
-            <th
-              id={`${tableId}-pokemon`}
-              scope="col"
-              rowSpan={headingRows}
-              className="pokemon-heading"
-            >
-              Pokémon
-            </th>
-            <th id={`${tableId}-games`} scope="colgroup" rowSpan={headingRows} colSpan={2}>
-              Games
-            </th>
-            <th id={`${tableId}-location`} scope="col" rowSpan={headingRows}>
-              Location
-            </th>
-            <th id={`${tableId}-levels`} scope="col" rowSpan={headingRows}>
-              Levels
-            </th>
-            <th
-              id={`${tableId}-rate`}
-              scope="colgroup"
-              colSpan={3}
-              className="rate-heading"
-              aria-label="Rate: published slot share, not encounter frequency"
-              title="Published slot share, not encounter frequency"
-            >
-              Rate
-            </th>
-          </tr>
-          {timeRow && (
-            <tr>
-              {(["morning", "day", "night"] as const).map((time) => {
-                const icon = encounterPresentation.icons[time];
-                return (
-                  <th
-                    id={`${tableId}-${time}`}
-                    scope="col"
-                    className={`time-heading ${time}-heading`}
-                    key={time}
-                  >
-                    <img
-                      src={`/encounter-icons/bulbagarden/${icon.filename}`}
-                      width={icon.width}
-                      height={icon.height}
-                      alt={timeLabel(time)}
-                    />
-                  </th>
-                );
-              })}
-            </tr>
-          )}
-        </thead>
+        <EncounterTableHead tableId={tableId} timeRow={timeRow} />
         {prepared.map((section, sectionIndex) => {
           const floorId = `${tableId}-floor-${sectionIndex}`;
-          const categoryCharts = section.pageCategories
-            ? (["normal", "swarm", "sound"] as const).flatMap((category) => {
-                const charts = section.charts.filter(
-                  (chart) => methodCategory(chart.method) === category,
-                );
-                return charts.length === 0 ? [] : [{ category, charts }];
-              })
-            : [{ category: null, charts: section.charts }];
+          const categoryCharts = chartsByCategory(section);
           return (
             <tbody
               key={`${section.label}-${sectionIndex}`}
@@ -463,19 +512,7 @@ function EncounterCharts({
                   ).map(({ chart, divider, groups }, chartIndex) => (
                     <Fragment key={`${chart.method}-${chart.timeFamily}-${chart.times[0] ?? ""}`}>
                       {divider !== null && (
-                        <tr className="method-row" data-div={divider.type}>
-                          <th id={divider.id} colSpan={8} style={paletteStyle(divider.type, "div")}>
-                            {divider.label.startsWith("Headbutt Group ") ? (
-                              <>
-                                Headbutt
-                                <br />
-                                <small>{divider.label.slice("Headbutt ".length)}</small>
-                              </>
-                            ) : (
-                              divider.label
-                            )}
-                          </th>
-                        </tr>
+                        <MethodDividerRow divider={divider} method={chart.method} />
                       )}
                       {chart.rows.map((row, rowIndex) => (
                         <EncounterChartRow
@@ -520,11 +557,7 @@ export function MemberCharts({
   readonly format: TableFormat;
 }): React.JSX.Element {
   const feedback = memberFeedback(group, label, datasets);
-  const hasEncounters = group.entries.some(
-    ({ detail }) =>
-      (detail.encounters?.slots.length ?? 0) > 0 ||
-      (detail.headbutt_encounters?.groups.some((group) => group.slots.length > 0) ?? false),
-  );
+  const hasEncounters = group.entries.some(({ detail }) => hasEncounterSlots(detail));
   return (
     <div className="zone-detail">
       {feedback.map((message) => (

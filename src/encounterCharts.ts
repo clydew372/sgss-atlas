@@ -1,6 +1,26 @@
-import type { EncounterSlot, Hack, SlotSpecies } from "./api";
-import { methodRank } from "./encounterMethods";
+import type { AreaDetail, EncounterSlot, Hack, SlotSpecies } from "./api";
+import { headbuttMethodCode, methodRank } from "./encounterMethods";
 import { compareHacks } from "./hacks";
+
+/** One area's standard slots followed by its Headbutt slots, each Headbutt group charted as its own all-day method. */
+export function areaChartSlots(
+  detail: Pick<AreaDetail, "encounters" | "headbutt_encounters">,
+): readonly EncounterSlot[] {
+  return [
+    ...(detail.encounters?.slots ?? []),
+    ...(detail.headbutt_encounters?.groups.flatMap((group) =>
+      group.slots.map((slot) => ({
+        slot: slot.slot,
+        method: headbuttMethodCode(group.group),
+        time_of_day: "all",
+        rate_bp: slot.rate_bp,
+        species: { ...slot.species, form: 0 },
+        min_level: slot.min_level,
+        max_level: slot.max_level,
+      })),
+    ) ?? []),
+  ];
+}
 
 export interface CombinedEncounterChart extends Omit<EncounterChart, "rows"> {
   readonly rows: readonly CombinedEncounterChartRow[];

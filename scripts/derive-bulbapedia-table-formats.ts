@@ -13,23 +13,14 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { splitArguments, switchValue } from "./bulbapedia-format-syntax";
+import type {
+  FormatCatalog,
+  LocationPalette,
+  SectionKind,
+  TableFormat,
+  WalkingPresentation,
+} from "../src/tableFormats";
 
-type Category = "surf" | "fishing" | "rock_smash" | "swarm" | "special";
-type Palette = { dark: string; med: string; light: string; text: string };
-type WalkingPresentation = {
-  label: string;
-  icon: { filename: string; width: number; height: number };
-};
-type TableFormat = {
-  heading: string[];
-  covers: string[];
-  theme: string;
-  timeRow: boolean;
-  divs: Partial<Record<Category, string>>;
-  sectionOrder: Category[];
-  source: string;
-  walking?: WalkingPresentation;
-};
 type InventoryRow = {
   title: string;
   pageid: string;
@@ -37,6 +28,18 @@ type InventoryRow = {
   permalink: string;
   source_kind: string;
   source_path: string;
+};
+
+/** A Catch/header table while its div and entryhs rows are read. */
+type OpenTable = Omit<TableFormat, "covers" | "divs" | "sectionOrder" | "walking"> & {
+  covers: string[];
+  divs: Partial<Record<SectionKind, string>>;
+  sectionOrder: SectionKind[];
+  walking?: WalkingPresentation;
+  hgss: boolean;
+  dividerLabel: string | null;
+  walkingCandidates: WalkingPresentation[];
+  walkingConflict: boolean;
 };
 const walkingPresentations: Readonly<Record<string, WalkingPresentation>> = {
   Grass: { label: "Grass", icon: { filename: "grass.png", width: 24, height: 21 } },
@@ -206,7 +209,7 @@ function tokens(wikitext: string): Token[] {
   return found;
 }
 
-function divCategory(label: string): Category | null {
+function divCategory(label: string): SectionKind | null {
   if (/swarm/i.test(label)) return "swarm";
   if (/^surfing/i.test(label)) return "surf";
   if (/^fishing/i.test(label)) return "fishing";
@@ -250,14 +253,7 @@ function walkingPresentationFor(
 function hgssTables(wikitext: string, row: InventoryRow): TableFormat[] {
   const tables: TableFormat[] = [];
   const headings: { level: number; text: string }[] = [];
-  let open:
-    | (TableFormat & {
-        hgss: boolean;
-        dividerLabel: string | null;
-        walkingCandidates: WalkingPresentation[];
-        walkingConflict: boolean;
-      })
-    | null = null;
+  let open: OpenTable | null = null;
   for (const token of tokens(wikitext)) {
     if (token.kind === "heading") {
       while ((headings.at(-1)?.level ?? 0) >= token.level) headings.pop();
@@ -436,9 +432,9 @@ for (const page of Object.values(pages)) {
     for (const type of Object.values(table.divs)) themes.add(type);
   }
 }
-const palettes: Record<string, Palette> = {};
+const palettes: Record<string, LocationPalette> = {};
 for (const theme of [...themes].sort()) {
-  const palette: Partial<Palette> = {};
+  const palette: { -readonly [Shade in keyof LocationPalette]?: string } = {};
   for (const shade of ["dark", "med", "light"] as const) {
     const direct = switchValue(switches[shade], theme);
     if (direct !== null) {
@@ -452,10 +448,13 @@ for (const theme of [...themes].sort()) {
     palette[shade] = value;
   }
   palette.text = (switchValue(switches.text, theme) ?? "000000").toUpperCase();
-  palettes[theme] = palette as Palette;
+  palettes[theme] = palette as LocationPalette;
 }
 const tableCount = Object.values(pages).reduce((count, page) => count + page.tables.length, 0);
 const tablePageCount = Object.values(pages).filter((page) => page.tables.length > 0).length;
+
+// Typed against the consumer's schema so a catalog shape change fails typecheck here.
+const catalog: FormatCatalog = { fallbackTheme, palettes, pages };
 
 const output = `${JSON.stringify(
   {
@@ -465,9 +464,9 @@ const output = `${JSON.stringify(
       .update(await readFile(join(articleRoot, "inventory.tsv")))
       .digest("hex"),
     templateRevisions: Object.fromEntries(Object.entries(sources).sort()),
-    fallbackTheme,
-    palettes,
-    pages,
+    fallbackTheme: catalog.fallbackTheme,
+    palettes: catalog.palettes,
+    pages: catalog.pages,
   },
   null,
   2,

@@ -13,6 +13,12 @@ export interface LocationPalette {
   readonly text: string;
 }
 
+/** A table's source-defined walking label and icon. */
+export interface WalkingPresentation {
+  readonly label: string;
+  readonly icon: { readonly filename: string; readonly width: number; readonly height: number };
+}
+
 /** One location's HeartGold/SoulSilver Catch table format. */
 export interface TableFormat {
   readonly heading: readonly string[];
@@ -22,17 +28,10 @@ export interface TableFormat {
   readonly divs: Readonly<Partial<Record<SectionKind, string>>>;
   readonly sectionOrder: readonly SectionKind[];
   readonly source: string;
-  readonly walking?: {
-    readonly label: string;
-    readonly icon: {
-      readonly filename: string;
-      readonly width: number;
-      readonly height: number;
-    };
-  };
+  readonly walking?: WalkingPresentation;
 }
 
-interface FormatCatalog {
+export interface FormatCatalog {
   readonly fallbackTheme: string;
   readonly palettes: Readonly<Record<string, LocationPalette>>;
   readonly pages: Readonly<
