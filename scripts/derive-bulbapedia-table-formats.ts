@@ -1,13 +1,11 @@
-// Derives each Bulbapedia location's HeartGold/SoulSilver encounter-table format
-// (Catch/header theme, time-of-day header row, and Catch/div section colors) from
-// the pinned article revisions collected by the sgss-data producer.
+// Derive location encounter-table formats from pinned Bulbapedia article revisions.
 //
 //   bun run scripts/derive-bulbapedia-table-formats.ts          # regenerate
 //   bun run scripts/derive-bulbapedia-table-formats.ts --check  # verify offline
 //
-// Article sources: ~/.cache/sgss-data/references/bulbapedia/articles/inventory.tsv.
-// Raw-HTML snapshots there are incomplete, so their pinned revisions' wikitext is
-// fetched once into ~/.cache/sgss-atlas/references/bulbapedia/wikitext/.
+// The sgss-data inventory is at ~/.cache/sgss-data/references/bulbapedia/articles/inventory.tsv.
+// Its raw-HTML snapshots are incomplete, so pinned revision wikitext is cached
+// under ~/.cache/sgss-atlas/references/bulbapedia/wikitext/.
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -30,7 +28,7 @@ type InventoryRow = {
   source_path: string;
 };
 
-/** A Catch/header table while its div and entryhs rows are read. */
+/** A Catch/header table awaiting its div and entryhs rows. */
 type OpenTable = Omit<TableFormat, "covers" | "divs" | "sectionOrder" | "walking"> & {
   covers: string[];
   divs: Partial<Record<SectionKind, string>>;
@@ -83,8 +81,8 @@ const cacheRoot = join(homedir(), ".cache/sgss-atlas/references/bulbapedia");
 const outputPath = join(process.cwd(), "src/bulbapediaTableFormats.json");
 const api = "https://bulbapedia.bulbagarden.net/w/api.php";
 const userAgent = "SGSS Atlas Bulbapedia table format collector (local development project)";
-const fallbackTheme = "road"; // Template:Catch/header's own default for {{{1}}}.
-// Section headings that group a location's tables by game rather than place.
+const fallbackTheme = "road"; // Default for {{{1}}} in Template:Catch/header.
+// These headings group location tables by game rather than place.
 const genericHeadings: Record<string, true> = {
   pokémon: true,
   "generation iv": true,
@@ -176,7 +174,7 @@ function plainHeading(text: string): string {
     .trim();
 }
 
-/** Headings and Catch/* template calls in document order. */
+/** Headings and Catch/* calls in document order. */
 function tokens(wikitext: string): Token[] {
   const found: Token[] = [];
   const pattern = /^(={2,6})\s*(.*?)\s*\1\s*$|\{\{\s*[Cc]atch\/([a-z0-9]+)/gm;
@@ -380,8 +378,8 @@ for (const row of rows) {
     };
     continue;
   }
-  // A zone no section heading selects gets the article's table format when its
-  // tables agree; otherwise the article's own Infobox location type.
+  // A zone without a matching section heading uses the agreed table theme;
+  // when themes disagree, use the article's Infobox location type instead.
   const infoboxType = /\{\{Infobox location[\s\S]*?\n\s*\|\s*type\s*=\s*([^\n|}]*)/i
     .exec(wikitext)?.[1]
     ?.trim()
@@ -441,7 +439,7 @@ for (const theme of [...themes].sort()) {
       palette[shade] = direct.toUpperCase();
       continue;
     }
-    // Locationcolor falls back to {{<type> color[ dark| light]}} for non-location keys.
+    // Locationcolor's non-location branches fall back to {{<type> color[ dark| light]}}.
     const title = `Template:${theme.charAt(0).toUpperCase()}${theme.slice(1)}${typeSuffix[shade]}`;
     const { value, revid } = await templateValue(title);
     sources[title] = revid;
@@ -453,7 +451,7 @@ for (const theme of [...themes].sort()) {
 const tableCount = Object.values(pages).reduce((count, page) => count + page.tables.length, 0);
 const tablePageCount = Object.values(pages).filter((page) => page.tables.length > 0).length;
 
-// Typed against the consumer's schema so a catalog shape change fails typecheck here.
+// Check the generated catalog against the consumer's schema at compile time.
 const catalog: FormatCatalog = { fallbackTheme, palettes, pages };
 
 const output = `${JSON.stringify(

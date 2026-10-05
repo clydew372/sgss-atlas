@@ -6,8 +6,7 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      // Dev server forwards API calls so the frontend has one origin in
-      // development and in the single-container deployment.
+      // Keep API calls same-origin in development and the single-container deployment.
       "/api": { target: "http://127.0.0.1:8080", changeOrigin: true },
     },
   },

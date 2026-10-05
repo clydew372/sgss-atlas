@@ -95,8 +95,8 @@ function displayCompare(left: string, right: string): number {
 }
 
 /**
- * Resolve the zones a page section lists, requiring each to be a page member
- * whose canonical identity names that page and section.
+ * Resolve section zones only when the page and zone identities reciprocate
+ * their membership.
  */
 function resolveSectionMembers<T>(
   page: Pick<LocationSummary, "page_id">,
@@ -124,7 +124,6 @@ function resolveSectionMembers<T>(
   return members;
 }
 
-/** The first section a zone claims on a page that does not list the zone back. */
 function firstUnreciprocatedSection(
   page: { readonly sections: readonly Pick<LocationSectionSummary, "section_id" | "area_ids">[] },
   areaId: number,
@@ -137,7 +136,6 @@ function firstUnreciprocatedSection(
       ),
   );
 }
-/** Whether two page summaries agree on the title and permalink a reader sees. */
 export function samePageMetadata(
   left: Pick<LocationSummary, "canonical_title" | "permalink">,
   right: Pick<LocationSummary, "canonical_title" | "permalink">,
@@ -152,10 +150,8 @@ function assertSamePageMetadata(previous: LocationSummary, next: LocationSummary
     );
   }
 }
-/** A canonical identity that names a page. */
 type MappedIdentity = Extract<LocationIdentity, { readonly status: "mapped" }>;
 
-/** Whether a zone's canonical identity maps it to the given page. */
 function isMappedToPage(
   identity: LocationIdentity | null,
   pageId: number,
@@ -163,7 +159,7 @@ function isMappedToPage(
   return identity !== null && identity.status === "mapped" && identity.page_id === pageId;
 }
 
-/** The page a mapped index zone names, after checking that the page and its sections list the zone back. */
+/** Find the mapped page after confirming its membership lists the zone back. */
 function requireMappingPage(
   areaId: number,
   identity: MappedIdentity,
@@ -179,7 +175,7 @@ function requireMappingPage(
   return page;
 }
 
-/** Require a page's member list to be duplicate-free, to name only zones mapped back to it, and to contain every zone its sections list. */
+/** Check duplicate-free page membership and reciprocal zone/section links. */
 function assertPageMembership(
   page: LocationSummary,
   areaById: ReadonlyMap<number, LocationAreaSummary>,
@@ -199,7 +195,7 @@ function assertPageMembership(
   }
 }
 
-/** Index a page detail's member areas by id, requiring exactly the page's members, each mapped back to it. */
+/** Index exactly the page's member details, each mapped back to that page. */
 function indexMemberDetails(
   pageId: number,
   pageIds: ReadonlySet<number>,
@@ -322,7 +318,6 @@ function groupZones(
     });
 }
 
-/** Whether a zone has a table worth listing: a published wild-encounter source or Headbutt charts. */
 function hasDisplayableTable(detail: AreaDetail): boolean {
   return detail.area.encounter_source.status !== "no_table" || detail.headbutt_encounters !== null;
 }

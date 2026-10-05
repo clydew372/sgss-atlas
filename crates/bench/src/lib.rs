@@ -30,11 +30,11 @@ pub struct Slot {
 /// One area in the synthetic map payload.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Area {
-    /// Stable area identifier.
+    /// Synthetic area identifier.
     pub id: u16,
-    /// Display name.
+    /// Display name for the synthetic area.
     pub name: String,
-    /// Wild-encounter slots for the area.
+    /// Synthetic wild-encounter slots.
     pub slots: Vec<Slot>,
 }
 

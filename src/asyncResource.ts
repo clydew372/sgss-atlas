@@ -2,14 +2,13 @@ import { useEffect, useRef, useState } from "react";
 
 import { failureMessage } from "./pairedLoads";
 
-/** Request lifecycle of one keyed resource. */
 export type LoadState<T> =
   | { readonly kind: "idle" }
   | { readonly kind: "loading" }
   | { readonly kind: "ready"; readonly value: T }
   | { readonly kind: "failed"; readonly message: string };
 
-/** Run `fetcher` whenever `key` changes; a result for a superseded key is discarded. */
+/** Fetch for each key; discard results after the key has been superseded. */
 export function useAsyncResource<T>(
   key: string | null,
   fetcher: () => Promise<T> | null,

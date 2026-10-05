@@ -46,7 +46,7 @@ export interface FormatCatalog {
   >;
 }
 
-// Generator validates the category vocabulary; JSON imports widen its literal arrays to string[].
+// The generator checks category names, but JSON imports widen their arrays to string[].
 const catalog = formats as FormatCatalog;
 
 /** Template:Catch/header's defaults when no location article applies. */
@@ -85,7 +85,7 @@ export function tableFormatFor(
   );
 }
 
-/** Palette for a theme or div type; unknown names use the fallback theme. */
+/** Return a theme/div palette, falling back to the catalog's default theme. */
 export function locationPalette(name: string): LocationPalette {
   const palette = catalog.palettes[name] ?? catalog.palettes[catalog.fallbackTheme];
   if (palette === undefined) throw new Error(`No palette for ${name}`);

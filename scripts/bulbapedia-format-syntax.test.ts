@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { splitArguments, switchValue } from "./bulbapedia-format-syntax";
 
-// Explicit cases from Template:Locationcolor/text revision 1139365. The text
-// switch has no nested color-template default; dark/med/light switches do.
+// Explicit cases from Template:Locationcolor/text revision 1139365; unlike the
+// dark/med/light switches, its branches have no nested color-template fallback.
 const TEXT_COLORS =
   "{{#switch: {{{1|None}}}|marsh=573118|volcano=FFBC00|space|shadow=FFFFFF|distortion=E0FAFF|000000}}<noinclude>[[Category:Color templates|Location]]</noinclude>";
 
@@ -18,7 +18,7 @@ describe("Locationcolor switch grammar", () => {
     expect(switchValue(TEXT_COLORS, "water")).toBeNull();
   });
   test("does not mistake pipes inside nested parameter defaults for switch cases", () => {
-    // Locationcolor/dark revision 4410015 (relevant literal branches/fallback).
+    // Locationcolor/dark revision 4410015: literal branches and fallback.
     const dark =
       "{{#switch: {{lc:{{{1|None}}}}}|land=4AA14D|cave=A66A42|{{{{{1|normal}}} color dark}}}}<noinclude>[[Category:Color templates|Location]]</noinclude>";
     expect(switchValue(dark, "cave")).toBe("A66A42");

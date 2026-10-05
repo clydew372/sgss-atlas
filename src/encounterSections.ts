@@ -13,7 +13,7 @@ export interface EncounterSection {
   readonly format: TableFormat;
   readonly heading?: string;
   readonly feedback?: readonly string[];
-  /** Page tables separate normal and sound charts within each member. */
+  /** Split page charts into the source table's normal, swarm, and sound groups. */
   readonly pageCategories?: boolean;
 }
 
@@ -27,7 +27,7 @@ function encounterFeedback(detail: AreaDetail): string | null {
   return null;
 }
 
-/** Whether an area has at least one standard or Headbutt slot to chart (the API's `has_encounters` rule). */
+/** Match the API's `has_encounters` definition for standard and Headbutt slots. */
 export function hasEncounterSlots(detail: AreaDetail): boolean {
   return (
     (detail.encounters?.slots.length ?? 0) > 0 ||
@@ -35,7 +35,6 @@ export function hasEncounterSlots(detail: AreaDetail): boolean {
   );
 }
 
-/** A member renders when any entry has chartable slots or a feedback message. */
 function hasRenderableContent(group: ZoneGroup): boolean {
   return group.entries.some(
     ({ detail }) => hasEncounterSlots(detail) || encounterFeedback(detail) !== null,
@@ -60,7 +59,6 @@ export function memberFeedback(
   });
 }
 
-/** A floor table's format, with a floor-named walking label replaced by the displayed floor label. */
 function floorDisplayFormat(floorTable: FloorTableGroup): TableFormat {
   return floorTable.floorLabel !== null &&
     floorTable.format.walking !== undefined &&
@@ -72,7 +70,7 @@ function floorDisplayFormat(floorTable: FloorTableGroup): TableFormat {
     : floorTable.format;
 }
 
-/** Distinct zone ids of one member position across every source section of a floor table, in first-seen order. */
+/** Collect a member position's distinct zone ids across a grouped floor table. */
 function memberAreaIds(sourceSections: FloorTableGroup["sections"], memberIndex: number): number[] {
   return [
     ...new Set(
@@ -83,7 +81,7 @@ function memberAreaIds(sourceSections: FloorTableGroup["sections"], memberIndex:
   ];
 }
 
-/** Assemble a page's table sections: page-level members first, then floor tables in page order. */
+/** Build page-level sections first, followed by floor tables in page order. */
 export function pageEncounterSections(
   groups: LocationPageGroups,
   page: LocationSummary,

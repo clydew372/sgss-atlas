@@ -1,12 +1,8 @@
 /**
- * Validator for the SGSS Atlas knowledge bundle.
- *
- * Enforces OKF v0.2 §11 conformance plus this project's own rules, which are
- * recorded in `docs/knowledge/workflow/okf-policy.md`. Exit code 0 means the
- * bundle is valid; 1 means at least one violation was reported.
- *
- * Deterministic, no model involved. Wired into the verification gate through
- * `AGENTS.md` and the pre-commit hook.
+ * Validate the SGSS Atlas knowledge bundle against OKF v0.2 §11 and project
+ * rules in `docs/knowledge/workflow/okf-policy.md`. Exit code 0 means valid; 1
+ * means violations were reported. This deterministic check runs in the verify
+ * gate and pre-commit hook.
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -14,22 +10,22 @@ import { dirname, join, normalize, relative, resolve } from "node:path";
 
 import { parse as parseYaml } from "yaml";
 
-/** Bundle root, relative to the repository root. */
+/** Repository-relative bundle root. */
 const BUNDLE_ROOT = "docs/knowledge";
 
-/** Reserved filenames that are not concept documents. */
+/** Filenames excluded from concept-document validation. */
 const RESERVED: Record<string, true> = { "index.md": true, "log.md": true };
 
-/** Actor convention from OKF §7. */
+/** Actor syntax from OKF §7. */
 const ACTOR = /^(?:oh-my-pi|human|process):?\/?[A-Za-z0-9._-]+$/;
 
-/** ISO 8601 instant with an explicit UTC offset, from OKF §5. */
+/** ISO 8601 instant with an explicit UTC offset (OKF §5). */
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 
-/** Date heading used by `log.md`, from OKF §9. */
+/** Date heading syntax for `log.md` (OKF §9). */
 const LOG_DATE = /^##\s+\d{4}-\d{2}-\d{2}\s*$/;
 
-/** The `type` vocabulary this bundle allows. */
+/** Allowed values for the `type` field. */
 const VOCABULARY = [
   "Architecture",
   "Attested Computation",
@@ -50,15 +46,15 @@ const VOCABULARY = [
   "Workflow Decision",
 ] as const;
 
-/** Frontmatter keys every concept must carry, per project rule. */
+/** Required frontmatter keys for every concept, per project policy. */
 const COMMON_REQUIRED = ["title", "description", "generated"] as const;
 
 interface TypeRule {
-  /** Frontmatter keys whose presence is required; values are not checked here. */
+  /** Frontmatter keys that must be present. */
   readonly keys?: readonly string[];
-  /** Section headings that must appear, at any level from `#` to `###`. */
+  /** Required headings, at any level from `#` to `###`. */
   readonly headings?: readonly string[];
-  /** Body substrings that must appear after whitespace is removed. */
+  /** Required body substrings, matched after whitespace removal. */
   readonly text?: readonly string[];
 }
 
@@ -129,7 +125,7 @@ function at(source: unknown, ...path: readonly string[]): unknown {
   return current;
 }
 
-/** Normalize `verified` into a list, per OKF §5.2. */
+/** Normalize `verified` to a list, as required by OKF §5.2. */
 function verifiedEntries(value: unknown): readonly unknown[] {
   if (value === undefined || value === null) {
     return [];
@@ -141,7 +137,7 @@ function isFilledText(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
 
-/** Check a `generated` or `verified[]` entry. */
+/** Validate a `generated` or `verified[]` entry. */
 function checkActor(entry: unknown, where: string, file: string, out: Violation[]): void {
   const by = at(entry, "by");
   const timestamp = at(entry, "at");
@@ -159,7 +155,7 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** Guidance appended to a target that is not in an accepted form. */
+/** Explanation appended when a target uses an unsupported form. */
 const ACCEPTED_FORMS =
   "OKF §6.2 accepts an absolute URL, a bundle-relative path, or a relative path; a source outside this repository is a scope: descriptor";
 
@@ -169,15 +165,9 @@ type Target =
   | { readonly kind: "unsupported" };
 
 /**
- * Classify a link or resource target.
- *
- * A path is the repository's to check, so the validator requires it to exist.
- * An external form names something the repository does not hold — an absolute
- * URL, or a `scope:` descriptor for an artifact a consumer cannot follow (§5.1)
- * — and is not checked here.
- *
- * Reject `file:` targets because they depend on the validator host and are not
- * portable references.
+ * Classify a link or resource target. Repository paths must resolve; absolute
+ * URLs and `scope:` descriptors (§5.1) are external. `file:` targets are
+ * rejected because they are host-dependent and not portable.
  */
 function classifyTarget(fromFile: string, target: string): Target {
   const withoutAnchor = target.split("#")[0] ?? "";
@@ -258,8 +248,7 @@ function validateConcept(file: string, text: string, out: Violation[]): void {
     }
   }
   for (const literal of rule.text ?? []) {
-    // Whitespace is normalized on both sides so a table header written without
-    // padding around the pipes still satisfies the requirement.
+    // Ignore whitespace differences, including Markdown table-cell padding.
     const squashedBody = split.body.replace(/\s+/g, "");
     const squashedLiteral = literal.replace(/\s+/g, "");
     if (!squashedBody.includes(squashedLiteral)) {
@@ -328,7 +317,7 @@ function validateLog(file: string, text: string, out: Violation[]): void {
   }
 }
 
-/** Check that every concept is listed in its directory index. */
+/** Ensure every concept appears in its directory index. */
 function validateIndexFreshness(files: readonly string[], out: Violation[]): void {
   const directories = new Set(files.map((file) => dirname(file)));
 
@@ -356,7 +345,7 @@ function validateIndexFreshness(files: readonly string[], out: Violation[]): voi
   }
 }
 
-/** Check that in-bundle links and resource paths resolve. */
+/** Ensure in-bundle links and resource paths resolve. */
 function validateLinks(file: string, text: string, out: Violation[]): void {
   const split = splitFrontmatter(text);
   const body = split === undefined ? text : split.body;
@@ -393,7 +382,7 @@ function validateLinks(file: string, text: string, out: Violation[]): void {
     resources.push(own);
   }
 
-  // OKF §5.1 requires `resource` within every `sources` entry.
+  // OKF §5.1 requires each `sources` entry to include `resource`.
   const sources = at(parsed, "sources");
   if (sources !== undefined) {
     if (!Array.isArray(sources)) {
@@ -426,7 +415,7 @@ function validateLinks(file: string, text: string, out: Violation[]): void {
   }
 }
 
-/** Walk the bundle and report every violation. */
+/** Validate the bundle and report all violations. */
 function main(): number {
   if (!existsSync(BUNDLE_ROOT) || !statSync(BUNDLE_ROOT).isDirectory()) {
     console.error(`bundle root not found: ${BUNDLE_ROOT}`);

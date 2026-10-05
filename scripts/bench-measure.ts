@@ -1,12 +1,9 @@
 /**
- * Shared measurement plumbing for the response-encoding benchmark.
- *
- * Used by `bench-attest.ts` (read-only comparison) and `bench-baseline.ts`
- * (baseline regeneration). Kept separate so the attester itself never writes
- * the baseline it checks against.
+ * Shared measurement plumbing for response-encoding benchmarks. Keeping the
+ * attester read-only prevents it from changing the baseline it checks.
  */
 
-/** Timed runs; the minimum median across runs is compared. */
+/** Number of timed runs; the lowest median is compared. */
 export const RUNS = 3;
 
 export interface StrategyTiming {
@@ -24,10 +21,10 @@ export interface Receipt {
   readonly strategies: Readonly<Record<string, StrategyTiming>>;
 }
 
-/** Failure raised when a value does not have the expected shape. */
+/** Error raised when benchmark data has an unexpected shape. */
 export class ShapeError extends Error {}
 
-/** Read a finite number field, rejecting missing or non-finite values. */
+/** Read a finite numeric field, rejecting missing and non-finite values. */
 function numberField(source: unknown, key: string): number {
   if (typeof source !== "object" || source === null) {
     throw new ShapeError(`expected an object where ${key} lives`);
@@ -39,7 +36,7 @@ function numberField(source: unknown, key: string): number {
   return value;
 }
 
-/** Read a string field, rejecting anything else. */
+/** Read a string field, rejecting other values. */
 function stringField(source: unknown, key: string): string {
   if (typeof source !== "object" || source === null) {
     throw new ShapeError(`expected an object where ${key} lives`);
@@ -51,7 +48,7 @@ function stringField(source: unknown, key: string): string {
   return value;
 }
 
-/** Narrow an unknown value into a benchmark receipt. */
+/** Validate and narrow an unknown value to a benchmark receipt. */
 export function asReceipt(source: unknown): Receipt {
   const strategiesSource = (source as Record<string, unknown>)["strategies"];
   if (typeof strategiesSource !== "object" || strategiesSource === null) {
@@ -101,7 +98,7 @@ export function runBenchmark(): Receipt {
   return asReceipt(JSON.parse(last) as unknown);
 }
 
-/** Across `RUNS`, keep the lowest median and highest allocation count per strategy. */
+/** Across `RUNS`, retain the lowest median and highest allocation count per strategy. */
 export function bestMedians(): {
   readonly receipt: Receipt;
   readonly best: Record<string, number>;

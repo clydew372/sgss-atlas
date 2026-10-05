@@ -74,7 +74,6 @@ function PokemonSprite({
 const OVERLAY_DESCRIPTION =
   "Partial replacement slot shares, not encounter frequency or per-rod probability.";
 
-/** CSS custom properties carrying one Locationcolor palette. */
 function paletteStyle(name: string, prefix: string): React.CSSProperties {
   const palette = locationPalette(name);
   return {
@@ -149,7 +148,7 @@ function formatChartRate(rateBp: number): string {
   return formatBasisPoints(rateBp).replace(/\.?0+%$/, "%");
 }
 
-/** The one share a split row publishes for Morning, Day, and Night, if equal. */
+/** Return the shared split-time rate only when Morning, Day, and Night agree. */
 function sharedTimeRate(
   row: CombinedEncounterChartRow,
   chart: Pick<CombinedEncounterChart, "timeFamily">,
@@ -342,7 +341,6 @@ interface PreparedSection extends EncounterSection {
   readonly charts: readonly CombinedEncounterChart[];
 }
 
-/** Each section's combined charts, in its location's source-divider order. */
 function prepareSectionCharts(sections: readonly EncounterSection[]): readonly PreparedSection[] {
   return sections.map((section) => ({
     ...section,
@@ -358,7 +356,6 @@ function prepareSectionCharts(sections: readonly EncounterSection[]): readonly P
   }));
 }
 
-/** One time header governs all sections; a differing rate requires time labels even when its source article omits that row. */
 function needsTimeRow(prepared: readonly PreparedSection[]): boolean {
   return prepared.some(
     ({ format, charts }) =>
@@ -371,7 +368,6 @@ function needsTimeRow(prepared: readonly PreparedSection[]): boolean {
   );
 }
 
-/** Page tables split charts into normal, swarm, then sound groups; other tables keep one group. */
 function chartsByCategory(section: PreparedSection): readonly {
   readonly category: EncounterCategory | null;
   readonly charts: readonly CombinedEncounterChart[];

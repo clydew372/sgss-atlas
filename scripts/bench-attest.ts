@@ -1,15 +1,7 @@
 /**
- * Attester for the response-encoding benchmark.
- *
- * Two checks per strategy, in order of strength:
- *
- * 1. `allocations` — exact counts. A strategy may not allocate more than its
- *    baseline; lower counts pass.
- * 2. `median_ns` — within the baseline's threshold. Wall-clock timing on an
- *    unpinned machine has a noise floor, so this only rejects a gross
- *    regression. Smaller regressions may be hidden by timing noise and are
- *    left to review.
- *
+ * Attest response-encoding performance using exact allocation limits and
+ * median timing thresholds. Timing runs on an unpinned machine are noisy, so
+ * the threshold catches gross regressions; smaller changes remain for review.
  * Exit code 0 means attested; a regression or unreadable measurement fails.
  */
 
@@ -17,7 +9,7 @@ import { readFileSync } from "node:fs";
 
 import { ShapeError, bestMedians } from "./bench-measure";
 
-/** Path to the committed baseline, relative to the repository root. */
+/** Committed baseline path, relative to the repository root. */
 const BASELINE_PATH = "scripts/baseline/bench-encode.json";
 
 interface Baseline {
@@ -27,7 +19,7 @@ interface Baseline {
   readonly baseline_median_ns: Readonly<Record<string, number>>;
 }
 
-/** Read a record of string keys to finite numbers. */
+/** Read a record of finite numbers keyed by strings. */
 function numberRecord(source: unknown, key: string): Record<string, number> {
   const record = (source as Record<string, unknown>)[key];
   if (typeof record !== "object" || record === null) {
@@ -44,7 +36,7 @@ function numberRecord(source: unknown, key: string): Record<string, number> {
   return numbers;
 }
 
-/** Narrow an unknown value into a baseline. */
+/** Validate and narrow an unknown value to a baseline. */
 function asBaseline(source: unknown): Baseline {
   const record = source as Record<string, unknown>;
   const threshold = record["threshold_percent"];

@@ -12,7 +12,7 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// Variable the library reads at compile time.
+/// Environment variable through which the library receives the build commit.
 const COMMIT_VAR: &str = "SGSS_GIT_COMMIT";
 
 /// Repository metadata directory, relative to this crate.
@@ -28,7 +28,7 @@ fn main() {
     emit(&format!("cargo::rustc-env={COMMIT_VAR}={commit}"));
 }
 
-/// Resolve the commit `git rev-parse HEAD` reports, if this build has one.
+/// Resolve the current repository commit, if one is available.
 fn head_commit() -> Option<String> {
     let output = Command::new("git")
         .args(["rev-parse", "HEAD"])

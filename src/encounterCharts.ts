@@ -2,7 +2,7 @@ import type { AreaDetail, EncounterSlot, Hack, SlotSpecies } from "./api";
 import { headbuttMethodCode, methodRank } from "./encounterMethods";
 import { compareHacks } from "./hacks";
 
-/** One area's standard slots followed by its Headbutt slots, each Headbutt group charted as its own all-day method. */
+/** Add each Headbutt group's slots as a separate all-day chart method. */
 export function areaChartSlots(
   detail: Pick<AreaDetail, "encounters" | "headbutt_encounters">,
 ): readonly EncounterSlot[] {

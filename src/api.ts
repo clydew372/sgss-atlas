@@ -3,10 +3,7 @@
  * boundary so an incompatible server response becomes a visible UI failure.
  */
 
-/** A supported hack identity. */
 export type Hack = "sacred_gold" | "storm_silver";
-
-/** A published area region. */
 export type Region = "johto" | "kanto" | "postgame";
 
 /** One producer field group's source record. */
@@ -31,7 +28,6 @@ export interface DatasetIdentity {
   };
 }
 
-/** Area choice shown for one selected dataset. */
 export interface AreaSummary {
   readonly id: number;
   readonly rom_name: string;
@@ -119,7 +115,6 @@ export interface LocationPageDetail {
   };
   readonly areas: readonly AreaDetail[];
 }
-/** Species/form facts attached to one encounter slot. */
 export interface SlotSpecies {
   readonly id: number;
   readonly form: number;
@@ -152,7 +147,6 @@ export interface HeadbuttSlot {
   readonly max_level: number;
 }
 
-/** ROM-derived Headbutt data; null means this imported schema has no family. */
 export interface HeadbuttEncounterArea {
   readonly normal_tree_count: number;
   readonly special_tree_count: number;
@@ -160,7 +154,6 @@ export interface HeadbuttEncounterArea {
   readonly groups: readonly HeadbuttGroup[];
 }
 
-/** Published encounter data; null means no table was published. */
 export interface EncounterTable {
   readonly provenance: readonly FieldOrigin[];
   readonly slots: readonly EncounterSlot[];
@@ -169,11 +162,12 @@ export interface EncounterTable {
 /** A full area view, including the exact ROM and canonical evidence states. */
 export interface AreaDetail {
   readonly area: ZoneSummary & { readonly provenance: readonly FieldOrigin[] };
+  /** Null means no encounter table was published. */
   readonly encounters: EncounterTable | null;
+  /** Null means the imported schema has no Headbutt encounter family. */
   readonly headbutt_encounters: HeadbuttEncounterArea | null;
 }
 
-/** Failure raised when an API response cannot be consumed. */
 export class ApiError extends Error {
   public constructor(message: string) {
     super(message);
@@ -706,7 +700,7 @@ export async function fetchLocation(
   };
 }
 
-/** Read one area's slots and the provenance needed to inspect them. */
+/** Fetch one area's published encounter slots and their source provenance. */
 export async function fetchArea(areaId: number, dataset: DatasetIdentity): Promise<AreaDetail> {
   const query = new URLSearchParams({
     dataset_id: dataset.id,

@@ -2,7 +2,7 @@ import { type CombinedEncounterChart } from "./encounterCharts";
 import { methodDivider, type MethodDivider } from "./encounterMethods";
 import { type TableFormat } from "./tableFormats";
 
-/** One chart with the divider row it opens and the header ids its cells reference. */
+/** Chart metadata for its divider row and the header ids referenced by its cells. */
 export interface AssociatedChart {
   readonly chart: CombinedEncounterChart;
   /** Divider row rendered before this chart; null when none opens here. */

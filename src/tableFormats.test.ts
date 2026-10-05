@@ -64,8 +64,7 @@ describe("source divider ordering", () => {
       { method: "pastoral_sound" },
       { method: "unknown_method" },
     ] as const;
-    // Mt. Silver Cave revision 4554313, HGSS 1F: Catch/div cave Special,
-    // then water Surfing, then water Fishing.
+    // Mt. Silver Cave revision 4554313 places 1F charts in this source order.
     expect(orderChartsForLocation(charts, tableFormatFor(MT_SILVER_CAVE, ["1F"]))).toEqual([
       charts[0],
       charts[5],
@@ -76,7 +75,6 @@ describe("source divider ordering", () => {
       charts[4],
       charts[7],
     ]);
-    // Source-specific sorting must not change the caller's chart sequence.
     expect(charts.map(({ method }) => method)).toEqual([
       "cave",
       "surf",

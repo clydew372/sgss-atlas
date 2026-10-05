@@ -16,7 +16,7 @@ export interface FloorTableGroup {
 
 interface Floor {
   readonly label: string;
-  /** Signed physical position; basement floors are negative. */
+  /** Negative positions represent basement floors. */
   readonly position: number;
 }
 
@@ -130,7 +130,7 @@ function floorTable(
   };
 }
 
-/** Collapse adjacent, display-identical numeric floor tables without changing source grouping. */
+/** Merge adjacent numeric floors only when their displayed tables are identical. */
 export function groupFloorTables(
   sections: readonly SectionGroup[],
   page: Pick<LocationSummary, "page_id" | "revision_id">,

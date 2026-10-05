@@ -31,9 +31,8 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 
-# Strictness floor. Every member crate inherits this table via
-# `[lints] workspace = true`; the CI job adds --all-targets --all-features.
-# Warnings are errors: see AGENTS.md for the gate commands.
+# Workspace members inherit these lints; CI checks all targets and features
+# with warnings denied. See AGENTS.md for gate commands.
 [workspace.lints.rust]
 unsafe_code = "forbid"
 missing_docs = "deny"

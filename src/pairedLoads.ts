@@ -1,4 +1,3 @@
-/** Per-dataset requests whose results the browser shows side by side. */
 import { ApiError, fetchArea, fetchLocation, fetchLocations, type DatasetIdentity } from "./api";
 import { hackName } from "./hacks";
 import {
@@ -20,7 +19,6 @@ export type PairedDetail =
   | { readonly key: string; readonly kind: "page"; readonly groups: LocationPageGroups }
   | { readonly key: string; readonly kind: "zone"; readonly group: ZoneGroup };
 
-/** Return the API message or the shared fallback for a non-API failure. */
 export function failureMessage(error: unknown): string {
   return error instanceof ApiError ? error.message : "The request could not be completed.";
 }
@@ -36,7 +34,6 @@ async function withHackFailurePrefix<T>(
   }
 }
 
-/** Load and group the location indexes for every published dataset. */
 export function loadLocationChoices(
   datasets: readonly DatasetIdentity[],
   key: string,
@@ -51,7 +48,6 @@ export function loadLocationChoices(
   ).then((lists) => ({ key, choices: buildLocationChoices(lists) }));
 }
 
-/** Load the selected page or zone from every dataset represented by its choice. */
 export function loadPairedDetail(choice: LocationChoice, key: string): Promise<PairedDetail> {
   return choice.kind === "page" ? loadPageDetail(choice, key) : loadZoneDetail(choice, key);
 }

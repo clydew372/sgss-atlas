@@ -1,4 +1,3 @@
-/** The single source for per-method chart ordering, divider, Location-cell and overlay facts. */
 import type { HeadbuttGroup } from "./api";
 import type { SectionKind, TableFormat } from "./tableFormats";
 
@@ -162,32 +161,27 @@ const METHOD_RANKS = new Map(
   ENCOUNTER_METHODS.map((method, rank) => [method.code, { method, rank }] as const),
 );
 
-/** Return metadata for a known method code. */
 export function encounterMethod(code: string): EncounterMethod | undefined {
   return METHOD_RANKS.get(code)?.method;
 }
 
-/** Return the table-order rank, or the unknown-method rank. */
 export function methodRank(code: string): number {
   return METHOD_RANKS.get(code)?.rank ?? Number.MAX_SAFE_INTEGER;
 }
 
-/** Chart method prefix for Headbutt groups; groups are charted per group, not registered methods. */
+/** Headbutt charts use one method code per group rather than registered methods. */
 const HEADBUTT_METHOD_PREFIX = "headbutt_group_";
 
-/** Chart method code for one Headbutt group. */
 export function headbuttMethodCode(group: HeadbuttGroup["group"]): string {
   return `${HEADBUTT_METHOD_PREFIX}${group}`;
 }
 
-/** Divider sub-label ("Group A") for a Headbutt chart method; null for every other method. */
 export function headbuttGroupLabel(code: string): string | null {
   return code.startsWith(HEADBUTT_METHOD_PREFIX)
     ? `Group ${code.slice(HEADBUTT_METHOD_PREFIX.length).toUpperCase()}`
     : null;
 }
 
-/** Return the divider label and format-specific type for a method. */
 export function methodDivider(
   code: string,
   format: Pick<TableFormat, "divs" | "theme">,
@@ -205,12 +199,10 @@ export function methodDivider(
   };
 }
 
-/** Return the category assigned to a method; unknown codes are normal encounters. */
 export function methodCategory(code: string): EncounterCategory {
   return encounterMethod(code)?.category ?? "normal";
 }
 
-/** Report whether a method is a partial encounter overlay. */
 export function isOverlayMethod(code: string): boolean {
   return encounterMethod(code)?.overlay ?? false;
 }
