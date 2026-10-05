@@ -1,9 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { DatasetIdentity, LocationSummary } from "./api";
+import type { AreaDetail, DatasetIdentity, EncounterSlot, LocationSummary } from "./api";
 import { PageCharts } from "./App";
-import type { LocationPageGroups, SectionGroup } from "./locationPages";
-
+import type { LocationPageGroups, SectionGroup, ZoneGroup } from "./locationPages";
 const dataset = (hack: DatasetIdentity["game"]["hack"]): DatasetIdentity => ({
   id: hack,
   schema_version: "9.0.0",
@@ -21,6 +20,52 @@ const page: LocationSummary = {
   area_ids: [],
   sections: [],
 };
+
+const swarmSlot: EncounterSlot = {
+  slot: 0,
+  method: "swarm",
+  time_of_day: "morning",
+  rate_bp: 4000,
+  species: { id: 339, form: 0, name: "Whiscash", provenance: [] },
+  min_level: 12,
+  max_level: 14,
+};
+
+const swarmDetail: AreaDetail = {
+  area: {
+    id: 7,
+    rom_name: "Route 1",
+    region: "johto",
+    rom_map: { matrix_member: 1, event_member: 2 },
+    location_identity: { status: "mapped", page_id: page.page_id, section_ids: [] },
+    encounter_source: { status: "table", member: 7, inspection: { status: "complete" } },
+    provenance: [],
+  },
+  encounters: { provenance: [], slots: [swarmSlot] },
+};
+
+const swarmGroup: ZoneGroup = {
+  key: "zone-7",
+  entries: [{ dataset: dataset("sacred_gold"), detail: swarmDetail }],
+};
+
+describe("wild encounter chart categories", () => {
+  test("renders published swarm slots in their own method section", () => {
+    const markup = renderToStaticMarkup(
+      <PageCharts
+        groups={{ pageLevel: [swarmGroup], sections: [] }}
+        page={page}
+        datasets={[dataset("sacred_gold"), dataset("storm_silver")]}
+      />,
+    );
+
+    expect(markup).toContain(">Swarm</th>");
+    expect(markup).toContain("Whiscash");
+    expect(markup).toContain("Ground");
+    expect(markup).toContain("40%");
+    expect(markup).not.toContain("No encounter data published");
+  });
+});
 
 const emptyFloor: SectionGroup = {
   key: "bell-tower-1f",
