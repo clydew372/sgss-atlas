@@ -947,13 +947,17 @@ mod tests {
     use serde_json::Value;
     use sqlx::PgPool;
     use sqlx::postgres::PgPoolOptions;
+    use sqlx::types::Json as SqlJson;
     use tower::ServiceExt as _;
     use uuid::Uuid;
 
     use crate::{AppState, DEFAULT_STATIC_DIR, router};
     use sgss_data::model::{Hack, Region};
 
-    use super::{ApiError, decode_enum, region_text};
+    use super::{
+        ApiError, RomEventMember, RomMatrixMember, ZoneIdentityColumns, ZoneView, decode_enum,
+        region_text, rom_map_from_columns,
+    };
 
     const VALID_FIXTURE: &str =
         include_str!("../../../../sgss-data/fixtures/dataset-v3/valid.json");
@@ -1401,5 +1405,73 @@ mod tests {
             decode_enum::<Region>("Johto"),
             Err(ApiError::Internal)
         ));
+    }
+
+    /// Convert one persisted zone whose ROM-map and canonical columns may be absent.
+    fn zone_from_columns(
+        matrix_member: Option<i32>,
+        event_member: Option<i32>,
+        location_identity: Option<Value>,
+        encounter_source: Option<Value>,
+    ) -> Result<ZoneView, ApiError> {
+        let rom_map = rom_map_from_columns(
+            matrix_member.map(RomMatrixMember),
+            event_member.map(RomEventMember),
+        )?;
+        ZoneView::from_columns(
+            ZoneIdentityColumns {
+                area_id: 1,
+                rom_name: "Route 29".to_owned(),
+                region: "johto",
+            },
+            rom_map,
+            location_identity.map(SqlJson),
+            encounter_source.map(SqlJson),
+        )
+    }
+
+    /// A pre-v9 import lacks one of the canonical zone columns: that is the
+    /// documented 503, while a present but out-of-range member is corrupt data.
+    #[test]
+    fn zone_columns_distinguish_pre_v9_imports_from_corrupt_members() {
+        let present = || Some(Value::Null);
+        for (case, result) in [
+            (
+                "matrix member",
+                zone_from_columns(None, Some(2), present(), present()),
+            ),
+            (
+                "event member",
+                zone_from_columns(Some(1), None, present(), present()),
+            ),
+            (
+                "location identity",
+                zone_from_columns(Some(1), Some(2), None, present()),
+            ),
+            (
+                "encounter source",
+                zone_from_columns(Some(1), Some(2), present(), None),
+            ),
+        ] {
+            assert!(
+                matches!(result, Err(ApiError::CanonicalLocationsUnavailable)),
+                "absent {case} must report the v9-import requirement"
+            );
+        }
+        for (case, result) in [
+            (
+                "matrix member",
+                zone_from_columns(Some(65_536), Some(2), present(), present()),
+            ),
+            (
+                "event member",
+                zone_from_columns(Some(1), Some(-1), present(), present()),
+            ),
+        ] {
+            assert!(
+                matches!(result, Err(ApiError::Internal)),
+                "out-of-range {case} is a database fault"
+            );
+        }
     }
 }
