@@ -63,9 +63,9 @@ and an explicit successful import establishes publication.
 | Published identity exists for each hack | Use those two exact identities automatically, regardless of API order or version text; render no dataset/version dropdown. |
 | One hack has no publication | Keep the available hack usable and identify the missing publication without falling back to history. |
 | Neither hack has a publication | Disable Area and show the no-published-dataset state. |
-| A canonical page has at least one mapped member with a slot in either published hack | Offer the page; include matching-page owners even when that owner's members have no slots. |
-| A non-mapped area has slots | Offer it as a raw ROM-name/zone fallback, preserving unresolved or not-applicable identity status; zero-share slots count. |
-| Neither eligible page nor raw area has slots | Omit it; absent or empty tables alone do not create a choice. |
+| A canonical page has an ordinary encounter or Headbutt slot in either published hack | Offer the page; include matching-page owners even when that owner's member has no ordinary slots. |
+| A non-mapped area has ordinary or Headbutt slots | Offer it as a raw ROM-name/zone fallback, preserving unresolved or not-applicable identity status; zero-share slots count. |
+| Neither eligible page nor raw area has ordinary or Headbutt slots | Omit it; absent or empty tables alone do not create a choice. |
 | Index or required selected-detail request fails | Block partial/stale content and expose retry. Retry refreshes publication and index as well as detail. |
 
 Canonical page choices pair only by page ID and pinned revision, with title and
@@ -92,6 +92,27 @@ facts; absence is never a claim about in-game availability.
 | A published encounter table has no slots | Show the published-empty state for that hack. |
 | Either required list/detail request fails | Block the misleading incomplete paired table and expose retry. |
 | A response arrives after the selected pair or area changed | Ignore it; only the response state keyed to the currently selected pair/area may render. |
+
+## Headbutt chart partitions
+
+Headbutt is a separate producer family, not a map-wide encounter method.
+Schema-v10 records provide per-area source provenance and independently
+published groups; older imported schema identities have no Headbutt family.
+
+| Condition | Required display/action |
+| --- | --- |
+| `headbutt_encounters` is `null` | Render no Headbutt chart; retain compatibility with datasets predating schema v10. |
+| A published Headbutt record has no groups | Render no empty chart. |
+| A group A, B, or C has source slots | Render its own group-labelled table, preserving source slot, species, levels, share, dataset, member, and provenance. |
+| Two hacks publish identical Headbutt facts | Keep hack-owned charts separate; do not merge or add group shares. |
+| Area has Headbutt slots but no map-wide encounter slots | Keep the area eligible in the one Area selector and render Headbutt data without claiming a map-wide table exists. |
+| Source group differs or is absent in one hack | Keep the group and its source facts within that hack; absence is not in-game unavailability. |
+
+Group rates are integer basis-point slot shares within the selected group, not
+tree-availability or encounter-trigger probabilities. The browser presents
+Groups A/B/C only; it does not classify trees as normal or special. The
+schema's provenance remains available in the scoped detail response.
+
 
 ## Equal split-time rate presentation
 

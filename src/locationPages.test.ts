@@ -102,6 +102,7 @@ function detail(
   return {
     area: { ...areaSummary, provenance: [] },
     encounters: { provenance: [], slots },
+    headbutt_encounters: null,
   };
 }
 
@@ -300,6 +301,67 @@ describe("page encounter grouping", () => {
       [2, 25, 5000],
     ]);
     expect(grouped.sections[0]?.members).toHaveLength(2);
+  });
+
+  test("keeps mapped Headbutt-only page and section members in their owner groups", () => {
+    const headbuttArea: NonNullable<AreaDetail["headbutt_encounters"]> = {
+      normal_tree_count: 1,
+      special_tree_count: 0,
+      provenance: [],
+      groups: [
+        {
+          group: "a",
+          slots: [
+            {
+              slot: 0,
+              rate_bp: 5000,
+              species: { id: 190, name: "Aipom", provenance: [] },
+              min_level: 10,
+              max_level: 12,
+            },
+          ],
+        },
+      ],
+    };
+    const pageLevelArea = area(95, {
+      encounterSource: { status: "no_table", member: 255 },
+    });
+    const sectionArea = area(96, {
+      encounterSource: { status: "no_table", member: 255 },
+      identity: { status: "mapped", page_id: 10, section_ids: [4] },
+    });
+    const sourceSection = section(4, ["Bell Tower", "1F"], [96]);
+    const selectedPage = page({
+      area_ids: [95, 96],
+      sections: [sourceSection],
+    });
+    const response = pageDetail([pageLevelArea, sectionArea], [sourceSection], selectedPage);
+    const grouped = groupLocationDetails([
+      {
+        dataset: sg,
+        detail: {
+          ...response,
+          areas: [pageLevelArea, sectionArea].map((summary) => ({
+            ...detail(summary, []),
+            encounters: null,
+            headbutt_encounters: headbuttArea,
+          })),
+        },
+      },
+    ]);
+
+    expect(
+      grouped.pageLevel.map(({ entries }) => [
+        entries[0]?.detail.area.id,
+        entries[0]?.detail.headbutt_encounters?.groups[0]?.group,
+      ]),
+    ).toEqual([[95, "a"]]);
+    expect(
+      grouped.sections[0]?.members.map(({ entries }) => [
+        entries[0]?.detail.area.id,
+        entries[0]?.detail.headbutt_encounters?.groups[0]?.group,
+      ]),
+    ).toEqual([[96, "a"]]);
   });
 
   test("preserves repeated authoritative memberships without duplicating or summing table facts", () => {

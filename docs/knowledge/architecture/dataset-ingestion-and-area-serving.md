@@ -25,6 +25,10 @@ sources:
     resource: "scope: sibling sgss-data v9 room crosswalk; mapping commit ea261a0 and current receipt 092268a"
     title: "Pinned Bulbapedia room labels correlated to HGSS map resources and ROM zones"
     author: human:clydew372
+  - id: headbutt-rom-family
+    resource: "scope: sibling sgss-data checkout, docs/knowledge/architecture/areas-and-encounters.md#headbutt-tables"
+    title: Zone-indexed Headbutt groups and ROM provenance
+    author: human:clydew372
   - id: table-formats
     resource: "scope: pinned 143-article Bulbapedia inventory at ~/.cache/sgss-data/references/bulbapedia/articles/inventory.tsv; derived catalog src/bulbapediaTableFormats.json"
     title: Location-specific HeartGold/SoulSilver Catch table formats
@@ -61,12 +65,13 @@ alone. A clean runner therefore lacks an authoritative source and immutable
 revision; CI readiness requires the human to provide the producer distribution
 or access strategy and revision. Local verification uses the sibling checkout.
 
-Import reads the complete producer-supported input (currently schema v9) and calls `Dataset::parse`, then
-`conformance::attest`, which validates every published family, including
-`area_connections`, `battle_occurrences`, and `item_acquisitions`. Atlas persists
-the area/encounter slice and normalized location catalog/page/section/membership
-projection; other families do not create Atlas tables or API surfaces. Both checks
-finish before any publication transaction begins.
+Atlas parses the complete producer-supported input (schema v10) with
+`Dataset::parse`, then calls `conformance::attest`, which validates every
+published family, including `area_connections`, `battle_occurrences`,
+`item_acquisitions`, and `headbutt_encounters`. Atlas persists the
+area/encounter/location projection plus the separate Headbutt counts, groups,
+slots, and provenance; other families do not create Atlas tables or API
+surfaces. Both checks finish before any publication transaction begins.
 
 The transaction upserts the exact dataset identity, replaces its projected
 children, and commits once. `schema_version` is part of identity: older stored
@@ -89,12 +94,15 @@ The dataset and area data routes are:
 * `GET /api/areas?dataset_id=<uuid>&hack=<hack>[&region=<region>]` — area id,
   ROM name, and region for one explicitly scoped dataset; `region` is a database
   filter. `fields=encounter_presence` additionally requests `has_encounters`,
-  calculated by slot existence. Zero-share slots count; a table marker without
-  slots does not.
+  calculated by ordinary or Headbutt slot existence. Zero-share slots count; a
+  table marker without slots does not.
 * `GET /api/areas/{id}?dataset_id=<uuid>&hack=<hack>&fields=slots` — exact ROM
-  zone name, map members, tagged location/encounter states, area provenance, and
-  `encounters`. `encounters` is `null` when no encounter record was published;
-  otherwise it includes source slots and record provenance.
+  zone name, map members, tagged location/encounter states, area provenance,
+  `encounters`, and `headbutt_encounters`. Ordinary `encounters` is `null` when
+  no map-wide encounter record was published. `headbutt_encounters` is `null`
+  for imports predating schema v10; otherwise it includes tree counts, separately
+  labelled A/B/C tables, source slots, and record provenance. A v10 zero-count
+  area retains its explicit empty groups and provenance.
 * `GET /api/locations?dataset_id=<uuid>&hack=<hack>` — all canonical page
   summaries and raw-zone metadata/presence for the selected dataset. It omits
   detailed source provenance and slot payloads.
@@ -120,31 +128,34 @@ is unconfigured or unreachable. These operational API routes remain available;
 the player-facing page does not render a service-status panel or fetch them.
 
 The browser uses one flat Area selector of eligible mapped pages plus raw
-non-mapped slot-bearing zones. Selecting a page loads its complete page detail
-and presents encounter-table entries inside one unified location encounter
-table, with one outer header/footer and one horizontal scroll region. Mapped
-members whose encounter source is explicitly `no_table` are omitted from the
-display; unresolved sources and listed tables with no slots retain their
-distinct feedback when a member table is present. Verified consecutive numeric
-floors with exact-identical display charts may share an internal range-labelled
-section showing actual coverage. Other floor/range/member sections remain
-identifiable inside that same table only when they contain a visible member
-table. Floors and sections with no visible encounter-table entries are omitted
-rather than rendered as empty headings or “not published” placeholders. Each
-floor presents normal encounters first, then separately identified swarm/sound
-methods. All source-zone slots, rates, and provenance remain associated with
-their independent dataset/member; the unified presentation does not
-concatenate them. Differing facts and unresolved, published-empty, or
-uninspected sources retain their own internal sections and feedback. Raw
-fallback labels retain the ROM name and zone ID. This is a display-only change;
-there is no API or persistence change.
+non-mapped zones with ordinary or Headbutt slots. Selecting a page loads its
+complete page detail and presents ordinary encounter-table entries inside one
+unified location encounter table, with one outer header/footer and one
+horizontal scroll region. Mapped members whose encounter source is explicitly
+`no_table` are omitted from that table; unresolved sources and listed tables
+with no slots retain their distinct feedback when a member table is present.
+Verified consecutive numeric floors with exact-identical display charts may
+share an internal range-labelled section showing actual coverage. Other
+floor/range/member sections remain identifiable inside that same table only
+when they contain a visible member table. Floors and sections with no visible
+ordinary encounter-table entries are omitted rather than rendered as empty
+headings or “not published” placeholders. Each floor presents normal encounters
+first, then separately identified swarm/sound methods. All source-zone slots,
+rates, and provenance remain associated with their independent dataset/member;
+the unified presentation does not concatenate them. Differing facts and
+unresolved, published-empty, or uninspected sources retain their own internal
+sections and feedback. Raw fallback labels retain the ROM name and zone ID.
+Headbutt charts remain separate dataset/member-scoped tables organized only by
+Groups A, B, and C; the display does not classify trees as normal or special.
+Headbutt facts and provenance are exposed through the existing scoped detail
+routes.
 
-The producer's v9 crosswalk now supplies source-backed identities for 484 of 540
-ROM areas: 252 map to named article sections and 232 to article-level pages; 56
-remain unresolved. The browser renders the exact page and section names from
-those identities and retains raw ROM-name/Zone-ID fallbacks only for unresolved
-encounter-bearing areas. It never infers room labels from `rom_name`, guide
-aliases, prose locators, or encounter similarity.[^room-identities]
+The producer's location catalog supplies source-backed identities for 484 of
+540 ROM areas: 252 map to named article sections and 232 to article-level pages;
+56 remain unresolved. The browser renders exact page and section names and
+retains raw ROM-name/Zone-ID fallbacks only for unresolved encounter-bearing
+areas. It never infers room labels from `rom_name`, guide aliases, prose
+locators, or encounter similarity.[^room-identities]
 
 One Bulbapedia-style location table presents Pokémon, a Games group with Sacred
 Gold and Storm Silver cells, Location, Levels, and Rate. It has one source-styled
@@ -165,6 +176,15 @@ record. Original slots and provenance stay associated with each dataset and
 member in API responses and the single-hack aggregation.
 Rate values remain integer basis points representing published slot shares, not
 encounter frequency; overlay shares are never normalized.
+
+Headbutt charts are separate from map-wide method charts and retain one table
+per dataset/member and group A, B, or C. Each source table has six slots with
+fixed shares of 50%, 15%, 15%, 10%, 5%, and 5%; rates are conditional shares
+within that group, not tree availability or encounter-trigger probability.
+The values come from the zone-indexed ROM archive `a/2/5/2`; the shipped
+`Pokemon Locations` guide explicitly excludes Headbutt and is not a factual
+cross-check. The API retains source provenance. The browser does not display a
+separate special-tree category.
 
 ### Location-specific table formatting
 
@@ -225,6 +245,13 @@ many slots, so explicit `fields=slots` and a bounded joined query are justified.
 Blast radius: the browser ships with this API, but the HTTP contract is public
 and should remain minimal. No count, slot-order promise, capacity, or data
 completeness claim is added.
+
+The additive Headbutt detail field reuses these scoped area/page-member routes.
+Bottleneck likelihood: selected-location reads may include up to three
+six-slot groups per member; one set-based joined projection serves them without
+per-slot queries. Blast radius: the wire shape persists with dataset-scoped
+facts and the browser is its coordinated consumer; older imported identities
+return `null`, while v10 empty groups remain explicit.
 
 The location index and page-detail routes are new public affordances. Bottleneck
 likelihood: the index is required for navigation boot and page detail returns

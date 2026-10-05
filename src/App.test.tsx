@@ -52,6 +52,49 @@ const swarmDetail: AreaDetail = {
     provenance: [],
   },
   encounters: { provenance: [], slots: [swarmSlot, soundSlot] },
+  headbutt_encounters: {
+    normal_tree_count: 2,
+    special_tree_count: 1,
+    provenance: [],
+    groups: [
+      {
+        group: "a",
+        slots: [
+          {
+            slot: 0,
+            rate_bp: 5000,
+            species: { id: 190, name: "Aipom", provenance: [] },
+            min_level: 10,
+            max_level: 12,
+          },
+        ],
+      },
+      {
+        group: "b",
+        slots: [
+          {
+            slot: 1,
+            rate_bp: 1500,
+            species: { id: 204, name: "Pineco", provenance: [] },
+            min_level: 11,
+            max_level: 11,
+          },
+        ],
+      },
+      {
+        group: "c",
+        slots: [
+          {
+            slot: 5,
+            rate_bp: 500,
+            species: { id: 214, name: "Heracross", provenance: [] },
+            min_level: 15,
+            max_level: 15,
+          },
+        ],
+      },
+    ],
+  },
 };
 
 const swarmGroup: ZoneGroup = {
@@ -78,6 +121,92 @@ describe("wild encounter chart categories", () => {
     expect(markup).toContain("0%");
     expect(markup).not.toContain("absent-rate");
     expect(markup).not.toContain("No encounter data published");
+    expect(markup).toContain("Each rate is a published slot share within its tree group");
+    expect(markup).toContain("chance of finding a tree or triggering an encounter");
+    expect(markup).toContain(">Group A</h6>");
+    expect(markup).toContain(">Group B</h6>");
+    expect(markup).toContain(">Group C</h6>");
+    expect(markup.match(/class="headbutt-chart"/g)).toHaveLength(3);
+    expect(markup).toContain("Source slot");
+    expect(markup).toContain("Slot share");
+    expect(markup).toContain("Aipom");
+    expect(markup).toContain("Heracross");
+
+    expect(markup).toContain("50%");
+    expect(markup).toContain("10–12");
+  });
+
+  test("keeps Headbutt charts separate and member-labelled on multi-zone pages", () => {
+    const headbuttOnlyDetail: AreaDetail = {
+      ...swarmDetail,
+      area: {
+        ...swarmDetail.area,
+        id: 8,
+        rom_name: "Route 2",
+        encounter_source: { status: "no_table", member: 255 },
+      },
+      encounters: null,
+    };
+    const headbuttOnlyGroup: ZoneGroup = {
+      key: "zone-8",
+      entries: [{ dataset: dataset("sacred_gold"), detail: headbuttOnlyDetail }],
+    };
+    const markup = renderToStaticMarkup(
+      <PageCharts
+        groups={{ pageLevel: [swarmGroup, headbuttOnlyGroup], sections: [] }}
+        page={page}
+        datasets={[dataset("sacred_gold")]}
+      />,
+    );
+
+    expect(markup.match(/class="headbutt-chart"/g)).toHaveLength(6);
+    expect(markup).toContain("Sacred Gold — Bell Tower · Zone 7");
+    expect(markup).toContain("Sacred Gold — Bell Tower · Zone 8");
+    expect(markup).toContain(
+      "No standard wild encounter table; Headbutt charts are shown separately.",
+    );
+  });
+
+  test("keeps hack-owned Headbutt charts separate", () => {
+    const stormDetail: AreaDetail = {
+      ...swarmDetail,
+      headbutt_encounters: {
+        normal_tree_count: 1,
+        special_tree_count: 0,
+        provenance: [],
+        groups: [
+          {
+            group: "a",
+            slots: [
+              {
+                slot: 0,
+                rate_bp: 2500,
+                species: { id: 190, name: "Aipom", provenance: [] },
+                min_level: 10,
+                max_level: 12,
+              },
+            ],
+          },
+        ],
+      },
+    };
+    const pairedGroup: ZoneGroup = {
+      key: swarmGroup.key,
+      entries: [...swarmGroup.entries, { dataset: dataset("storm_silver"), detail: stormDetail }],
+    };
+    const markup = renderToStaticMarkup(
+      <PageCharts
+        groups={{ pageLevel: [pairedGroup], sections: [] }}
+        page={page}
+        datasets={[dataset("sacred_gold"), dataset("storm_silver")]}
+      />,
+    );
+
+    expect(markup.match(/class="headbutt-chart"/g)).toHaveLength(4);
+    expect(markup).toContain("Sacred Gold — Bell Tower");
+    expect(markup).toContain("Storm Silver — Bell Tower");
+    expect(markup).toContain(">50%</td>");
+    expect(markup).toContain(">25%</td>");
   });
 });
 

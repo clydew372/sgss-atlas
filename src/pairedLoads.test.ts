@@ -54,6 +54,7 @@ function zoneResponse(overrides: Record<string, unknown>): unknown {
       ...overrides,
     },
     encounters: null,
+    headbutt_encounters: null,
   };
 }
 

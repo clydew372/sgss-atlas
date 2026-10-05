@@ -135,6 +135,28 @@ export interface EncounterSlot {
   readonly max_level: number;
 }
 
+/** One Headbutt group chart with its original slot positions and basis-point shares. */
+export interface HeadbuttGroup {
+  readonly group: "a" | "b" | "c";
+  readonly slots: readonly HeadbuttSlot[];
+}
+
+export interface HeadbuttSlot {
+  readonly slot: number;
+  readonly rate_bp: number;
+  readonly species: Pick<SlotSpecies, "id" | "name" | "provenance">;
+  readonly min_level: number;
+  readonly max_level: number;
+}
+
+/** ROM-derived Headbutt data; null means this imported schema has no family. */
+export interface HeadbuttEncounterArea {
+  readonly normal_tree_count: number;
+  readonly special_tree_count: number;
+  readonly provenance: readonly FieldOrigin[];
+  readonly groups: readonly HeadbuttGroup[];
+}
+
 /** Published encounter data; null means no table was published. */
 export interface EncounterTable {
   readonly provenance: readonly FieldOrigin[];
@@ -150,6 +172,7 @@ export interface AreaDetail {
     readonly provenance: readonly FieldOrigin[];
   };
   readonly encounters: EncounterTable | null;
+  readonly headbutt_encounters: HeadbuttEncounterArea | null;
 }
 
 /** Failure raised when an API response cannot be consumed. */
@@ -497,6 +520,52 @@ function decodeSlot(value: unknown, label: string): EncounterSlot {
     max_level: readInteger(slot["max_level"], `${label}.max_level`, 1, 100),
   };
 }
+function decodeHeadbuttEncounters(value: unknown, label: string): HeadbuttEncounterArea {
+  const area = readObject(value, label);
+  return {
+    normal_tree_count: readInteger(
+      area["normal_tree_count"],
+      `${label}.normal_tree_count`,
+      0,
+      65_535,
+    ),
+    special_tree_count: readInteger(
+      area["special_tree_count"],
+      `${label}.special_tree_count`,
+      0,
+      65_535,
+    ),
+    provenance: readOrigins(area["provenance"], `${label}.provenance`),
+    groups: readArray(area["groups"], `${label}.groups`).map((value, groupIndex) => {
+      const group = readObject(value, `${label}.groups[${String(groupIndex)}]`);
+      const name = readString(group["group"], `${label}.groups[${String(groupIndex)}].group`);
+      if (name !== "a" && name !== "b" && name !== "c") {
+        throw new ApiError(`${label}.groups[${String(groupIndex)}].group is invalid`);
+      }
+      return {
+        group: name,
+        slots: readArray(group["slots"], `${label}.groups[${String(groupIndex)}].slots`).map(
+          (slotValue, slotIndex) => {
+            const slotLabel = `${label}.groups[${String(groupIndex)}].slots[${String(slotIndex)}]`;
+            const slot = readObject(slotValue, slotLabel);
+            const species = readObject(slot["species"], `${slotLabel}.species`);
+            return {
+              slot: readInteger(slot["slot"], `${slotLabel}.slot`, 0, 5),
+              rate_bp: readInteger(slot["rate_bp"], `${slotLabel}.rate_bp`, 0, 10_000),
+              species: {
+                id: readInteger(species["id"], `${slotLabel}.species.id`, 1, 493),
+                name: readString(species["name"], `${slotLabel}.species.name`),
+                provenance: readOrigins(species["provenance"], `${slotLabel}.species.provenance`),
+              },
+              min_level: readInteger(slot["min_level"], `${slotLabel}.min_level`, 1, 100),
+              max_level: readInteger(slot["max_level"], `${slotLabel}.max_level`, 1, 100),
+            };
+          },
+        ),
+      };
+    }),
+  };
+}
 
 /** Read the sole published producer/game identity for each hack. */
 export async function fetchDatasets(): Promise<readonly DatasetIdentity[]> {
@@ -552,6 +621,10 @@ export function decodeAreaDetail(value: unknown, label: string): AreaDetail {
       provenance: readOrigins(area["provenance"], `${label}.area.provenance`),
     },
     encounters,
+    headbutt_encounters:
+      body["headbutt_encounters"] === null
+        ? null
+        : decodeHeadbuttEncounters(body["headbutt_encounters"], `${label}.headbutt_encounters`),
   };
 }
 

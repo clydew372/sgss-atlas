@@ -55,6 +55,7 @@ function section(
       provenance: [],
     },
     encounters: { provenance: [], slots },
+    headbutt_encounters: null,
   };
   const member: ZoneGroup = {
     key: `zone-${floor}`,

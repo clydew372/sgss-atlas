@@ -1,6 +1,12 @@
 import { Fragment, useCallback, useEffect, useId, useState } from "react";
 
-import { fetchDatasets, type DatasetIdentity, type SlotSpecies, type LocationSummary } from "./api";
+import {
+  fetchDatasets,
+  type AreaDetail,
+  type DatasetIdentity,
+  type SlotSpecies,
+  type LocationSummary,
+} from "./api";
 import { type LoadState, useAsyncResource } from "./asyncResource";
 import { associateMethodHeaders } from "./methodHeaders";
 import { type EncounterSection, memberFeedback, pageEncounterSections } from "./encounterSections";
@@ -495,6 +501,83 @@ function EncounterCharts({
   );
 }
 
+function HeadbuttCharts({
+  members,
+  areaName,
+}: {
+  readonly members: readonly {
+    readonly label: string;
+    readonly entries: readonly { readonly dataset: DatasetIdentity; readonly detail: AreaDetail }[];
+  }[];
+  readonly areaName: string;
+}): React.JSX.Element | null {
+  const charts = members.flatMap(({ label, entries }) =>
+    entries.flatMap((entry) => {
+      const chart = entry.detail.headbutt_encounters;
+      return chart === null || chart.groups.length === 0 ? [] : [{ ...entry, chart, label }];
+    }),
+  );
+  if (charts.length === 0) return null;
+  return (
+    <section className="headbutt-charts" aria-label={`${areaName} Headbutt encounter charts`}>
+      <h4>Headbutt trees</h4>
+      <p>
+        Each rate is a published slot share within its tree group; it is not the chance of finding a
+        tree or triggering an encounter.
+      </p>
+      {charts.map(({ dataset, detail, chart, label }) => (
+        <section
+          className="headbutt-member"
+          key={`${dataset.id}-${detail.area.id}-${label}`}
+          aria-label={`${hackName(dataset.game.hack)} ${label} Headbutt charts`}
+        >
+          <h5>
+            {hackName(dataset.game.hack)} — {label}
+          </h5>
+          {chart.groups.map((group) => {
+            const groupLabel = group.group.toUpperCase();
+            return (
+              <section className="headbutt-group" key={group.group}>
+                <h6>Group {groupLabel}</h6>
+                <div
+                  className="table-scroll headbutt-table-scroll"
+                  role="region"
+                  tabIndex={0}
+                  aria-label={`${hackName(dataset.game.hack)} ${label} Headbutt group ${groupLabel} chart; scroll horizontally`}
+                >
+                  <table
+                    className="headbutt-chart"
+                    aria-label={`${hackName(dataset.game.hack)} ${label} Headbutt group ${groupLabel}`}
+                  >
+                    <thead>
+                      <tr>
+                        <th scope="col">Pokémon</th>
+                        <th scope="col">Source slot</th>
+                        <th scope="col">Levels</th>
+                        <th scope="col">Slot share</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {group.slots.map((slot) => (
+                        <tr key={slot.slot}>
+                          <th scope="row">{slot.species.name}</th>
+                          <td>{slot.slot + 1}</td>
+                          <td>{formatLevels([{ min: slot.min_level, max: slot.max_level }])}</td>
+                          <td>{formatChartRate(slot.rate_bp)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            );
+          })}
+        </section>
+      ))}
+    </section>
+  );
+}
+
 function MemberCharts({
   group,
   label,
@@ -520,6 +603,7 @@ function MemberCharts({
       {hasEncounters && (
         <EncounterCharts areaName={label} sections={[{ label, entries: group.entries, format }]} />
       )}
+      <HeadbuttCharts members={[{ label, entries: group.entries }]} areaName={label} />
     </div>
   );
 }
@@ -534,8 +618,25 @@ export function PageCharts({
   readonly datasets: readonly DatasetIdentity[];
 }): React.JSX.Element | null {
   const sections = pageEncounterSections(groups, page, datasets);
-  if (sections.length === 0) return null;
-  return <EncounterCharts areaName={page.canonical_title} sections={sections} />;
+  const entries = [
+    ...groups.pageLevel.flatMap(({ entries: memberEntries }) => memberEntries),
+    ...groups.sections.flatMap(({ members }) =>
+      members.flatMap(({ entries: memberEntries }) => memberEntries),
+    ),
+  ];
+  const hasHeadbutt = entries.some(({ detail }) => detail.headbutt_encounters !== null);
+  if (sections.length === 0 && !hasHeadbutt) return null;
+  return (
+    <>
+      {sections.length > 0 && (
+        <EncounterCharts areaName={page.canonical_title} sections={sections} />
+      )}
+      <HeadbuttCharts
+        members={sections.map(({ label, entries }) => ({ label, entries }))}
+        areaName={page.canonical_title}
+      />
+    </>
+  );
 }
 
 function EncounterDetailSection({

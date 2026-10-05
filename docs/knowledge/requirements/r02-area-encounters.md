@@ -55,6 +55,7 @@ limits are recorded in the architecture and linked attestations.
 | AC-7 | The browser uses the published pair and flat Area selector, renders selected-page membership in one encounter table, and keeps member facts and provenance distinct. | Compare selector and rendered rows with scoped APIs; exercise page states and keyboard navigation in the running browser. |
 | AC-8 | Atlas has no competing ROM extraction/schema owner; imports use the sibling `sgss-data` producer. | Workspace and command review. |
 | AC-9 | Area and canonical page detail query counts are bounded independently of slot count and the documented local p95 budgets hold. | Query instrumentation and the [area API attestation](../computations/bench-area-api-attestation.md). |
+| AC-10 | Imported schema-v10 Headbutt records and provenance remain dataset/member scoped; the browser renders the published A/B/C charts as Headbutt encounters without pooling groups or classifying trees as normal/special. | Compare imported and served Headbutt facts/provenance with producer input; exercise A/B/C charts and group-specific species, levels, shares, and tree-count-free labels on the running browser. |
 
 # Correctness boundaries
 
@@ -66,13 +67,18 @@ limits are recorded in the architecture and linked attestations.
 * Preserve producer facts and keep their provenance scoped to the dataset and
   member that supplied them. Presentation grouping does not establish shared
   source evidence.
+* Headbutt rates are slot shares within their published group; they do not
+  describe the probability of finding a tree or triggering an encounter. Keep
+  Groups A, B, and C distinct and do not present a separate special-tree
+  category.
 * Bulbapedia tables are layout references, not factual oracles for SGSS
   encounters or availability. Do not derive producer-unbound identities from
   styling or guide labels.
 
 # Scope
 
-The served slice excludes items, events, evolutions, trainers, tutors, breeding,
-and a geographic map. It does not add encounter occurrence identities or
-appearance-flag changes. The architecture concept records the implemented
-presentation details and their evidence.
+The served slice includes ordinary encounters and the producer's separate
+Headbutt family; it still excludes items, events, evolutions, trainers, tutors,
+breeding, and a geographic map. It does not add encounter occurrence identities
+or appearance-flag changes. The architecture concept records presentation
+details and evidence.

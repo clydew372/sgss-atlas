@@ -19,7 +19,11 @@ export interface EncounterSection {
 
 function encounterFeedback(detail: AreaDetail): string | null {
   const source = detail.area.encounter_source;
-  if (source.status === "no_table") return "No wild encounter table.";
+  if (source.status === "no_table") {
+    return detail.headbutt_encounters?.groups.length
+      ? "No standard wild encounter table; Headbutt charts are shown separately."
+      : "No standard wild encounter table was published.";
+  }
   if (source.status === "unresolved") return "Wild encounter source unresolved.";
   if (source.inspection.status === "unresolved") return "Encounter table inspection unresolved.";
   if (detail.encounters === null) return "No encounter data published for this table.";

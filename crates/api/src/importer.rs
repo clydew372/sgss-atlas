@@ -120,6 +120,7 @@ async fn publish(
     insert_encounter_tables(transaction, dataset_id, dataset).await?;
 
     insert_slots(transaction, dataset_id, dataset).await?;
+    insert_headbutt_encounters(transaction, dataset_id, dataset).await?;
     sqlx::query(
         "INSERT INTO published_datasets (hack, dataset_id)
          VALUES ($1, $2)
@@ -599,6 +600,148 @@ async fn insert_slots(
             .execute(&mut **transaction)
             .await
             .context("inserting encounter slot batch")?;
+    }
+    Ok(())
+}
+
+/// Persist ROM-derived Headbutt counts, groups, slots, and the full area provenance.
+async fn insert_headbutt_encounters(
+    transaction: &mut Transaction<'_, Postgres>,
+    dataset_id: Uuid,
+    dataset: &Dataset,
+) -> anyhow::Result<()> {
+    insert_headbutt_areas(transaction, dataset_id, dataset).await?;
+    insert_headbutt_groups(transaction, dataset_id, dataset).await?;
+    insert_headbutt_slots(transaction, dataset_id, dataset).await
+}
+
+/// Insert per-area Headbutt tree counts and their source provenance.
+async fn insert_headbutt_areas(
+    transaction: &mut Transaction<'_, Postgres>,
+    dataset_id: Uuid,
+    dataset: &Dataset,
+) -> anyhow::Result<()> {
+    let areas = dataset
+        .headbutt_encounters
+        .iter()
+        .map(|area| {
+            Ok((
+                i32::from(area.area.get()),
+                i32::from(area.normal_tree_count.get()),
+                i32::from(area.special_tree_count.get()),
+                serde_json::to_value(&area.provenance)
+                    .context("serializing Headbutt encounter provenance")?,
+            ))
+        })
+        .collect::<anyhow::Result<Vec<_>>>()?;
+    for batch in areas.chunks(INSERT_BATCH_SIZE) {
+        let mut query = QueryBuilder::<Postgres>::new(
+            "INSERT INTO headbutt_encounter_areas (
+                 dataset_id, area_id, normal_tree_count, special_tree_count, provenance
+             ) ",
+        );
+        query.push_values(
+            batch.iter(),
+            |mut row, (area_id, normal_count, special_count, provenance)| {
+                row.push_bind(dataset_id)
+                    .push_bind(area_id)
+                    .push_bind(normal_count)
+                    .push_bind(special_count)
+                    .push_bind(Json(provenance));
+            },
+        );
+        query
+            .build()
+            .execute(&mut **transaction)
+            .await
+            .context("inserting Headbutt encounter areas")?;
+    }
+    Ok(())
+}
+
+/// Insert the Headbutt A/B/C group identities for every area.
+async fn insert_headbutt_groups(
+    transaction: &mut Transaction<'_, Postgres>,
+    dataset_id: Uuid,
+    dataset: &Dataset,
+) -> anyhow::Result<()> {
+    let groups = dataset
+        .headbutt_encounters
+        .iter()
+        .flat_map(|area| {
+            area.groups
+                .iter()
+                .map(move |group| Ok((i32::from(area.area.get()), enum_text(&group.group)?)))
+        })
+        .collect::<anyhow::Result<Vec<_>>>()?;
+    for batch in groups.chunks(INSERT_BATCH_SIZE) {
+        let mut query = QueryBuilder::<Postgres>::new(
+            "INSERT INTO headbutt_groups (dataset_id, area_id, group_name) ",
+        );
+        query.push_values(batch.iter(), |mut row, (area_id, group_name)| {
+            row.push_bind(dataset_id)
+                .push_bind(area_id)
+                .push_bind(group_name);
+        });
+        query
+            .build()
+            .execute(&mut **transaction)
+            .await
+            .context("inserting Headbutt groups")?;
+    }
+    Ok(())
+}
+
+/// Insert each published Headbutt slot in its source position.
+async fn insert_headbutt_slots(
+    transaction: &mut Transaction<'_, Postgres>,
+    dataset_id: Uuid,
+    dataset: &Dataset,
+) -> anyhow::Result<()> {
+    let slots = dataset
+        .headbutt_encounters
+        .iter()
+        .flat_map(|area| {
+            area.groups.iter().flat_map(move |group| {
+                group.slots.iter().map(move |slot| {
+                    Ok((
+                        i32::from(area.area.get()),
+                        enum_text(&group.group)?,
+                        i16::from(slot.slot.get()),
+                        i16::try_from(slot.rate_bp.get())?,
+                        i16::try_from(slot.species.get())?,
+                        i16::try_from(slot.min_level.get())?,
+                        i16::try_from(slot.max_level.get())?,
+                    ))
+                })
+            })
+        })
+        .collect::<anyhow::Result<Vec<_>>>()?;
+    for batch in slots.chunks(INSERT_BATCH_SIZE) {
+        let mut query = QueryBuilder::<Postgres>::new(
+            "INSERT INTO headbutt_slots (
+                 dataset_id, area_id, group_name, slot_index, rate_bp, species_id, min_level, max_level
+             ) ",
+        );
+        query.push_values(
+            batch.iter(),
+            |mut row, (area_id, group_name, slot, rate, species, minimum, maximum)| {
+                row.push_bind(dataset_id)
+                    .push_bind(area_id)
+                    .push_bind(group_name)
+                    .push_bind(slot)
+                    .push_bind(rate)
+                    .push_bind(species)
+                    .push_bind(0_i16)
+                    .push_bind(minimum)
+                    .push_bind(maximum);
+            },
+        );
+        query
+            .build()
+            .execute(&mut **transaction)
+            .await
+            .context("inserting Headbutt slots")?;
     }
     Ok(())
 }

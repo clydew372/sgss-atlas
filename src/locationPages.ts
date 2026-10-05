@@ -378,7 +378,10 @@ export function groupLocationDetails(
         detailsById,
         (member) => member.area.location_identity,
       )) {
-        if (areaDetail.area.encounter_source.status !== "no_table") {
+        if (
+          areaDetail.area.encounter_source.status !== "no_table" ||
+          areaDetail.headbutt_encounters !== null
+        ) {
           sectionGroup.members.push({ dataset, detail: areaDetail });
         }
       }
@@ -393,7 +396,8 @@ export function groupLocationDetails(
       }
       if (
         identity.section_ids.length === 0 &&
-        areaDetail.area.encounter_source.status !== "no_table"
+        (areaDetail.area.encounter_source.status !== "no_table" ||
+          areaDetail.headbutt_encounters !== null)
       ) {
         group.pageAreas.push({ dataset, detail: areaDetail });
       }

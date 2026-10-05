@@ -582,6 +582,8 @@ pub(super) struct AreaDetail {
     /// `null` means no encounter record was published; it does not mean none are
     /// possible in the game.
     encounters: Option<EncounterTableView>,
+    /// ROM-derived Headbutt tree counts, groups, and slots; null for pre-v10 data.
+    headbutt_encounters: Option<SqlJson<Value>>,
 }
 
 /// Dataset list query row.
@@ -622,6 +624,8 @@ struct AreaDetailRow {
     area_provenance: Option<SqlJson<Value>>,
     /// Complete encounter-table provenance array, if a table was published.
     encounter_provenance: Option<SqlJson<Value>>,
+    /// Grouped ROM-derived Headbutt charts, absent on a pre-v10 dataset.
+    headbutt_encounters: Option<SqlJson<Value>>,
     /// Slot identity, absent on the left-join marker row.
     slot_index: Option<i16>,
     /// Method spelling.
@@ -658,6 +662,43 @@ macro_rules! area_detail_sql {
                     a.encounter_source AS area_encounter_source,
                     a.provenance AS area_provenance,
                     t.provenance AS encounter_provenance,
+                    (
+                        SELECT jsonb_build_object(
+                            'normal_tree_count', h.normal_tree_count,
+                            'special_tree_count', h.special_tree_count,
+                            'provenance', h.provenance,
+                            'groups', COALESCE((
+                                SELECT jsonb_agg(jsonb_build_object(
+                                    'group', g.group_name,
+                                    'slots', COALESCE((
+                                        SELECT jsonb_agg(jsonb_build_object(
+                                            'slot', hs.slot_index,
+                                            'rate_bp', hs.rate_bp,
+                                            'species', jsonb_build_object(
+                                                'id', hs.species_id,
+                                                'name', hsp.name,
+                                                'provenance', hsp.name_provenance
+                                            ),
+                                            'min_level', hs.min_level,
+                                            'max_level', hs.max_level
+                                        ) ORDER BY hs.slot_index)
+                                        FROM headbutt_slots hs
+                                        JOIN species_forms hsp
+                                          ON hsp.dataset_id = hs.dataset_id
+                                         AND hsp.species_id = hs.species_id
+                                         AND hsp.form_id = hs.form_id
+                                        WHERE hs.dataset_id = g.dataset_id
+                                          AND hs.area_id = g.area_id
+                                          AND hs.group_name = g.group_name
+                                    ), '[]'::jsonb)
+                                ) ORDER BY g.group_name)
+                                FROM headbutt_groups g
+                                WHERE g.dataset_id = h.dataset_id AND g.area_id = h.area_id
+                            ), '[]'::jsonb)
+                        )
+                        FROM headbutt_encounter_areas h
+                        WHERE h.dataset_id = a.dataset_id AND h.area_id = a.area_id
+                    ) AS headbutt_encounters,
                     s.slot_index, s.method, s.time_of_day, s.rate_bp,
                     s.species_id, s.form_id, s.min_level, s.max_level,
                     sp.name AS species_name, sp.name_provenance AS species_provenance
@@ -760,9 +801,14 @@ macro_rules! area_list_sql {
     ($areas_join:literal) => {
         concat!(
             "SELECT d.hack AS dataset_hack, a.area_id, a.rom_name, a.region,
-                    CASE WHEN $2 THEN EXISTS (
-                        SELECT 1 FROM encounter_slots s
-                        WHERE s.dataset_id = d.id AND s.area_id = a.area_id
+                    CASE WHEN $2 THEN (
+                        EXISTS (
+                            SELECT 1 FROM encounter_slots s
+                            WHERE s.dataset_id = d.id AND s.area_id = a.area_id
+                        ) OR EXISTS (
+                            SELECT 1 FROM headbutt_slots hs
+                            WHERE hs.dataset_id = d.id AND hs.area_id = a.area_id
+                        )
                     ) ELSE FALSE END AS has_encounters
              FROM datasets d ",
             $areas_join,
@@ -995,6 +1041,7 @@ pub(super) async fn area_detail(
         return Err(ApiError::NotFound("dataset not found"));
     };
     scope.require_hack(&first.dataset_hack)?;
+    let headbutt_encounters = first.headbutt_encounters.take();
     let area = area_from_row(&mut first)?;
     let encounter_provenance = first
         .encounter_provenance
@@ -1017,7 +1064,11 @@ pub(super) async fn area_detail(
 
     let encounters =
         encounter_provenance.map(|provenance| EncounterTableView { provenance, slots });
-    Ok(Json(AreaDetail { area, encounters }))
+    Ok(Json(AreaDetail {
+        area,
+        encounters,
+        headbutt_encounters,
+    }))
 }
 
 /// Read all canonical page summaries and raw-zone choices for one dataset.
@@ -1073,6 +1124,9 @@ pub(super) async fn location_index(
                 EXISTS (
                     SELECT 1 FROM encounter_slots s
                     WHERE s.dataset_id = a.dataset_id AND s.area_id = a.area_id
+                ) OR EXISTS (
+                    SELECT 1 FROM headbutt_slots hs
+                    WHERE hs.dataset_id = a.dataset_id AND hs.area_id = a.area_id
                 ) AS has_encounters
          FROM areas a
          WHERE a.dataset_id = $1",
@@ -1300,9 +1354,10 @@ fn member_details_from_rows(
         if let std::collections::hash_map::Entry::Vacant(entry) = member_details.entry(area_id) {
             let area = area_from_row(&mut row)?;
             let provenance = row.encounter_provenance.take().map(|value| value.0);
-            entry.insert((area, provenance, Vec::new()));
+            let headbutt_encounters = row.headbutt_encounters.take();
+            entry.insert((area, provenance, headbutt_encounters, Vec::new()));
         }
-        let (_, _, slots) = member_details.get_mut(&area_id).ok_or(ApiError::Internal)?;
+        let (_, _, _, slots) = member_details.get_mut(&area_id).ok_or(ApiError::Internal)?;
         if let Some(slot) = slot_from_row(row)? {
             slots.push(slot);
         }
@@ -1310,11 +1365,15 @@ fn member_details_from_rows(
     let mut areas = Vec::with_capacity(area_ids.len());
     for area_id in area_ids {
         let key = i32::from(area_id.get());
-        let (area, encounter_provenance, slots) =
+        let (area, encounter_provenance, headbutt_encounters, slots) =
             member_details.remove(&key).ok_or(ApiError::Internal)?;
         let encounters =
             encounter_provenance.map(|provenance| EncounterTableView { provenance, slots });
-        areas.push(AreaDetail { area, encounters });
+        areas.push(AreaDetail {
+            area,
+            encounters,
+            headbutt_encounters,
+        });
     }
     if !member_details.is_empty() {
         return Err(ApiError::Internal);
