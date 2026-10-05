@@ -19,8 +19,7 @@ use tracing::info;
 
 use super::{
     ApiError, AreaDetail, AreaDetailRow, DatasetScope, PendingAreaDetail, RomEventMember,
-    RomMatrixMember, ZoneIdentityColumns, ZoneView, decode_enum, decode_json, require_pool,
-    rom_map_from_columns,
+    RomMatrixMember, ZoneColumns, ZoneView, decode_enum, decode_json, require_pool,
 };
 use crate::AppState;
 use sgss_api::DatasetId;
@@ -471,21 +470,16 @@ pub(crate) async fn location_index(
         })?;
     let mut areas = Vec::with_capacity(area_rows.len());
     for row in area_rows {
-        let rom_map = rom_map_from_columns(
-            row.rom_matrix_member.map(RomMatrixMember),
-            row.rom_event_member.map(RomEventMember),
-        )?;
         areas.push(LocationAreaSummary {
-            zone: ZoneView::from_columns(
-                ZoneIdentityColumns {
-                    area_id: row.area_id,
-                    rom_name: row.rom_name,
-                    region: &row.region,
-                },
-                rom_map,
-                row.location_identity,
-                row.encounter_source,
-            )?,
+            zone: ZoneView::from_columns(ZoneColumns {
+                area_id: row.area_id,
+                rom_name: row.rom_name,
+                region: &row.region,
+                matrix_member: row.rom_matrix_member.map(RomMatrixMember),
+                event_member: row.rom_event_member.map(RomEventMember),
+                location_identity: row.location_identity,
+                encounter_source: row.encounter_source,
+            })?,
             has_encounters: row.has_encounters,
         });
     }

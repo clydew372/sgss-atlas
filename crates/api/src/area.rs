@@ -791,26 +791,30 @@ fn rom_map_from_columns(
     })
 }
 
-/// Database columns for one zone's persisted identity.
-struct ZoneIdentityColumns<'a> {
+/// Database columns for one zone's persisted identity, ROM map, and canonical states.
+struct ZoneColumns<'a> {
     /// Producer area id.
     area_id: i32,
     /// ROM display name.
     rom_name: String,
     /// Producer region spelling.
     region: &'a str,
+    /// Selected ROM matrix member; absent on a pre-v9 import.
+    matrix_member: Option<RomMatrixMember>,
+    /// Selected ROM event member; absent on a pre-v9 import.
+    event_member: Option<RomEventMember>,
+    /// Tagged canonical identity; absent on a pre-v9 import.
+    location_identity: Option<SqlJson<Value>>,
+    /// Tagged encounter-table source state; absent on a pre-v9 import.
+    encounter_source: Option<SqlJson<Value>>,
 }
 
 impl ZoneView {
-    /// Decode one zone's columns; absent canonical columns mean a pre-v9 import.
-    fn from_columns(
-        columns: ZoneIdentityColumns<'_>,
-        rom_map: RomMapView,
-        location_identity: Option<SqlJson<Value>>,
-        encounter_source: Option<SqlJson<Value>>,
-    ) -> Result<Self, ApiError> {
+    /// Decode one zone's columns; absent ROM-map or canonical columns mean a pre-v9 import.
+    fn from_columns(columns: ZoneColumns<'_>) -> Result<Self, ApiError> {
+        let rom_map = rom_map_from_columns(columns.matrix_member, columns.event_member)?;
         let (Some(location_identity), Some(encounter_source)) =
-            (location_identity, encounter_source)
+            (columns.location_identity, columns.encounter_source)
         else {
             return Err(ApiError::CanonicalLocationsUnavailable);
         };
@@ -842,20 +846,15 @@ fn area_from_row(row: &mut AreaDetailRow) -> Result<AreaView, ApiError> {
         .area_provenance
         .take()
         .ok_or(ApiError::NotFound("area not found in selected dataset"))?;
-    let rom_map = rom_map_from_columns(
-        row.rom_matrix_member.map(RomMatrixMember),
-        row.rom_event_member.map(RomEventMember),
-    )?;
-    let zone = ZoneView::from_columns(
-        ZoneIdentityColumns {
-            area_id,
-            rom_name,
-            region: &region,
-        },
-        rom_map,
-        row.area_location_identity.take(),
-        row.area_encounter_source.take(),
-    )?;
+    let zone = ZoneView::from_columns(ZoneColumns {
+        area_id,
+        rom_name,
+        region: &region,
+        matrix_member: row.rom_matrix_member.map(RomMatrixMember),
+        event_member: row.rom_event_member.map(RomEventMember),
+        location_identity: row.area_location_identity.take(),
+        encounter_source: row.area_encounter_source.take(),
+    })?;
     Ok(AreaView {
         zone,
         provenance: decode_json(provenance.0)?,
@@ -955,8 +954,7 @@ mod tests {
     use sgss_data::model::{Hack, Region};
 
     use super::{
-        ApiError, RomEventMember, RomMatrixMember, ZoneIdentityColumns, ZoneView, decode_enum,
-        region_text, rom_map_from_columns,
+        ApiError, RomEventMember, RomMatrixMember, ZoneColumns, ZoneView, decode_enum, region_text,
     };
 
     const VALID_FIXTURE: &str =
@@ -1414,20 +1412,15 @@ mod tests {
         location_identity: Option<Value>,
         encounter_source: Option<Value>,
     ) -> Result<ZoneView, ApiError> {
-        let rom_map = rom_map_from_columns(
-            matrix_member.map(RomMatrixMember),
-            event_member.map(RomEventMember),
-        )?;
-        ZoneView::from_columns(
-            ZoneIdentityColumns {
-                area_id: 1,
-                rom_name: "Route 29".to_owned(),
-                region: "johto",
-            },
-            rom_map,
-            location_identity.map(SqlJson),
-            encounter_source.map(SqlJson),
-        )
+        ZoneView::from_columns(ZoneColumns {
+            area_id: 1,
+            rom_name: "Route 29".to_owned(),
+            region: "johto",
+            matrix_member: matrix_member.map(RomMatrixMember),
+            event_member: event_member.map(RomEventMember),
+            location_identity: location_identity.map(SqlJson),
+            encounter_source: encounter_source.map(SqlJson),
+        })
     }
 
     /// A pre-v9 import lacks one of the canonical zone columns: that is the
