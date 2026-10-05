@@ -322,6 +322,11 @@ function groupZones(
     });
 }
 
+/** Whether a zone has a table worth listing: a published wild-encounter source or Headbutt charts. */
+function hasDisplayableTable(detail: AreaDetail): boolean {
+  return detail.area.encounter_source.status !== "no_table" || detail.headbutt_encounters !== null;
+}
+
 export function groupLocationDetails(
   entries: readonly { readonly dataset: DatasetIdentity; readonly detail: LocationPageDetail }[],
 ): LocationPageGroups {
@@ -378,10 +383,7 @@ export function groupLocationDetails(
         detailsById,
         (member) => member.area.location_identity,
       )) {
-        if (
-          areaDetail.area.encounter_source.status !== "no_table" ||
-          areaDetail.headbutt_encounters !== null
-        ) {
+        if (hasDisplayableTable(areaDetail)) {
           sectionGroup.members.push({ dataset, detail: areaDetail });
         }
       }
@@ -394,11 +396,7 @@ export function groupLocationDetails(
       if (missingSection !== undefined) {
         throw new ApiError(`Area ${id} references missing section ${missingSection}`);
       }
-      if (
-        identity.section_ids.length === 0 &&
-        (areaDetail.area.encounter_source.status !== "no_table" ||
-          areaDetail.headbutt_encounters !== null)
-      ) {
+      if (identity.section_ids.length === 0 && hasDisplayableTable(areaDetail)) {
         group.pageAreas.push({ dataset, detail: areaDetail });
       }
     }
