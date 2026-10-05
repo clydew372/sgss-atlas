@@ -60,7 +60,8 @@ red).
 
 * The Rust gate (`cargo fmt --check`, `cargo clippy --workspace --all-targets
   --all-features`, `cargo test --workspace`) and the TypeScript gate
-  (`bun run format:check`, `bun run lint`, `bun run typecheck`) both exit zero.
+  (`bun run format:check`, `bun run lint`, `bun run typecheck`, `bun test`)
+  both exit zero.
 * No new suppression or baseline entry without a recorded reason.
 * No stubs, placeholders, no-ops, or `TODO: implement`.
 * The commit follows the commit contract and the human has approved the gate.

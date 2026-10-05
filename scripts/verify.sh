@@ -23,6 +23,9 @@ bun run lint
 step "typescript: typecheck"
 bun run typecheck
 
+step "typescript: tests"
+bun test
+
 step "knowledge bundle"
 bun run validate:okf
 

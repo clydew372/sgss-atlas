@@ -2,6 +2,12 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-05 — Run Bun tests in the gate
+
+* `scripts/verify.sh`, and so the pre-commit hook and CI, now runs `bun test`
+  after the TypeScript typecheck; `bun run gate` runs it too. Previously the
+  93 frontend and script tests ran only by hand.
+
 ## 2026-10-05 — Smell-audit refactors: Headbutt, client ranges, zone columns
 
 * Headbutt chart presentation now resolves in `encounterMethods.ts`:

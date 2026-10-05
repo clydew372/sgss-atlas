@@ -3,6 +3,10 @@
 
 ## 2026-10-05
 
+* **Gate runs Bun tests:** Closed the gap recorded below: `scripts/verify.sh`
+  (shared by `.githooks/pre-commit` and CI) and `bun run gate` now run
+  `bun test`, so the frontend and script tests block a red commit. `AGENTS.md`
+  and the definition of done list it in the TypeScript gate.
 * **Smell-audit refactor sweep:** Acted on the top three findings of a
   Fowler bad-smell audit. Headbutt became a special case inside the method
   module (Repeated Switches), client wire ranges became one named table

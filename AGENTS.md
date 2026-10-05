@@ -38,7 +38,7 @@ Run row for change type; full gate before every commit.
 |---|---|
 |Any commit|`.githooks/pre-commit` (identical to CI job)|
 |Rust, any|`cargo fmt --all -- --check` && `cargo clippy --workspace --all-targets --all-features` && `cargo test --workspace`|
-|TypeScript, any|`bun run format:check` && `bun run lint` && `bun run typecheck`|
+|TypeScript, any|`bun run format:check` && `bun run lint` && `bun run typecheck` && `bun test`|
 |Knowledge bundle|`bun run validate:okf`|
 |Response encoding path|`bun run attest:bench`|
 |Frontend behavior|`bun run build` then `cargo run -p sgss-api --bin sgss-api`, open `http://127.0.0.1:8080` and exercise the screen|
