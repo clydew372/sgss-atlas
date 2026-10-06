@@ -964,6 +964,112 @@ mod tests {
             .get(key)
             .ok_or_else(|| std::io::Error::other(format!("missing JSON property {key}")))
     }
+    /// Persisted facts of one Headbutt slot, ordered by group then slot position.
+    #[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
+    struct HeadbuttSlotFacts {
+        /// Group spelling (`a`, `b`, `c`).
+        group: String,
+        /// Source slot position.
+        slot: i16,
+        /// Slot share in basis points.
+        rate_bp: i16,
+        /// Species id.
+        species_id: i16,
+        /// Lowest level.
+        min_level: i16,
+        /// Highest level.
+        max_level: i16,
+    }
+
+    /// Tree counts and sorted slot facts of one Headbutt area.
+    #[derive(Debug, PartialEq, Eq)]
+    struct HeadbuttAreaFacts {
+        /// Normal Headbutt tree count.
+        normal_tree_count: i32,
+        /// Special Headbutt tree count.
+        special_tree_count: i32,
+        /// Every slot, sorted.
+        slots: Vec<HeadbuttSlotFacts>,
+    }
+
+    /// Read a required integer property without panic-prone JSON access.
+    fn json_integer(value: &Value, key: &str) -> Result<i64, Box<dyn std::error::Error>> {
+        json_field(value, key)?
+            .as_i64()
+            .ok_or_else(|| format!("JSON property {key} is not an integer").into())
+    }
+
+    impl HeadbuttAreaFacts {
+        /// Facts of producer Headbutt area `area_id` from the attested fixture.
+        fn from_producer(
+            dataset: &sgss_data::model::Dataset,
+            area_id: i32,
+        ) -> Result<Self, Box<dyn std::error::Error>> {
+            let area = dataset
+                .headbutt_encounters
+                .iter()
+                .find(|area| i32::from(area.area.get()) == area_id)
+                .ok_or("fixture has no Headbutt area for the served zone")?;
+            let mut slots = Vec::new();
+            for group in &area.groups {
+                let group_name = serde_json::to_value(group.group)?
+                    .as_str()
+                    .ok_or("Headbutt group did not serialize as text")?
+                    .to_owned();
+                for slot in &group.slots {
+                    slots.push(HeadbuttSlotFacts {
+                        group: group_name.clone(),
+                        slot: i16::from(slot.slot.get()),
+                        rate_bp: i16::try_from(slot.rate_bp.get())?,
+                        species_id: i16::try_from(slot.species.get())?,
+                        min_level: i16::try_from(slot.min_level.get())?,
+                        max_level: i16::try_from(slot.max_level.get())?,
+                    });
+                }
+            }
+            slots.sort();
+            Ok(Self {
+                normal_tree_count: i32::from(area.normal_tree_count.get()),
+                special_tree_count: i32::from(area.special_tree_count.get()),
+                slots,
+            })
+        }
+
+        /// The same facts read back from a served `headbutt_encounters` object.
+        fn from_served(headbutt: &Value) -> Result<Self, Box<dyn std::error::Error>> {
+            let mut slots = Vec::new();
+            for group in json_field(headbutt, "groups")?
+                .as_array()
+                .ok_or("Headbutt groups missing")?
+            {
+                let group_name = json_field(group, "group")?
+                    .as_str()
+                    .ok_or("Headbutt group name missing")?;
+                for slot in json_field(group, "slots")?
+                    .as_array()
+                    .ok_or("Headbutt slots missing")?
+                {
+                    slots.push(HeadbuttSlotFacts {
+                        group: group_name.to_owned(),
+                        slot: i16::try_from(json_integer(slot, "slot")?)?,
+                        rate_bp: i16::try_from(json_integer(slot, "rate_bp")?)?,
+                        species_id: i16::try_from(json_integer(
+                            json_field(slot, "species")?,
+                            "id",
+                        )?)?,
+                        min_level: i16::try_from(json_integer(slot, "min_level")?)?,
+                        max_level: i16::try_from(json_integer(slot, "max_level")?)?,
+                    });
+                }
+            }
+            slots.sort();
+            Ok(Self {
+                normal_tree_count: i32::try_from(json_integer(headbutt, "normal_tree_count")?)?,
+                special_tree_count: i32::try_from(json_integer(headbutt, "special_tree_count")?)?,
+                slots,
+            })
+        }
+    }
     /// Send one request through the production router and decode its JSON body.
     async fn request(path: &str) -> (StatusCode, Option<Value>) {
         request_with_pool(None, path).await
@@ -1237,21 +1343,13 @@ mod tests {
         let (status, headbutt_body) = request_with_pool(Some(pool.clone()), &headbutt_path).await;
         assert_eq!(status, StatusCode::OK);
         let headbutt_detail = headbutt_body.ok_or("Headbutt area detail returned invalid JSON")?;
-        let served_headbutt_slots = json_field(
-            json_field(&headbutt_detail, "headbutt_encounters")?,
-            "groups",
-        )?
-        .as_array()
-        .ok_or("Headbutt groups missing")?
-        .iter()
-        .map(|group| {
-            group
-                .get("slots")
-                .and_then(Value::as_array)
-                .map_or(0, Vec::len)
-        })
-        .sum::<usize>();
-        assert_eq!(served_headbutt_slots, expected_headbutt_slots);
+        let served_headbutt =
+            HeadbuttAreaFacts::from_served(json_field(&headbutt_detail, "headbutt_encounters")?)?;
+        assert_eq!(served_headbutt.slots.len(), expected_headbutt_slots);
+        assert_eq!(
+            served_headbutt,
+            HeadbuttAreaFacts::from_producer(&producer_dataset, 1)?
+        );
 
         sqlx::query("UPDATE encounter_slots SET rate_bp = 0 WHERE dataset_id = $1 AND area_id = 1")
             .bind(*first.dataset_id.as_uuid())
