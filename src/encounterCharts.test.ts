@@ -536,6 +536,22 @@ describe("encounter chart projection for synthetic inputs", () => {
       ),
     ).toBe("1–5");
   });
+
+  test("orders same-method unknown-time charts by their time literal", () => {
+    const inputs = ["twilight", "dusk"].map((time_of_day, slot) =>
+      syntheticSlot({
+        slot,
+        method: "grass",
+        time_of_day,
+        rate_bp: 100,
+        min_level: 1,
+        max_level: 1,
+      }),
+    );
+    const expected = [["dusk"], ["twilight"]];
+    expect(buildEncounterCharts(inputs).map(({ times }) => times)).toEqual(expected);
+    expect(buildEncounterCharts([...inputs].reverse()).map(({ times }) => times)).toEqual(expected);
+  });
 });
 
 describe("shared split-time rate query", () => {
