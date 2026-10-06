@@ -610,6 +610,7 @@ describe("typed Headbutt chart identity", () => {
       headbutt_encounters: {
         normal_tree_count: 1,
         special_tree_count: 0,
+        special_tree_location: null,
         provenance: [],
         groups: [
           {

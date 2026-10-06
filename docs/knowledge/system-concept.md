@@ -95,7 +95,7 @@ for the API and persistence contract.
 * **Producer-source correctness:** conformance verifies schema and invariants,
   not whether each cited span semantically substantiates its derived value.
   Known semantic-origin findings come from historical schema-v4 artifacts and
-  are not claims about current schema-v10 retail artifacts; see the ingestion
+  are not claims about current schema-v11 retail artifacts; see the ingestion
   architecture.
 * **Scope:** the shipped slice is narrower than the original concept and course
   breadth.

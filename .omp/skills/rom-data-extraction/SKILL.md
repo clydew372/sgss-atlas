@@ -31,7 +31,7 @@ Decompilation: where to look only. Not the hack's values; source of the offsets 
 ## Known traps
 
 - Encounter slots time-of-day dependent; table ignoring the split silently serves the morning set at night.
-- Headbutt-tree encounters deliberately excluded by the source document. Do not add them.
+- Headbutt tables: separate zone-indexed archive, not a map-wide method. The shipped `Pokemon Locations` guide excludes Headbutt, so it is no oracle for them; the ROM is. Special-tree (Group C) locations come only from pinned Bulbapedia revisions owned by the producer — never invent or copy vanilla text in Atlas.
 - Rod and surf encounters: separate tables from walking encounters.
 - Swarm and sound-based encounters: overlays on an area, not a location.
 - Hack relocates items; base-game location is a defect, not a fallback.

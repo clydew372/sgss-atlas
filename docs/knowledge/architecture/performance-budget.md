@@ -22,8 +22,8 @@ Everything else is cold and is designed for clarity.
 | --- | --- | --- | --- | --- |
 | Area-list response encoding | Heap allocations per response, over 200 calls | 0 after warm-up | Micro-benchmark, attested | Measured |
 | Area-list response encoding | Median encode time, 256 areas | <= 40 µs | Micro-benchmark, attested | Measured |
-| Area-detail query | p95 end-to-end HTTP latency, including JSON parsing | <= 150 ms | `bun run bench:areas`, nearest-rank p95 after 10 warmups over 200 requests | Producer-schema-v9 Sacred Gold zone 122: 8.48 ms; local development binary; producer-schema-v10 and deployment unmeasured |
-| Canonical page detail | p95 end-to-end HTTP latency, full response parsed | 150 ms target; not repeatably attested | One-time local throwaway evaluation; no benchmark command or attester | Producer-schema-v9 Sacred Gold cave page 295251/revision 4554313: 42.20 ms, 212,896 bytes; producer-schema-v10 and deployment unmeasured |
+| Area-detail query | p95 end-to-end HTTP latency, including JSON parsing | <= 150 ms | `bun run bench:areas`, nearest-rank p95 after 10 warmups over 200 requests | Producer-schema-v9 Sacred Gold zone 122: 8.48 ms; local development binary; producer-schema-v10/v11 and deployment unmeasured |
+| Canonical page detail | p95 end-to-end HTTP latency, full response parsed | 150 ms target; not repeatably attested | One-time local throwaway evaluation; no benchmark command or attester | Producer-schema-v9 Sacred Gold cave page 295251/revision 4554313: 42.20 ms, 212,896 bytes; producer-schema-v10/v11 and deployment unmeasured |
 
 # Rules
 
@@ -57,7 +57,7 @@ deployment-target latency.
 The canonical page-detail 150 ms value is a target, not a repeatable attested
 budget. A one-time producer-schema-v9 observation is recorded in the
 [area API evidence](../computations/bench-area-api-attestation.md); no sanctioned
-command currently measures this route. Producer-schema-v10 and deployment
+command currently measures this route. Producer-schema-v10/v11 and deployment
 performance therefore remain unverified. The page query must still return every
 zone member; latency is not improved by dropping memberships, caching, or
 weakening location naming evidence.

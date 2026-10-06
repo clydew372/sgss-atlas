@@ -693,13 +693,16 @@ async fn insert_headbutt_encounters(
 }
 
 /// One validated Headbutt area prepared for insertion.
-struct HeadbuttAreaRow {
+struct HeadbuttAreaRow<'a> {
     /// Producer area id, widened for PostgreSQL.
     area_id: i32,
     /// Normal Headbutt tree count, widened for PostgreSQL.
     normal_tree_count: i32,
     /// Special Headbutt tree count, widened for PostgreSQL.
     special_tree_count: i32,
+    /// Where the special (Group C) trees are; `None` when no pinned description
+    /// is published (no special trees, or an unpinned producer image).
+    special_tree_location: Option<&'a str>,
     /// Field origins for the area's Headbutt facts.
     provenance: serde_json::Value,
 }
@@ -718,6 +721,10 @@ async fn insert_headbutt_areas(
                 area_id: i32::from(area.area.get()),
                 normal_tree_count: i32::from(area.normal_tree_count.get()),
                 special_tree_count: i32::from(area.special_tree_count.get()),
+                special_tree_location: area
+                    .special_tree_location
+                    .as_ref()
+                    .map(sgss_data::scalars::TreeLocation::as_str),
                 provenance: serde_json::to_value(&area.provenance)
                     .context("serializing Headbutt encounter provenance")?,
             })
@@ -726,7 +733,8 @@ async fn insert_headbutt_areas(
     insert_batches(
         transaction,
         "INSERT INTO headbutt_encounter_areas (
-             dataset_id, area_id, normal_tree_count, special_tree_count, provenance
+             dataset_id, area_id, normal_tree_count, special_tree_count,
+             special_tree_location, provenance
          ) ",
         &rows,
         |row, area| {
@@ -734,6 +742,7 @@ async fn insert_headbutt_areas(
                 .bind("area_id", area.area_id)
                 .bind("normal_tree_count", area.normal_tree_count)
                 .bind("special_tree_count", area.special_tree_count)
+                .bind("special_tree_location", area.special_tree_location)
                 .bind("provenance", Json(&area.provenance));
         },
         "inserting Headbutt encounter areas",

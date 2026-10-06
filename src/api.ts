@@ -150,6 +150,8 @@ export interface HeadbuttSlot {
 export interface HeadbuttEncounterArea {
   readonly normal_tree_count: number;
   readonly special_tree_count: number;
+  /** Where the special (Group C) trees are; null when no pinned description is published (no special trees, pre-v11 import, or an unpinned producer image). */
+  readonly special_tree_location: string | null;
   readonly provenance: readonly FieldOrigin[];
   readonly groups: readonly HeadbuttGroup[];
 }
@@ -543,18 +545,50 @@ function decodeSlot(value: unknown, label: string): EncounterSlot {
     max_level: readInteger(slot["max_level"], `${label}.max_level`, RANGES.level),
   };
 }
+/** Producer `TreeLocation` bounds: 1–256 characters without surrounding whitespace. */
+const TREE_LOCATION_MAX_CHARACTERS = 256;
+
+/** Read where an area's special trees are; only an area with special trees may name one. */
+function readSpecialTreeLocation(
+  value: unknown,
+  specialTreeCount: number,
+  label: string,
+): string | null {
+  if (value === null) return null;
+  const location = readString(value, label);
+  /** Unicode scalar values, matching the producer's Rust `chars().count()`. */
+  const characters = Array.from(location).length;
+  if (
+    characters === 0 ||
+    characters > TREE_LOCATION_MAX_CHARACTERS ||
+    location.trim() !== location
+  ) {
+    throw new ApiError(`${label} is not a bounded tree location`);
+  }
+  if (specialTreeCount === 0) {
+    throw new ApiError(`${label} names a location for an area without special trees`);
+  }
+  return location;
+}
+
 function decodeHeadbuttEncounters(value: unknown, label: string): HeadbuttEncounterArea {
   const area = readObject(value, label);
+  const specialTreeCount = readInteger(
+    area["special_tree_count"],
+    `${label}.special_tree_count`,
+    RANGES.treeCount,
+  );
   return {
     normal_tree_count: readInteger(
       area["normal_tree_count"],
       `${label}.normal_tree_count`,
       RANGES.treeCount,
     ),
-    special_tree_count: readInteger(
-      area["special_tree_count"],
-      `${label}.special_tree_count`,
-      RANGES.treeCount,
+    special_tree_count: specialTreeCount,
+    special_tree_location: readSpecialTreeLocation(
+      area["special_tree_location"],
+      specialTreeCount,
+      `${label}.special_tree_location`,
     ),
     provenance: readOrigins(area["provenance"], `${label}.provenance`),
     groups: readArray(area["groups"], `${label}.groups`).map((value, groupIndex) => {

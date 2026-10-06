@@ -29,6 +29,10 @@ sources:
     resource: "scope: sibling sgss-data checkout, docs/knowledge/architecture/areas-and-encounters.md#headbutt-tables"
     title: Zone-indexed Headbutt groups and ROM provenance
     author: human:clydew372
+  - id: headbutt-tree-locations
+    resource: "scope: sibling sgss-data checkout, docs/knowledge/decisions/d43-special-tree-locations.md"
+    title: Pinned Bulbapedia special-tree locations in producer schema v11
+    author: human:clydew372
   - id: table-formats
     resource: "scope: pinned 143-article Bulbapedia inventory at ~/.cache/sgss-data/references/bulbapedia/articles/inventory.tsv; derived catalog src/bulbapediaTableFormats.json"
     title: Location-specific HeartGold/SoulSilver Catch table formats
@@ -65,7 +69,7 @@ alone. A clean runner therefore lacks an authoritative source and immutable
 revision; CI readiness requires the human to provide the producer distribution
 or access strategy and revision. Local verification uses the sibling checkout.
 
-Atlas parses the complete producer-supported input (schema v10) with
+Atlas parses the complete producer-supported input (schema v11) with
 `Dataset::parse`, then calls `conformance::attest`, which validates every
 published family, including `area_connections`, `battle_occurrences`,
 `item_acquisitions`, and `headbutt_encounters`. Atlas persists the
@@ -100,9 +104,14 @@ The dataset and area data routes are:
   zone name, map members, tagged location/encounter states, area provenance,
   `encounters`, and `headbutt_encounters`. Ordinary `encounters` is `null` when
   no map-wide encounter record was published. `headbutt_encounters` is `null`
-  for imports predating schema v10; otherwise it includes tree counts, separately
-  labelled A/B/C tables, source slots, and record provenance. A v10 zero-count
-  area retains its explicit empty groups and provenance.
+  for imports predating schema v10; otherwise it includes tree counts, the
+  nullable `special_tree_location`, separately labelled A/B/C tables, source
+  slots, and record provenance. A v10 zero-count area retains its explicit empty
+  groups and provenance. `special_tree_location` is the producer's pinned
+  Bulbapedia text locating the area's special (Group C) trees; it is `null` when
+  the area has no special trees, for every import predating schema v11, and for
+  a producer image without pinned descriptions (only the two retail V1.05
+  images have them).
 * `GET /api/locations?dataset_id=<uuid>&hack=<hack>` — all canonical page
   summaries and raw-zone metadata/presence for the selected dataset. It omits
   detailed source provenance and slot payloads.
@@ -191,7 +200,11 @@ within that group, not tree availability or encounter-trigger probability. The
 values come from the zone-indexed ROM archive `a/2/5/2`; the shipped `Pokemon
 Locations` guide explicitly excludes Headbutt and is not a factual cross-check.
 The API retains source provenance. The browser does not display a separate
-special-tree category.
+special-tree category: the Group C divider adds the producer's
+`special_tree_location` as a third line below “Group C” when one is published.
+That text is part of the Group C chart's identity, so hacks describing their
+trees differently keep separate Group C charts and dividers; identical text
+merges like any other identical fact.
 
 ### Location-specific table formatting
 
@@ -258,7 +271,9 @@ Bottleneck likelihood: selected-location reads may include up to three
 six-slot groups per member; one set-based joined projection serves them without
 per-slot queries. Blast radius: the wire shape persists with dataset-scoped
 facts and the browser is its coordinated consumer; older imported identities
-return `null`, while v10 empty groups remain explicit.
+return `null`, while v10 empty groups remain explicit. `special_tree_location`
+adds one nullable bounded string (1–256 characters) per Headbutt record; it is
+read from the same row as the tree counts, so the query count is unchanged.
 
 The location index and page-detail routes are new public affordances. Bottleneck
 likelihood: the index is required for navigation boot and page detail returns
@@ -293,7 +308,7 @@ repeatable benchmark; its recorded receipt uses producer schema v9. Canonical
 page detail has a 150 ms local p95 target over a populated page, including
 response parsing, but only a one-time producer-schema-v9 observation. The
 bounded set-based query must not trade completeness for latency. Neither
-observation establishes producer-schema-v10 performance or deployment latency.
+observation establishes producer-schema-v10/v11 performance or deployment latency.
 No allocation claim is made for SQLx row decoding or Axum JSON serialization.
 
 # Testability

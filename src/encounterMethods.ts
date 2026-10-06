@@ -5,18 +5,38 @@ export type EncounterCategory = "normal" | "sound" | "swarm";
 
 export type ChartMethod =
   | { readonly kind: "source"; readonly code: string }
-  | { readonly kind: "headbutt"; readonly group: HeadbuttGroup["group"] };
+  | {
+      readonly kind: "headbutt";
+      readonly group: HeadbuttGroup["group"];
+      /** Where this group's trees are; producer-published for special-tree Group C only. */
+      readonly treeLocation: string | null;
+    };
 
 export function sourceChartMethod(code: string): ChartMethod {
   return { kind: "source", code };
 }
 
-export function headbuttChartMethod(group: HeadbuttGroup["group"]): ChartMethod {
-  return { kind: "headbutt", group };
+export function headbuttChartMethod(
+  group: HeadbuttGroup["group"],
+  treeLocation: string | null,
+): ChartMethod {
+  return { kind: "headbutt", group, treeLocation };
 }
 
-export function methodKey(method: ChartMethod): string {
+/** A chart method's source spelling; Headbutt groups use their generated group code. */
+export function methodCode(method: ChartMethod): string {
   return method.kind === "source" ? method.code : `headbutt_group_${method.group}`;
+}
+
+/**
+ * A chart method's identity. A published tree location is part of a Headbutt group's
+ * identity, so groups whose trees are described differently never share a chart.
+ */
+export function methodKey(method: ChartMethod): string {
+  const code = methodCode(method);
+  return method.kind === "source" || method.treeLocation === null
+    ? code
+    : JSON.stringify([code, method.treeLocation]);
 }
 
 /** A Catch/div row's heading and Locationcolor divider type. */
@@ -24,6 +44,8 @@ export interface MethodDivider {
   readonly label: string;
   /** Second heading line; distinguishes dividers sharing a label, such as Headbutt groups. */
   readonly subheading: string | null;
+  /** Third line naming where the divider's trees are, when published. */
+  readonly note: string | null;
   readonly type: string;
 }
 
@@ -235,7 +257,12 @@ export function methodDivider(
 ): MethodDivider | null {
   const headbuttGroup = headbuttLabel(method);
   if (headbuttGroup !== null) {
-    return { label: "Headbutt", subheading: headbuttGroup, type: format.theme };
+    return {
+      label: "Headbutt",
+      subheading: headbuttGroup,
+      note: method.kind === "headbutt" ? method.treeLocation : null,
+      type: format.theme,
+    };
   }
 
   const registered = encounterMethod(method);
@@ -243,6 +270,7 @@ export function methodDivider(
     return {
       label: method.kind === "source" ? method.code : "Headbutt",
       subheading: null,
+      note: null,
       type: format.theme,
     };
   }
@@ -251,6 +279,7 @@ export function methodDivider(
   return {
     label,
     subheading: null,
+    note: null,
     type: format.divs[kind] ?? (fallback === "water" ? "water" : format.theme),
   };
 }

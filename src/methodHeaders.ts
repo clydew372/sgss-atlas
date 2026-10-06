@@ -12,8 +12,9 @@ export interface AssociatedChart {
 }
 
 /**
- * A divider opens only when its label, subheading, or type differs from the previous
- * chart's; a chart without a divider ends the method association for the charts after it.
+ * A divider opens only when its label, subheading, note, or type differs from the
+ * previous chart's; a chart without a divider ends the method association for the
+ * charts after it.
  */
 export function associateMethodHeaders(
   charts: readonly CombinedEncounterChart[],
@@ -32,6 +33,7 @@ export function associateMethodHeaders(
       (previous === null ||
         heading.label !== previous.label ||
         heading.subheading !== previous.subheading ||
+        heading.note !== previous.note ||
         heading.type !== previous.type)
     ) {
       methodId = `${methodIdPrefix}-${String(chartIndex)}`;

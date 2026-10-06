@@ -2,6 +2,17 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-06 — Show Headbutt special-tree locations
+
+* Producer schema v11 publishes where each zone's special (Group C) Headbutt
+  trees are, from pinned Bulbapedia location revisions. Atlas stores it in the
+  new nullable `headbutt_encounter_areas.special_tree_location` column, serves
+  it as `headbutt_encounters.special_tree_location`, and renders it below
+  “Group C” on the divider row. Imports before v11 keep `null`.
+* The decoder rejects empty, padded, over-256-character, or tree-less
+  locations. Group C charts whose text differs between hacks stay separate;
+  ordering still follows the group code.
+
 ## 2026-10-05 — Run Bun tests in the gate
 
 * `scripts/verify.sh`, and so the pre-commit hook and CI, now runs `bun test`

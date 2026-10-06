@@ -97,7 +97,8 @@ facts; absence is never a claim about in-game availability.
 
 Headbutt is a separate producer family, not a map-wide encounter method.
 Schema-v10 records provide per-area source provenance and independently
-published groups; older imported schema identities have no Headbutt family.
+published groups; schema v11 adds a nullable special-tree location; older
+imported schema identities have no Headbutt family.
 
 | Condition | Required display/action |
 | --- | --- |
@@ -107,11 +108,17 @@ published groups; older imported schema identities have no Headbutt family.
 | Two hacks publish identical Headbutt facts | Merge only identical display rows into one row with both game labels; do not add group shares. |
 | Area has Headbutt slots but no map-wide encounter slots | Render Headbutt rows in the applicable chart without claiming a map-wide ordinary encounter table exists. |
 | Source group differs or is absent in one hack | Keep the group and source facts within that hack; absence is not in-game unavailability. |
+| Group C has slots and `special_tree_location` is text | Render “Headbutt”, then “Group C”, then the location text on the divider; A/B dividers never carry it. |
+| Group C has slots and `special_tree_location` is `null` (pre-v11 import or a producer image without pinned descriptions) | Render the “Group C” divider without a location line; do not substitute vanilla or guessed text. |
+| Two hacks publish Group C with different location text | Keep separate Group C charts and dividers, each with its own text; merge only when the text is identical. |
+| One hack publishes Group C text and the other `null` | Keep separate Group C charts and dividers; the `null` hack's divider has no location line and never borrows the other hack's text. |
+| `special_tree_location` is text but `special_tree_count` is 0, or the text is empty, padded, or longer than 256 characters | Reject the detail response as malformed rather than render a location for absent trees. |
 
 Group rates are integer basis-point slot shares within the selected group, not
 tree-availability or encounter-trigger probabilities. The browser presents
-Groups A/B/C only; it does not classify trees as normal or special. The
-schema's provenance remains available in the scoped detail response.
+Groups A/B/C only; it does not classify trees as normal or special. The Group C
+location line is producer text from a pinned Bulbapedia revision, attributed in
+the scoped detail response's provenance.
 
 
 ## Equal split-time rate presentation

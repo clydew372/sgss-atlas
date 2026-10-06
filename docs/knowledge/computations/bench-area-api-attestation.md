@@ -56,7 +56,7 @@ throwaway evaluation on the same producer-schema-v9 database, not an attested or
 repeatable page-detail benchmark.
 
 The source dataset for both observations predates producer schema v10; neither
-measurement establishes producer-schema-v10 or deployment performance. The
+measurement establishes producer-schema-v10/v11 or deployment performance. The
 recorded page observation is evidence for the 150 ms target only on that local
 workstation and dataset.
 

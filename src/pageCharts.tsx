@@ -17,6 +17,7 @@ import {
 import {
   isOverlayMethod,
   methodCategory,
+  methodCode,
   methodKey,
   methodLocation,
   type ChartMethod,
@@ -101,7 +102,7 @@ function MethodLocation({
   readonly method: ChartMethod;
   readonly walking: TableFormat["walking"];
 }): React.JSX.Element {
-  const code = methodKey(method);
+  const code = methodCode(method);
   const location = methodLocation(method);
   const ground = location.ground ? walking : undefined;
   const icon =
@@ -345,13 +346,17 @@ function MethodDividerRow({
         colSpan={ENCOUNTER_COLUMN_COUNT}
         style={paletteStyle(divider.type, "div")}
       >
-        {divider.subheading === null ? (
-          divider.label
-        ) : (
+        {divider.label}
+        {divider.subheading !== null && (
           <>
-            {divider.label}
             <br />
             <small>{divider.subheading}</small>
+          </>
+        )}
+        {divider.note !== null && (
+          <>
+            <br />
+            <small>{divider.note}</small>
           </>
         )}
       </th>

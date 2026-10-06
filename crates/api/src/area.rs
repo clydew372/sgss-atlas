@@ -352,6 +352,7 @@ macro_rules! area_detail_sql {
                         SELECT jsonb_build_object(
                             'normal_tree_count', h.normal_tree_count,
                             'special_tree_count', h.special_tree_count,
+                            'special_tree_location', h.special_tree_location,
                             'provenance', h.provenance,
                             'groups', COALESCE((
                                 SELECT jsonb_agg(jsonb_build_object(
@@ -988,6 +989,8 @@ mod tests {
         normal_tree_count: i32,
         /// Special Headbutt tree count.
         special_tree_count: i32,
+        /// Where the special trees are, when the producer published it.
+        special_tree_location: Option<String>,
         /// Every slot, sorted.
         slots: Vec<HeadbuttSlotFacts>,
     }
@@ -1031,6 +1034,10 @@ mod tests {
             Ok(Self {
                 normal_tree_count: i32::from(area.normal_tree_count.get()),
                 special_tree_count: i32::from(area.special_tree_count.get()),
+                special_tree_location: area
+                    .special_tree_location
+                    .as_ref()
+                    .map(|location| location.as_str().to_owned()),
                 slots,
             })
         }
@@ -1066,6 +1073,11 @@ mod tests {
             Ok(Self {
                 normal_tree_count: i32::try_from(json_integer(headbutt, "normal_tree_count")?)?,
                 special_tree_count: i32::try_from(json_integer(headbutt, "special_tree_count")?)?,
+                special_tree_location: match json_field(headbutt, "special_tree_location")? {
+                    Value::Null => None,
+                    Value::String(location) => Some(location.clone()),
+                    _ => return Err("special_tree_location is neither text nor null".into()),
+                },
                 slots,
             })
         }
@@ -1275,7 +1287,7 @@ mod tests {
         let index_areas = json_field(&index, "areas")?
             .as_array()
             .ok_or("location areas missing")?;
-        for (area_id, expected) in [(0, false), (1, true), (2, false)] {
+        for (area_id, expected) in [(0, true), (1, true), (2, false)] {
             let area = index_areas
                 .iter()
                 .find(|area| area.get("id").and_then(Value::as_u64) == Some(area_id))
@@ -1297,13 +1309,17 @@ mod tests {
         assert_eq!(page_areas.len(), 1);
         let member_area = json_field(page_areas.first().ok_or("page member missing")?, "area")?;
         assert_eq!(json_field(member_area, "id")?, &serde_json::json!(0));
-        let member_headbutt = json_field(
+        let member_headbutt = HeadbuttAreaFacts::from_served(json_field(
             page_areas.first().ok_or("page member missing")?,
             "headbutt_encounters",
-        )?;
+        )?)?;
+        assert!(
+            member_headbutt.special_tree_location.is_some(),
+            "fixture must exercise a published special-tree location"
+        );
         assert_eq!(
-            json_field(member_headbutt, "groups")?,
-            &serde_json::json!([])
+            member_headbutt,
+            HeadbuttAreaFacts::from_producer(&producer_dataset, 0)?
         );
 
         for (area_id, expected_slots, expected_source) in
@@ -1345,10 +1361,36 @@ mod tests {
         let headbutt_detail = headbutt_body.ok_or("Headbutt area detail returned invalid JSON")?;
         let served_headbutt =
             HeadbuttAreaFacts::from_served(json_field(&headbutt_detail, "headbutt_encounters")?)?;
-        assert_eq!(served_headbutt.slots.len(), expected_headbutt_slots);
+        assert_eq!(
+            served_headbutt
+                .slots
+                .len()
+                .checked_add(member_headbutt.slots.len()),
+            Some(expected_headbutt_slots)
+        );
         assert_eq!(
             served_headbutt,
             HeadbuttAreaFacts::from_producer(&producer_dataset, 1)?
+        );
+        let empty_path = format!(
+            "/api/areas/2?dataset_id={}&hack={}&fields=slots",
+            first.dataset_id,
+            first.hack.as_str()
+        );
+        let (status, empty_body) = request_with_pool(Some(pool.clone()), &empty_path).await;
+        assert_eq!(status, StatusCode::OK);
+        let empty_headbutt = json_field(
+            &empty_body.ok_or("zero-count area detail returned invalid JSON")?,
+            "headbutt_encounters",
+        )?
+        .clone();
+        assert_eq!(
+            json_field(&empty_headbutt, "groups")?,
+            &serde_json::json!([])
+        );
+        assert_eq!(
+            json_field(&empty_headbutt, "special_tree_location")?,
+            &Value::Null
         );
 
         sqlx::query("UPDATE encounter_slots SET rate_bp = 0 WHERE dataset_id = $1 AND area_id = 1")

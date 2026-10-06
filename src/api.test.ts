@@ -15,7 +15,7 @@ const U32_MAX = 4_294_967_295;
 
 const sg: DatasetIdentity = {
   id: "sacred-gold-dataset",
-  schema_version: "10.0.0",
+  schema_version: "11.0.0",
   producer: { name: "test", version: "1" },
   game: { hack: "sacred_gold", hack_version: "1.05", rom_title: "POKEMON HG", game_code: "IPKE" },
 };
@@ -48,6 +48,7 @@ const areaDetail = {
   headbutt_encounters: {
     normal_tree_count: 2,
     special_tree_count: 1,
+    special_tree_location: null,
     provenance: [],
     groups: [
       {
@@ -121,7 +122,7 @@ function valueAt(value: unknown, path: Path): unknown {
   return Reflect.get(parent, last);
 }
 
-function withValue(body: unknown, path: Path, value: number): unknown {
+function withValue(body: unknown, path: Path, value: unknown): unknown {
   const copy = structuredClone(body);
   const parent = path.slice(0, -1).reduce<unknown>(child, copy);
   const last = path.at(-1);
@@ -272,6 +273,40 @@ describe("area detail scalar ranges", () => {
       }
     });
   }
+});
+
+describe("special-tree location domain", () => {
+  const path = ["headbutt_encounters", "special_tree_location"];
+  /** Astral-plane characters: a UTF-16 length check rejects this on-point. */
+  const longest = "😀".repeat(256);
+
+  test("keeps null and 1–256 character locations for an area with special trees", () => {
+    for (const value of [null, "x", longest, "Five trees at top of the hill."]) {
+      expect(valueAt(decodeAreaDetail(withValue(areaDetail, path, value), "area"), path)).toBe(
+        value,
+      );
+    }
+  });
+
+  test("rejects empty, padded, overlong, non-text, and missing locations", () => {
+    for (const value of ["", " x", "x ", `${longest}😀`, 7, undefined]) {
+      expect(() => decodeAreaDetail(withValue(areaDetail, path, value), "area")).toThrow(ApiError);
+    }
+  });
+
+  test("rejects a location for an area without special trees", () => {
+    const withoutSpecialTrees = withValue(
+      areaDetail,
+      ["headbutt_encounters", "special_tree_count"],
+      0,
+    );
+    expect(
+      valueAt(decodeAreaDetail(withValue(withoutSpecialTrees, path, null), "area"), path),
+    ).toBe(null);
+    expect(() =>
+      decodeAreaDetail(withValue(withoutSpecialTrees, path, "The four trees."), "area"),
+    ).toThrow(ApiError);
+  });
 });
 
 const locationIndexBounds: readonly Bound[] = [

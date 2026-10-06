@@ -56,6 +56,7 @@ const swarmDetail: AreaDetail = {
   headbutt_encounters: {
     normal_tree_count: 2,
     special_tree_count: 1,
+    special_tree_location: "The four trees on the hill by the sea.",
     provenance: [],
     groups: [
       {
@@ -151,6 +152,72 @@ describe("wild encounter chart categories", () => {
     expect(dividers).toEqual(["Group A", "Group B", "Group C"]);
     expect(markup.indexOf("Pineco")).toBeGreaterThan(markup.indexOf("<small>Group B</small>"));
     expect(markup.indexOf("Heracross")).toBeGreaterThan(markup.indexOf("<small>Group C</small>"));
+    expect(markup).toContain(
+      "Headbutt<br/><small>Group C</small><br/><small>The four trees on the hill by the sea.</small>",
+    );
+    expect(markup).toContain("Headbutt<br/><small>Group A</small></th>");
+    expect(markup).toContain("Headbutt<br/><small>Group B</small></th>");
+  });
+
+  test("merges a Group C row only when both hacks describe the same trees", () => {
+    const groupC = (location: string | null): AreaDetail => ({
+      ...swarmDetail,
+      encounters: null,
+      headbutt_encounters: {
+        normal_tree_count: 0,
+        special_tree_count: 1,
+        special_tree_location: location,
+        provenance: [],
+        groups: [
+          {
+            group: "c",
+            slots: [
+              {
+                slot: 0,
+                rate_bp: 5000,
+                species: { id: 102, name: "Exeggcute", provenance: [] },
+                min_level: 18,
+                max_level: 20,
+              },
+            ],
+          },
+        ],
+      },
+    });
+    const render = (sacredGold: string | null, stormSilver: string | null): string =>
+      renderToStaticMarkup(
+        <PageCharts
+          groups={{
+            pageLevel: [
+              {
+                key: "zone-c",
+                entries: [
+                  { dataset: dataset("sacred_gold"), detail: groupC(sacredGold) },
+                  { dataset: dataset("storm_silver"), detail: groupC(stormSilver) },
+                ],
+              },
+            ],
+            sections: [],
+          }}
+          page={page}
+          datasets={[dataset("sacred_gold"), dataset("storm_silver")]}
+        />,
+      );
+
+    const shared = render("The hill trees.", "The hill trees.");
+    expect(shared.match(/<small>Group C<\/small>/g)).toHaveLength(1);
+    expect(shared.match(/Exeggcute<\/a>/g)).toHaveLength(1);
+
+    const differing = render("The hill trees.", "The fence trees.");
+    expect(differing.match(/<small>Group C<\/small>/g)).toHaveLength(2);
+    expect(differing).toContain("<small>The hill trees.</small>");
+    expect(differing).toContain("<small>The fence trees.</small>");
+    expect(differing.match(/Exeggcute<\/a>/g)).toHaveLength(2);
+
+    const oneUndescribed = render("The hill trees.", null);
+    expect(oneUndescribed.match(/<small>Group C<\/small>/g)).toHaveLength(2);
+    expect(oneUndescribed.match(/<small>The hill trees.<\/small>/g)).toHaveLength(1);
+    expect(oneUndescribed.match(/Exeggcute<\/a>/g)).toHaveLength(2);
   });
 
   test("renders Headbutt-only members in the unified encounter table", () => {
@@ -188,6 +255,7 @@ describe("wild encounter chart categories", () => {
       headbutt_encounters: {
         normal_tree_count: 1,
         special_tree_count: 0,
+        special_tree_location: null,
         provenance: [],
         groups: [
           {
@@ -443,6 +511,7 @@ describe("empty encounter table sections", () => {
     const emptyHeadbutt = {
       normal_tree_count: 2,
       special_tree_count: 1,
+      special_tree_location: null,
       provenance: [],
       groups: [],
     };

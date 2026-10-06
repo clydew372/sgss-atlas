@@ -3,6 +3,17 @@
 
 
 ## 2026-10-06
+* **Headbutt special-tree locations:** Atlas imports producer schema v11's
+  nullable `special_tree_location` into `headbutt_encounter_areas`, serves it in
+  area/page detail, and renders it as the Group C divider's third line. The text
+  joins the Group C chart identity so differing cross-hack text never merges;
+  ordering still follows the group code. Pre-v11 rows stay `null`. Updated
+  R-02 AC-10, the Headbutt model partitions, the serving architecture, and the
+  stale Headbutt exclusion in the `rom-data-extraction` skill. Read Wiegers and
+  Beatty *Software Requirements* ch. 13, Richards/Ford *Fundamentals of
+  Software Architecture* ch. 26, McConnell *Code Complete* ch. 8, Beizer
+  *Software Testing Techniques* ch. 6, and Tidwell *Designing Interfaces* ch. 9.
+
 * **Progressive-discovery documentation:** Corrected the system concept's stale
   exclusion of Headbutt encounters and schema-v8 reference; Atlas serves the
   producer's schema-v10 Headbutt records while the shipped guide remains a

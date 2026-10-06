@@ -1,6 +1,7 @@
 import type { AreaDetail, EncounterSlot, Hack, SlotSpecies } from "./api";
 import {
   headbuttChartMethod,
+  methodCode,
   methodKey,
   methodRank,
   sourceChartMethod,
@@ -17,23 +18,31 @@ export function sourceChartSlot(slot: EncounterSlot): ChartSlot {
   return { ...slot, method: sourceChartMethod(slot.method) };
 }
 
-/** Add each Headbutt group's slots as a separate all-day chart method. */
+/**
+ * Add each Headbutt group's slots as a separate all-day chart method. Group C is the
+ * producer's special-tree table, so it alone carries the area's special-tree location.
+ */
 export function areaChartSlots(
   detail: Pick<AreaDetail, "encounters" | "headbutt_encounters">,
 ): readonly ChartSlot[] {
+  const headbutt = detail.headbutt_encounters;
   return [
     ...(detail.encounters?.slots ?? []).map(sourceChartSlot),
-    ...(detail.headbutt_encounters?.groups.flatMap((group) =>
-      group.slots.map((slot) => ({
+    ...(headbutt?.groups.flatMap((group) => {
+      const method = headbuttChartMethod(
+        group.group,
+        group.group === "c" ? headbutt.special_tree_location : null,
+      );
+      return group.slots.map((slot) => ({
         slot: slot.slot,
-        method: headbuttChartMethod(group.group),
+        method,
         time_of_day: "all",
         rate_bp: slot.rate_bp,
         species: { ...slot.species, form: 0 },
         min_level: slot.min_level,
         max_level: slot.max_level,
-      })),
-    ) ?? []),
+      }));
+    }) ?? []),
   ];
 }
 
@@ -257,7 +266,11 @@ function compareSlots(left: ChartSlot, right: ChartSlot): number {
 function compareMethods(left: ChartMethod, right: ChartMethod): number {
   const leftRank = methodRank(left);
   const rightRank = methodRank(right);
-  return leftRank - rightRank || compareText(methodKey(left), methodKey(right));
+  return (
+    leftRank - rightRank ||
+    compareText(methodCode(left), methodCode(right)) ||
+    compareText(methodKey(left), methodKey(right))
+  );
 }
 function levelUnion(slots: readonly ChartSlot[]): LevelInterval[] {
   const ordered = slots
