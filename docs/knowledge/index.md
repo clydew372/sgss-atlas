@@ -10,6 +10,7 @@ directory index narrows discovery to individual concepts.
 # Start here
 
 * **Understand product scope** — [System Concept](system-concept.md).
+* **Change service build identity** — [R-01](requirements/r01-version-endpoint.md) and its [version endpoint model](models/version-endpoint.md).
 * **Change imported or displayed area data** — [R-02](requirements/r02-area-encounters.md), the [area encounter model](models/area-encounters.md), and the [serving architecture](architecture/dataset-ingestion-and-area-serving.md).
 * **Change table presentation or source-style fallbacks** — [Location Table Formatting](architecture/location-table-formatting.md); encounter facts and service contracts stay in the [serving architecture](architecture/dataset-ingestion-and-area-serving.md).
 * **Read current performance evidence** — [performance budget](architecture/performance-budget.md) and its linked [attestations](computations/).

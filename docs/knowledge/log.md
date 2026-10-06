@@ -1,7 +1,17 @@
 # SGSS Atlas — Update Log
 
 
+
 ## 2026-10-06
+* **Progressive-discovery documentation:** Corrected the system concept's stale
+  exclusion of Headbutt encounters and schema-v8 reference; Atlas serves the
+  producer's schema-v10 Headbutt records while the shipped guide remains a
+  non-oracle. Added the service-identity task route to the bundle index.
+  Audited the README, repository instructions, and OKF indexes against current
+  concepts; kept setup and operational commands at their existing entry points.
+  Read OKF v0.2 §§3, 5, 8 and *Code Complete* ch. 32; Fowler *Refactoring*
+  chs. 2–3; Beizer *Software Testing Techniques* ch. 1; Richards/Ford
+
 * **Clarify rendered section paths:** Qualified floor headings now display the
   floor label while preserving the producer heading path for identity and
   format lookup. Removed the non-informative `Layout` path component from

@@ -37,11 +37,11 @@ table and each visible floor or verified same-chart floor range in a separate
 table, with its floor/range heading above the table. Consecutive floors combine
 only when complete paired visible facts, dataset/source states, and formats
 match; B1F immediately precedes 1F. Sharing a floor-range table never pools
-source-zone slots, rates or provenance. Paired encounter tables keep differences
-distinct and make identical published facts comparable without adding rates.
-Producer provenance remains inspectable through each dataset's scoped API.
-Atlas consumes complete producer-attested datasets but persists and serves only
-the area/encounter and canonical-location projection.[^producer-contract]
+source-zone slots, rates or provenance. Paired ordinary and Headbutt encounter
+tables keep differences distinct and make identical published facts comparable
+without adding rates. Producer provenance remains inspectable through each
+dataset's scoped API. Atlas consumes complete producer-attested datasets but
+persists and serves only the area/encounter and canonical-location projection.[^producer-contract]
 
 The browser is an area, canonical-location, and encounter viewer, not a
 geographic map or general game guide. It automatically uses each hack's
@@ -95,7 +95,7 @@ for the API and persistence contract.
 * **Producer-source correctness:** conformance verifies schema and invariants,
   not whether each cited span semantically substantiates its derived value.
   Known semantic-origin findings come from historical schema-v4 artifacts and
-  are not claims about current schema-v8 retail artifacts; see the ingestion
+  are not claims about current schema-v10 retail artifacts; see the ingestion
   architecture.
 * **Scope:** the shipped slice is narrower than the original concept and course
   breadth.
@@ -116,7 +116,6 @@ for the API and persistence contract.
 
 * ROM patching, editing, or redistribution; emulator integration or live save-file reading.
 * Serving extracted ROM sprites, models, or other artwork. The separately downloaded canonical Bulbagarden chart icons are part of the browser surface.
-* Headbutt-tree encounters, excluded by the shipped source document.[^hack-docs]
 * RNG, competitive, battle-facility, or walkthrough tooling.
 * Items, events, evolutions, trainers, tutors, breeding, or a geographic map in the current Atlas serving/UI slice; see [R-02](requirements/r02-area-encounters.md).
 
