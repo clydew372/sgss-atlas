@@ -3,6 +3,14 @@
 
 
 ## 2026-10-06
+* **Progressive-discovery documentation:** Removed duplicated browser-presentation
+  detail from the serving architecture and routed readers to the encounter model,
+  location-formatting contract, and R-02. Corrected the model's Group C label
+  behavior to match the renderer, fixed the README's table description, and
+  removed an inaccurate “third line” claim from the Headbutt feature entry.
+  Read OKF v0.2 §§10–11, McConnell *Code Complete* ch. 32, and Fowler
+  *Refactoring* 2nd ed. ch. 2.
+
 * **Headbutt tree sprites:** Added the original Bulbagarden Archives Johto and
   Kanto HGSS Headbutt-tree sprites to matching Headbutt Location cells; areas
   outside those two region values retain the text-only label. The asset downloader
@@ -13,14 +21,15 @@
   World, image consistency, and accurate table encoding informed the change.
 * **Headbutt special-tree locations:** Atlas imports producer schema v11's
   nullable `special_tree_location` into `headbutt_encounter_areas`, serves it in
-  area/page detail, and renders it as the Group C divider's third line. The text
-  joins the Group C chart identity so differing cross-hack text never merges;
-  ordering still follows the group code. Pre-v11 rows stay `null`. Updated
-  R-02 AC-10, the Headbutt model partitions, the serving architecture, and the
-  stale Headbutt exclusion in the `rom-data-extraction` skill. Read Wiegers and
-  Beatty *Software Requirements* ch. 13, Richards/Ford *Fundamentals of
-  Software Architecture* ch. 26, McConnell *Code Complete* ch. 8, Beizer
-  *Software Testing Techniques* ch. 6, and Tidwell *Designing Interfaces* ch. 9.
+  area/page detail, and renders it below “Headbutt” in place of the Group C
+  label. The text joins the Group C chart identity so differing cross-hack text
+  never merges; ordering still follows the group code. Pre-v11 rows stay `null`.
+  Updated R-02 AC-10, the Headbutt model partitions, the serving architecture,
+  and the stale Headbutt exclusion in the `rom-data-extraction` skill. Read
+  Wiegers and Beatty *Software Requirements* ch. 13, Richards/Ford
+  *Fundamentals of Software Architecture* ch. 26, McConnell *Code Complete*
+  ch. 8, Beizer *Software Testing Techniques* ch. 6, and Tidwell *Designing
+  Interfaces* ch. 9.
 
 * **Progressive-discovery documentation:** Corrected the system concept's stale
   exclusion of Headbutt encounters and schema-v8 reference; Atlas serves the

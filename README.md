@@ -1,10 +1,10 @@
 # SGSS Atlas
 
 SGSS Atlas is a browser viewer for published area and wild-encounter data from
-the Pokémon Sacred Gold and Storm Silver ROM hacks. It presents both hacks'
-published encounter facts in one location table, reached through a flat Area
-selector. This is an area and encounter viewer, not a geographic map or general
-game guide.
+the Pokémon Sacred Gold and Storm Silver ROM hacks. It compares both hacks in
+a flat Area selector. Page-level entries and each visible floor or floor range
+render in separate encounter tables. This is an area and encounter viewer, not
+a geographic map or general game guide.
 
 The sibling [`sgss-data`](../sgss-data) project owns ROM extraction, schema,
 and attestation. Atlas imports its complete attested datasets, then stores and
