@@ -70,10 +70,12 @@ section paths; the underlying path remains unchanged.
 
 CSS uses resolved dark/medium/light/text colors for borders, frame, header,
 footer, and individual method dividers. Method divisions distinguish Surfing,
-Fishing, Rock Smash, Swarm, and Special Pokémon. Existing chart groups follow
-the selected table's source divider sequence; missing source categories append
-in deterministic order and intra-category chart order stays stable. Overlays
-remain separate method groups and their shares are unchanged. A source omitting
+Fishing, Rock Smash, Swarm, and Special Pokémon. Ground charts come first,
+followed by Headbutt, then the source-ordered non-water sections, Surfing,
+Fishing, and Special Pokémon. Missing source categories use deterministic order;
+intra-category chart order stays stable. Overlays remain separate method groups
+and their shares are unchanged.
+A source omitting
 time headings may use one header row only when all displayed split rows in that
 chart have three equal, present shares. If any split-time cell within one chart
 is missing or unequal, that chart keeps a Morning/Day/Night header and exact

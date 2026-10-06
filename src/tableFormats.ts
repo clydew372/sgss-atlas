@@ -93,10 +93,10 @@ export function locationPalette(name: string): LocationPalette {
 }
 
 const DEFAULT_SECTION_ORDER: readonly SectionKind[] = [
-  "surf",
-  "fishing",
   "rock_smash",
   "swarm",
+  "surf",
+  "fishing",
   "special",
 ];
 
@@ -105,14 +105,21 @@ export function orderChartsForLocation<T extends { readonly method: ChartMethod 
   charts: readonly T[],
   format: TableFormat,
 ): T[] {
-  const sections = [
+  const sourceSections = [
     ...format.sectionOrder,
     ...DEFAULT_SECTION_ORDER.filter((kind) => !format.sectionOrder.includes(kind)),
   ];
+  const sections = [
+    ...sourceSections.filter((kind) => kind !== "surf" && kind !== "fishing" && kind !== "special"),
+    "surf",
+    "fishing",
+    "special",
+  ];
   const rank = (method: ChartMethod): number => {
+    if (method.kind === "headbutt") return 0;
     const section = encounterMethod(method)?.section;
     if (section === "ground") return -1;
-    return section === undefined ? sections.length : sections.indexOf(section);
+    return section === undefined ? sections.length + 1 : sections.indexOf(section) + 1;
   };
   return [...charts].sort((left, right) => rank(left.method) - rank(right.method));
 }

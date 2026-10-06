@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { methodKey, sourceChartMethod } from "./encounterMethods";
+import { headbuttChartMethod, methodKey, sourceChartMethod } from "./encounterMethods";
 import { FALLBACK_FORMAT, orderChartsForLocation, tableFormatFor } from "./tableFormats";
 
 // Page ids and headings come from the pinned Bulbapedia revisions in
@@ -57,30 +57,29 @@ describe("tableFormatFor", () => {
 });
 
 describe("source divider ordering", () => {
-  test("puts Mt. Silver 1F special methods before water methods, without disturbing rod order", () => {
+  test("places Headbutt before Surfing and Fishing, with Special Pokémon afterward", () => {
     const charts = [
-      "cave",
-      "surf",
-      "old_rod",
-      "good_rod",
-      "super_rod",
-      "meridian_sound",
-      "pastoral_sound",
-      "unknown_method",
-    ].map((code) => ({ method: sourceChartMethod(code) }));
-    // Mt. Silver Cave revision 4554313 places 1F charts in this source order.
+      sourceChartMethod("cave"),
+      sourceChartMethod("surf"),
+      sourceChartMethod("old_rod"),
+      sourceChartMethod("good_rod"),
+      sourceChartMethod("super_rod"),
+      sourceChartMethod("meridian_sound"),
+      sourceChartMethod("pastoral_sound"),
+      headbuttChartMethod("a", null, null),
+      sourceChartMethod("unknown_method"),
+    ].map((method) => ({ method }));
     expect(
-      orderChartsForLocation(charts, tableFormatFor(MT_SILVER_CAVE, ["1F"])).map(({ method }) =>
-        methodKey(method),
-      ),
+      orderChartsForLocation(charts, FALLBACK_FORMAT).map(({ method }) => methodKey(method)),
     ).toEqual([
       "cave",
-      "meridian_sound",
-      "pastoral_sound",
+      "headbutt_group_a",
       "surf",
       "old_rod",
       "good_rod",
       "super_rod",
+      "meridian_sound",
+      "pastoral_sound",
       "unknown_method",
     ]);
     expect(charts.map(({ method }) => methodKey(method))).toEqual([
@@ -91,6 +90,7 @@ describe("source divider ordering", () => {
       "super_rod",
       "meridian_sound",
       "pastoral_sound",
+      "headbutt_group_a",
       "unknown_method",
     ]);
   });
