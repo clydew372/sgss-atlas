@@ -50,7 +50,12 @@ function memberSignature(member: ZoneGroup): unknown {
   const charts = buildCombinedEncounterCharts(
     entries.map(({ dataset, detail }) => ({
       hack: dataset.game.hack,
-      slots: areaChartSlots(detail),
+      slots: areaChartSlots(
+        detail,
+        detail.area.region === "johto" || detail.area.region === "kanto"
+          ? detail.area.region
+          : null,
+      ),
     })),
   );
   return {

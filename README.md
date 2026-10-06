@@ -55,8 +55,9 @@ verification gates.
 
 Course project for CSCE 3420, Internet Programming. ROM images and extracted ROM
 artwork are not redistributed. The browser bundles canonical Bulbagarden Archives
-Pokémon, method, and time icons. Original source URLs, dimensions, and checksums
-are recorded in `public/pokemon-sprites/bulbagarden/manifest.json` and
+Pokémon, method, time, and regional Headbutt-tree icons. Original source URLs,
+dimensions, and checksums are recorded in
+`public/pokemon-sprites/bulbagarden/manifest.json` and
 `public/encounter-icons/bulbagarden/manifest.json`. Badge palettes are decorative
 Generation IV wiki styling, not assertions about the hacks' Pokémon types.
 

@@ -3,6 +3,7 @@ import type { SectionKind, TableFormat } from "./tableFormats";
 
 export type EncounterCategory = "normal" | "sound" | "swarm";
 
+export type HeadbuttTreeRegion = "johto" | "kanto";
 export type ChartMethod =
   | { readonly kind: "source"; readonly code: string }
   | {
@@ -10,6 +11,8 @@ export type ChartMethod =
       readonly group: HeadbuttGroup["group"];
       /** Where this group's trees are; producer-published for special-tree Group C only. */
       readonly treeLocation: string | null;
+      /** Bulbapedia's tree sprite variant; null when the area has no Johto/Kanto region. */
+      readonly treeRegion: HeadbuttTreeRegion | null;
     };
 
 export function sourceChartMethod(code: string): ChartMethod {
@@ -19,8 +22,9 @@ export function sourceChartMethod(code: string): ChartMethod {
 export function headbuttChartMethod(
   group: HeadbuttGroup["group"],
   treeLocation: string | null,
+  treeRegion: HeadbuttTreeRegion | null,
 ): ChartMethod {
-  return { kind: "headbutt", group, treeLocation };
+  return { kind: "headbutt", group, treeLocation, treeRegion };
 }
 
 /** A chart method's source spelling; Headbutt groups use their generated group code. */
@@ -29,8 +33,8 @@ export function methodCode(method: ChartMethod): string {
 }
 
 /**
- * A chart method's identity. A published tree location is part of a Headbutt group's
- * identity, so groups whose trees are described differently never share a chart.
+ * A published tree location is part of Group C identity, so differing tree notes
+ * never share a chart. Region affects the local icon only.
  */
 export function methodKey(method: ChartMethod): string {
   const code = methodCode(method);

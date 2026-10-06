@@ -2,6 +2,17 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-06 — Match encounter table legend
+
+* Added Bulbapedia's small, bold, left-justified availability legend to each
+  wild encounter table footer.
+
+## 2026-10-06 — Add Headbutt tree sprites
+
+* Added Bulbapedia's Johto and Kanto HeartGold/SoulSilver tree sprites to the
+  wild encounter Location cells. Region-matched assets are served locally and
+  checksummed in the Bulbagarden asset manifest.
+
 ## 2026-10-06 — Show Headbutt special-tree locations
 
 * Producer schema v11 publishes where each zone's special (Group C) Headbutt

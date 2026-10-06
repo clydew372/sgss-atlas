@@ -228,8 +228,10 @@ See [data ownership](data-classification.md) and
 [interface entitlement](interface-information-budget.md).
 
 Table artwork and badge palettes are local, documented presentation assets, not
-producer facts. Provenance stays in the API; artwork sources stay in local manifests.
-Producer limitations below are historical observations, not newly attested counts.
+producer facts. Headbutt Location cells use region-matched Johto/Kanto tree
+sprites; all source URLs and checksums stay in the local asset manifest.
+Provenance stays in the API. Producer limitations below are historical observations,
+not newly attested counts.
 
 The producer's V1.05 `places` cross-check reports ROM/document disagreements
 for both retail datasets. Atlas preserves the producer's ROM-derived values and

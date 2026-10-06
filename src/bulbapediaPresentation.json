@@ -1989,6 +1989,16 @@
       "width": 30,
       "height": 30
     },
+    "headbutt_johto": {
+      "filename": "headbutt_johto.png",
+      "width": 20,
+      "height": 22
+    },
+    "headbutt_kanto": {
+      "filename": "headbutt_kanto.png",
+      "width": 20,
+      "height": 22
+    },
     "grass": {
       "filename": "grass.png",
       "width": 24,

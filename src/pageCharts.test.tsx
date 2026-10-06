@@ -165,6 +165,33 @@ describe("wild encounter chart categories", () => {
     expect(markup.indexOf("Pineco")).toBeGreaterThan(markup.indexOf("<small>Group B</small>"));
     expect(markup.indexOf("Heracross")).toBeGreaterThan(markup.indexOf("The four trees"));
   });
+  test("uses the Bulbapedia tree sprite for the area's region", () => {
+    const render = (detail: AreaDetail): string =>
+      renderToStaticMarkup(
+        <PageCharts
+          groups={{
+            pageLevel: [{ key: "trees", entries: [{ dataset: dataset("sacred_gold"), detail }] }],
+            sections: [],
+          }}
+          page={page}
+          datasets={[dataset("sacred_gold")]}
+        />,
+      );
+
+    expect(render(swarmDetail)).toContain("/encounter-icons/bulbagarden/headbutt_johto.png");
+    expect(
+      render({
+        ...swarmDetail,
+        area: { ...swarmDetail.area, region: "kanto" },
+      }),
+    ).toContain("/encounter-icons/bulbagarden/headbutt_kanto.png");
+    expect(
+      render({
+        ...swarmDetail,
+        area: { ...swarmDetail.area, region: "postgame" },
+      }),
+    ).not.toContain("/encounter-icons/bulbagarden/headbutt_");
+  });
 
   test("merges a Headbutt row only when both hacks describe the same trees", () => {
     const groupC = (location: string | null): AreaDetail => ({

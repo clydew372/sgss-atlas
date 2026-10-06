@@ -21,6 +21,9 @@ sources:
   - id: producer-room-identities
     resource: "scope: sibling sgss-data v9 room crosswalk; mapping commit ea261a0 and current receipt 092268a"
     title: Pinned Bulbapedia room labels correlated to HGSS map resources and ROM zones
+  - id: encounter-icon-manifest
+    resource: ../../../public/encounter-icons/bulbagarden/manifest.json
+    title: Bulbagarden table-artwork sources and checksums
 ---
 
 # Presentation boundary
@@ -102,8 +105,11 @@ Pinned `Catch/entryhs` location parameters supply optional walking labels and
 icons. Floor ranges are expanded for format lookup, including ranges inside
 `Catch/div`. Ground rows use the actual rendered floor/range and locally served
 stairs image; water, rods, and overlays keep their method presentation.
+Headbutt Location cells use the locally served Johto or Kanto tree sprite that
+matches the area's region; regions without a matching variant retain the text
+label without a sprite. The source files and checksums are recorded in the
+[Bulbagarden asset manifest](../../../public/encounter-icons/bulbagarden/manifest.json).
 Internal producer `cave` methods are not rewritten to make a tower look correct.
-The added icon uses the existing asset manifest/checksum workflow.
 
 # Testability
 

@@ -105,8 +105,13 @@ function MethodLocation({
   const code = methodCode(method);
   const location = methodLocation(method);
   const ground = location.ground ? walking : undefined;
+  const headbuttIcon =
+    method.kind === "headbutt" && method.treeRegion !== null
+      ? encounterPresentation.icons[`headbutt_${method.treeRegion}`]
+      : undefined;
   const icon =
     ground?.icon ??
+    headbuttIcon ??
     (Object.hasOwn(encounterPresentation.icons, code)
       ? encounterPresentation.icons[code]
       : undefined);
@@ -375,7 +380,12 @@ function prepareSectionCharts(sections: readonly EncounterSection[]): readonly P
       buildCombinedEncounterCharts(
         section.entries.map(({ dataset, detail }) => ({
           hack: dataset.game.hack,
-          slots: areaChartSlots(detail),
+          slots: areaChartSlots(
+            detail,
+            detail.area.region === "johto" || detail.area.region === "kanto"
+              ? detail.area.region
+              : null,
+          ),
         })),
       ),
       section.format,

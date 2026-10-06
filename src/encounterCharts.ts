@@ -6,6 +6,7 @@ import {
   methodRank,
   sourceChartMethod,
   type ChartMethod,
+  type HeadbuttTreeRegion,
 } from "./encounterMethods";
 import { compareHacks } from "./hacks";
 export const SPLIT_TIMES = ["morning", "day", "night"] as const;
@@ -24,6 +25,7 @@ export function sourceChartSlot(slot: EncounterSlot): ChartSlot {
  */
 export function areaChartSlots(
   detail: Pick<AreaDetail, "encounters" | "headbutt_encounters">,
+  treeRegion: HeadbuttTreeRegion | null = null,
 ): readonly ChartSlot[] {
   const headbutt = detail.headbutt_encounters;
   return [
@@ -32,6 +34,7 @@ export function areaChartSlots(
       const method = headbuttChartMethod(
         group.group,
         group.group === "c" ? headbutt.special_tree_location : null,
+        treeRegion,
       );
       return group.slots.map((slot) => ({
         slot: slot.slot,

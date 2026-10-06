@@ -3,6 +3,14 @@
 
 
 ## 2026-10-06
+* **Headbutt tree sprites:** Added the original Bulbagarden Archives Johto and
+  Kanto HGSS Headbutt-tree sprites to matching Headbutt Location cells; areas
+  outside those two region values retain the text-only label. The asset downloader
+  now retrieves and verifies both 20×22 thumbnails, and the manifest records
+  their source URLs and checksums. A rendered-table test covers both variants
+  and the no-variant fallback. Read Norman *The Design of Everyday Things*
+  ch. 1 and Tidwell *Designing Interfaces* chs. 5 and 9; the Knowledge in the
+  World, image consistency, and accurate table encoding informed the change.
 * **Headbutt special-tree locations:** Atlas imports producer schema v11's
   nullable `special_tree_location` into `headbutt_encounter_areas`, serves it in
   area/page detail, and renders it as the Group C divider's third line. The text
