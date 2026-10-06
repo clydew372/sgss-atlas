@@ -1,4 +1,4 @@
-import type { AreaDetail, EncounterSlot, Hack, SlotSpecies } from "./api";
+import type { AreaDetail, DatasetIdentity, EncounterSlot, Hack, SlotSpecies } from "./api";
 import {
   headbuttChartMethod,
   methodCode,
@@ -47,6 +47,22 @@ export function areaChartSlots(
       }));
     }) ?? []),
   ];
+}
+
+export function areaChartEntry({
+  dataset,
+  detail,
+}: {
+  readonly dataset: DatasetIdentity;
+  readonly detail: AreaDetail;
+}): { readonly hack: Hack; readonly slots: readonly ChartSlot[] } {
+  return {
+    hack: dataset.game.hack,
+    slots: areaChartSlots(
+      detail,
+      detail.area.region === "johto" || detail.area.region === "kanto" ? detail.area.region : null,
+    ),
+  };
 }
 
 export interface CombinedEncounterChart extends Omit<EncounterChart, "rows"> {

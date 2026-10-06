@@ -2,6 +2,16 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-06 — Share chart and Archives URL policies
+
+* Extracted the area-to-chart input conversion for floor comparison and page
+  rendering, and the parsed Archives HTTPS-host predicate for both asset
+  downloaders. URL construction, guard order, messages, and separate local
+  manifest verification remain unchanged.
+* Chart consumer tests and floor/render smoke preserve paired 10% shares,
+  Group C location splits, and region artwork. Nine URL boundary cases and
+  both offline asset checks passed.
+
 ## 2026-10-06 — Match encounter table legend
 
 * Added Bulbapedia's small, bold, left-justified availability legend to each

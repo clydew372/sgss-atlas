@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { isArchivesHttpsUrl } from "./bulbagarden-url";
 
 type ImageRecord = {
   speciesId: number;
@@ -85,8 +86,7 @@ function requireImageRecord(record: ImageRecord, expectedId: number): void {
     record.form !== 0 ||
     record.filename !== filename ||
     record.sourceFileTitle !== expectedTitle ||
-    originalUrl.protocol !== "https:" ||
-    originalUrl.hostname !== "archives.bulbagarden.net" ||
+    !isArchivesHttpsUrl(originalUrl) ||
     record.mime !== "image/png" ||
     record.width !== 32 ||
     record.height !== 32 ||
@@ -197,13 +197,10 @@ async function resolveBatch(speciesIds: number[]): Promise<Map<number, ApiImageM
     } catch (error) {
       throw new Error(`${pageTitle}: Archives URLs are malformed`, { cause: error });
     }
-    if (originalUrl.protocol !== "https:" || originalUrl.hostname !== "archives.bulbagarden.net") {
+    if (!isArchivesHttpsUrl(originalUrl)) {
       throw new Error(`${pageTitle}: original URL is outside Archives Bulbagarden`);
     }
-    if (
-      descriptionUrl.protocol !== "https:" ||
-      descriptionUrl.hostname !== "archives.bulbagarden.net"
-    ) {
+    if (!isArchivesHttpsUrl(descriptionUrl)) {
       throw new Error(`${pageTitle}: description URL is outside Archives Bulbagarden`);
     }
     resolved.set(speciesId, image);

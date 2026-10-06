@@ -3,7 +3,7 @@ import { Fragment, useId, useState } from "react";
 import { type DatasetIdentity, type LocationSummary, type SlotSpecies } from "./api";
 import presentation from "./bulbapediaPresentation.json";
 import {
-  areaChartSlots,
+  areaChartEntry,
   buildCombinedEncounterCharts,
   chartIdentity,
   formatBasisPoints,
@@ -377,17 +377,7 @@ function prepareSectionCharts(sections: readonly EncounterSection[]): readonly P
   return sections.map((section) => ({
     ...section,
     charts: orderChartsForLocation(
-      buildCombinedEncounterCharts(
-        section.entries.map(({ dataset, detail }) => ({
-          hack: dataset.game.hack,
-          slots: areaChartSlots(
-            detail,
-            detail.area.region === "johto" || detail.area.region === "kanto"
-              ? detail.area.region
-              : null,
-          ),
-        })),
-      ),
+      buildCombinedEncounterCharts(section.entries.map(areaChartEntry)),
       section.format,
     ),
   }));

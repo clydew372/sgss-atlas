@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { isArchivesHttpsUrl } from "./bulbagarden-url";
 
 type IconDefinition = {
   key: string;
@@ -263,7 +264,7 @@ function parseImageMetadata(payload: unknown, expectedTitle: string): ImageMetad
     throw new Error(`${expectedTitle}: Archives returned incomplete image metadata`);
   }
   const parsedUrl = new URL(originalUrl);
-  if (parsedUrl.protocol !== "https:" || parsedUrl.hostname !== "archives.bulbagarden.net") {
+  if (!isArchivesHttpsUrl(parsedUrl)) {
     throw new Error(`${expectedTitle}: image URL is not on the Archives HTTPS host`);
   }
   const sourceSha1 = originalSha1.toLowerCase();
@@ -313,10 +314,7 @@ async function resolveImage(
       `${definition.sourceFileTitle}: Archives did not return the requested thumbnail`,
     );
   const parsedImageUrl = new URL(imageUrl);
-  if (
-    parsedImageUrl.protocol !== "https:" ||
-    parsedImageUrl.hostname !== "archives.bulbagarden.net"
-  ) {
+  if (!isArchivesHttpsUrl(parsedImageUrl)) {
     throw new Error(
       `${definition.sourceFileTitle}: requested image URL is not on the Archives HTTPS host`,
     );

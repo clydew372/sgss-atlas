@@ -1,5 +1,5 @@
 import type { LocationSummary } from "./api";
-import { areaChartSlots, buildCombinedEncounterCharts } from "./encounterCharts";
+import { areaChartEntry, buildCombinedEncounterCharts } from "./encounterCharts";
 import { type SectionGroup, type ZoneGroup } from "./locationPages";
 import { tableFormatFor, type TableFormat } from "./tableFormats";
 
@@ -47,17 +47,7 @@ function memberSignature(member: ZoneGroup): unknown {
   const entries = [...member.entries].sort((left, right) =>
     left.dataset.game.hack.localeCompare(right.dataset.game.hack),
   );
-  const charts = buildCombinedEncounterCharts(
-    entries.map(({ dataset, detail }) => ({
-      hack: dataset.game.hack,
-      slots: areaChartSlots(
-        detail,
-        detail.area.region === "johto" || detail.area.region === "kanto"
-          ? detail.area.region
-          : null,
-      ),
-    })),
-  );
+  const charts = buildCombinedEncounterCharts(entries.map(areaChartEntry));
   return {
     datasets: entries.map(({ dataset }) => dataset),
     statuses: entries.map(({ detail }) => ({

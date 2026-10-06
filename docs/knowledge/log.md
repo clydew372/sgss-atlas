@@ -3,6 +3,28 @@
 
 
 ## 2026-10-06
+
+* **Shared chart projection and Archives URL policy:** Extracted the common
+  dataset/detail-to-chart input conversion and replaced five equivalent
+  parsed Archives HTTPS/exact-host checks with one script utility. URL parsing,
+  error order/text, floor status signatures, chart ordering, and the distinct
+  local manifest regex remain unchanged. 128 Bun tests, formatting/lint/type
+  checks, OKF validation, frontend build, nine URL boundary cases, both offline
+  asset verifiers, and combined floor/render smoke passed. The synthetic
+  1440px/320px browser fixture showed an accessible `2F–3F` chart, paired
+  10% rates, tree-location dividers, region artwork, and a 296px horizontal
+  scroll region around the 500px table; it did not exercise live API loading.
+  Screenshot-only UI review flagged the sole range heading as absent visually
+  (it remains in the table's accessible name), rates as offscreen at 320px until
+  horizontal scrolling, and active-game presence as color-encoded in this
+  fixture. These presentation concerns are outside this refactor and were not
+  changed; keyboard/focus and live-data states were not reviewed. Read Fowler
+  *Refactoring* 2nd ed. chs. 2, 3, 6–9, 11; McConnell *Code Complete* ch. 7;
+  Richards/Ford *Fundamentals of Software Architecture* ch. 3; Beizer
+  *Software Testing Techniques* ch. 6; area-encounters and location-table-
+  formatting contracts; Tidwell *Designing Interfaces* chs. 4–6, 9; and Krug
+  *Don't Make Me Think* chs. 3, 10.
+
 * **Progressive-discovery documentation:** Removed duplicated browser-presentation
   detail from the serving architecture and routed readers to the encounter model,
   location-formatting contract, and R-02. Corrected the model's Group C label
