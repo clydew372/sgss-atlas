@@ -692,23 +692,35 @@ async fn insert_headbutt_encounters(
     insert_headbutt_slots(transaction, dataset_id, dataset).await
 }
 
+/// One validated Headbutt area prepared for insertion.
+struct HeadbuttAreaRow {
+    /// Producer area id, widened for PostgreSQL.
+    area_id: i32,
+    /// Normal Headbutt tree count, widened for PostgreSQL.
+    normal_tree_count: i32,
+    /// Special Headbutt tree count, widened for PostgreSQL.
+    special_tree_count: i32,
+    /// Field origins for the area's Headbutt facts.
+    provenance: serde_json::Value,
+}
+
 /// Insert per-area Headbutt tree counts and their source provenance.
 async fn insert_headbutt_areas(
     transaction: &mut Transaction<'_, Postgres>,
     dataset_id: DatasetId,
     dataset: &Dataset,
 ) -> anyhow::Result<()> {
-    let areas = dataset
+    let rows = dataset
         .headbutt_encounters
         .iter()
         .map(|area| {
-            Ok((
-                i32::from(area.area.get()),
-                i32::from(area.normal_tree_count.get()),
-                i32::from(area.special_tree_count.get()),
-                serde_json::to_value(&area.provenance)
+            Ok(HeadbuttAreaRow {
+                area_id: i32::from(area.area.get()),
+                normal_tree_count: i32::from(area.normal_tree_count.get()),
+                special_tree_count: i32::from(area.special_tree_count.get()),
+                provenance: serde_json::to_value(&area.provenance)
                     .context("serializing Headbutt encounter provenance")?,
-            ))
+            })
         })
         .collect::<anyhow::Result<Vec<_>>>()?;
     insert_batches(
@@ -716,13 +728,13 @@ async fn insert_headbutt_areas(
         "INSERT INTO headbutt_encounter_areas (
              dataset_id, area_id, normal_tree_count, special_tree_count, provenance
          ) ",
-        &areas,
-        |row, (area_id, normal_count, special_count, provenance)| {
+        &rows,
+        |row, area| {
             row.bind("dataset_id", *dataset_id.as_uuid())
-                .bind("area_id", area_id)
-                .bind("normal_tree_count", normal_count)
-                .bind("special_tree_count", special_count)
-                .bind("provenance", Json(provenance));
+                .bind("area_id", area.area_id)
+                .bind("normal_tree_count", area.normal_tree_count)
+                .bind("special_tree_count", area.special_tree_count)
+                .bind("provenance", Json(&area.provenance));
         },
         "inserting Headbutt encounter areas",
     )
@@ -760,27 +772,45 @@ async fn insert_headbutt_groups(
     Ok(())
 }
 
+/// One validated Headbutt slot prepared for insertion; `form_id` is always 0.
+struct HeadbuttSlotRow {
+    /// Producer area id, widened for PostgreSQL.
+    area_id: i32,
+    /// Headbutt group in schema spelling.
+    group_name: String,
+    /// Source slot position, widened for PostgreSQL.
+    slot_index: i16,
+    /// Producer slot share in integer basis points.
+    rate_bp: i16,
+    /// Producer species identifier, checked for database range.
+    species_id: i16,
+    /// Minimum producer encounter level, checked for database range.
+    min_level: i16,
+    /// Maximum producer encounter level, checked for database range.
+    max_level: i16,
+}
+
 /// Insert each published Headbutt slot in its source position.
 async fn insert_headbutt_slots(
     transaction: &mut Transaction<'_, Postgres>,
     dataset_id: DatasetId,
     dataset: &Dataset,
 ) -> anyhow::Result<()> {
-    let slots = dataset
+    let rows = dataset
         .headbutt_encounters
         .iter()
         .flat_map(|area| {
             area.groups.iter().flat_map(move |group| {
                 group.slots.iter().map(move |slot| {
-                    Ok((
-                        i32::from(area.area.get()),
-                        enum_text(&group.group)?,
-                        i16::from(slot.slot.get()),
-                        i16::try_from(slot.rate_bp.get())?,
-                        i16::try_from(slot.species.get())?,
-                        i16::try_from(slot.min_level.get())?,
-                        i16::try_from(slot.max_level.get())?,
-                    ))
+                    Ok(HeadbuttSlotRow {
+                        area_id: i32::from(area.area.get()),
+                        group_name: enum_text(&group.group)?,
+                        slot_index: i16::from(slot.slot.get()),
+                        rate_bp: i16::try_from(slot.rate_bp.get())?,
+                        species_id: i16::try_from(slot.species.get())?,
+                        min_level: i16::try_from(slot.min_level.get())?,
+                        max_level: i16::try_from(slot.max_level.get())?,
+                    })
                 })
             })
         })
@@ -790,17 +820,17 @@ async fn insert_headbutt_slots(
         "INSERT INTO headbutt_slots (
              dataset_id, area_id, group_name, slot_index, rate_bp, species_id, form_id, min_level, max_level
          ) ",
-        &slots,
-        |row, (area_id, group_name, slot, rate, species, minimum, maximum)| {
+        &rows,
+        |row, slot| {
             row.bind("dataset_id", *dataset_id.as_uuid())
-                .bind("area_id", area_id)
-                .bind("group_name", group_name)
-                .bind("slot_index", slot)
-                .bind("rate_bp", rate)
-                .bind("species_id", species)
+                .bind("area_id", slot.area_id)
+                .bind("group_name", &slot.group_name)
+                .bind("slot_index", slot.slot_index)
+                .bind("rate_bp", slot.rate_bp)
+                .bind("species_id", slot.species_id)
                 .bind("form_id", 0_i16)
-                .bind("min_level", minimum)
-                .bind("max_level", maximum);
+                .bind("min_level", slot.min_level)
+                .bind("max_level", slot.max_level);
         },
         "inserting Headbutt slots",
     )
