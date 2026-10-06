@@ -130,7 +130,7 @@ export function buildCombinedEncounterCharts(
   const orderedEntries = [...entries].sort((a, b) => compareHacks(a.hack, b.hack));
   for (const entry of orderedEntries) {
     for (const chart of buildEncounterCharts(entry.slots)) {
-      const key = chartKey(chart.method, chart.timeFamily, chart.times[0] ?? "");
+      const key = chartIdentity(chart);
       let combined = charts.get(key);
       if (combined === undefined) {
         combined = {
@@ -225,6 +225,18 @@ function chartKey(
   return JSON.stringify([methodKey(method), timeFamily, timeFamily === "other" ? time : ""]);
 }
 
+/** The source time literal identifying an `other`-family chart; empty for split and all-day charts. */
+export function otherTimeLiteral(chart: Pick<EncounterChart, "timeFamily" | "times">): string {
+  return chart.timeFamily === "other" ? (chart.times[0] ?? "") : "";
+}
+
+/** One chart's identity: method, time family, and its `other`-family time literal. */
+export function chartIdentity(
+  chart: Pick<EncounterChart, "method" | "timeFamily" | "times">,
+): string {
+  return chartKey(chart.method, chart.timeFamily, otherTimeLiteral(chart));
+}
+
 function speciesKey(species: SlotSpecies): string {
   return `${species.id}:${species.form}`;
 }
@@ -275,7 +287,7 @@ function compareCharts(
   return (
     compareMethods(left.method, right.method) ||
     familyRank[left.timeFamily] - familyRank[right.timeFamily] ||
-    compareText(left.times[0] ?? "", right.times[0] ?? "")
+    compareText(otherTimeLiteral(left), otherTimeLiteral(right))
   );
 }
 

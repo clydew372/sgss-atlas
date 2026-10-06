@@ -5,8 +5,10 @@ import presentation from "./bulbapediaPresentation.json";
 import {
   areaChartSlots,
   buildCombinedEncounterCharts,
+  chartIdentity,
   formatBasisPoints,
   formatLevels,
+  otherTimeLiteral,
   sharedTimeRate,
   SPLIT_TIMES,
   type CombinedEncounterChart,
@@ -220,6 +222,7 @@ function EncounterRateCells({
     );
   }
 
+  const time = otherTimeLiteral(chart);
   return (
     <td
       className="rate-cell unknown-time-rate"
@@ -227,9 +230,7 @@ function EncounterRateCells({
       colSpan={SPLIT_TIMES.length}
       title={rateTitle}
     >
-      {`${timeLabel(chart.times[0] ?? "")}: ${formatChartRate(
-        row.cells[chart.times[0] ?? ""]?.rateBp ?? 0,
-      )}`}
+      {`${timeLabel(time)}: ${formatChartRate(row.cells[time]?.rateBp ?? 0)}`}
     </td>
   );
 }
@@ -524,9 +525,7 @@ function EncounterCharts({
                       `${tableId}-method-${sectionIndex}-${category ?? "all"}`,
                       section.heading !== undefined ? floorId : null,
                     ).map(({ chart, divider, groups }, chartIndex) => (
-                      <Fragment
-                        key={`${methodKey(chart.method)}-${chart.timeFamily}-${chart.times[0] ?? ""}`}
-                      >
+                      <Fragment key={chartIdentity(chart)}>
                         {divider !== null && <MethodDividerRow divider={divider} />}
                         {chart.rows.map((row, rowIndex) => (
                           <EncounterChartRow
