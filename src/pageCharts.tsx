@@ -81,6 +81,9 @@ function PokemonSprite({
 const OVERLAY_DESCRIPTION =
   "Partial replacement slot shares, not encounter frequency or per-rod probability.";
 
+/** Pokémon, one Games cell per hack, Location, Levels, then one Rate cell per split time. */
+const ENCOUNTER_COLUMN_COUNT = 1 + HACKS.length + 1 + 1 + SPLIT_TIMES.length;
+
 function paletteStyle(name: string, prefix: string): React.CSSProperties {
   const palette = locationPalette(name);
   return {
@@ -337,7 +340,11 @@ function MethodDividerRow({
 }): React.JSX.Element {
   return (
     <tr className="method-row" data-div={divider.type}>
-      <th id={divider.id} colSpan={8} style={paletteStyle(divider.type, "div")}>
+      <th
+        id={divider.id}
+        colSpan={ENCOUNTER_COLUMN_COUNT}
+        style={paletteStyle(divider.type, "div")}
+      >
         {divider.subheading === null ? (
           divider.label
         ) : (
@@ -409,7 +416,7 @@ function EncounterTableHead({
         <th id={`${tableId}-pokemon`} scope="col" rowSpan={headingRows} className="pokemon-heading">
           Pokémon
         </th>
-        <th id={`${tableId}-games`} scope="colgroup" rowSpan={headingRows} colSpan={2}>
+        <th id={`${tableId}-games`} scope="colgroup" rowSpan={headingRows} colSpan={HACKS.length}>
           Games
         </th>
         <th id={`${tableId}-location`} scope="col" rowSpan={headingRows}>
@@ -485,7 +492,7 @@ function EncounterCharts({
         >
           <colgroup>
             <col />
-            <col span={2} />
+            <col span={HACKS.length} />
             <col />
             <col />
             <col span={SPLIT_TIMES.length} />
@@ -505,7 +512,7 @@ function EncounterCharts({
                     <th
                       scope="rowgroup"
                       id={floorId}
-                      colSpan={8}
+                      colSpan={ENCOUNTER_COLUMN_COUNT}
                       style={paletteStyle(section.format.theme, "location")}
                     >
                       {section.heading}
@@ -514,7 +521,7 @@ function EncounterCharts({
                 )}
                 {section.feedback?.map((message, feedbackIndex) => (
                   <tr className="feedback-row" key={`${message}-${feedbackIndex}`}>
-                    <td colSpan={8}>{message}</td>
+                    <td colSpan={ENCOUNTER_COLUMN_COUNT}>{message}</td>
                   </tr>
                 ))}
                 {categoryCharts.map(({ category, charts }) => (
@@ -550,7 +557,7 @@ function EncounterCharts({
           })}
           <tfoot aria-hidden="true">
             <tr>
-              <td colSpan={8} />
+              <td colSpan={ENCOUNTER_COLUMN_COUNT} />
             </tr>
           </tfoot>
         </table>

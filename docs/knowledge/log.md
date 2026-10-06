@@ -3,6 +3,18 @@
 
 ## 2026-10-06
 
+* **Fowler top-three smell refactor:** Replaced positional Headbutt area and
+  slot insertion tuples with named rows; added a served-facts comparison
+  against the producer fixture; centralized chart identity/time-literal access;
+  and derived encounter-table column spans from the hack and split-time lists.
+  The chart ordering test passes, all 108 Bun tests pass, and the rendered
+  encounter-table markup for Cerulean Cave, Azalea Town, and Bell Tower matched
+  the pre-edit capture byte-for-byte. Rust fmt/clippy/workspace tests and the
+  production build pass. The dedicated PostgreSQL lifecycle test passed; a
+  temporary `rate_bp`→slot-index bind mutation failed specifically at the
+  served-versus-producer facts assertion, then passed after restoration. Read
+  Fowler *Refactoring* 2e chs. 4, 6, and 7; the serving architecture.
+
 * **Independent floor encounter charts:** Each visible page-level or floor/range
   group now renders as its own accessible HTML table and horizontal-scroll
   region. Full ordinary and Headbutt chart facts, source states, and resolved
