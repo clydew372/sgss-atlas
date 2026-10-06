@@ -560,9 +560,17 @@ function EncounterCharts({
               </tbody>
             );
           })}
-          <tfoot aria-hidden="true">
+          <tfoot>
             <tr>
-              <td colSpan={ENCOUNTER_COLUMN_COUNT} />
+              <td colSpan={ENCOUNTER_COLUMN_COUNT}>
+                <small>
+                  <strong>
+                    A colored background means that the Pokémon can be found in this location in the
+                    specified game. A white background with a colored letter means that the Pokémon
+                    cannot be found here.
+                  </strong>
+                </small>
+              </td>
             </tr>
           </tfoot>
         </table>

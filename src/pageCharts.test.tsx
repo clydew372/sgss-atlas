@@ -137,6 +137,19 @@ describe("wild encounter chart categories", () => {
     expect(markup).toContain("Heracross");
   });
 
+  test("renders the Bulbapedia game-availability legend in encounter tables", () => {
+    const markup = renderToStaticMarkup(
+      <PageCharts
+        groups={{ pageLevel: [swarmGroup], sections: [] }}
+        page={page}
+        datasets={[dataset("sacred_gold")]}
+      />,
+    );
+    expect(markup).toContain(
+      "<small><strong>A colored background means that the Pokémon can be found in this location in the specified game. A white background with a colored letter means that the Pokémon cannot be found here.</strong></small>",
+    );
+  });
+
   test("renders Headbutt Group A and B labels but not the Group C label", () => {
     const markup = renderToStaticMarkup(
       <PageCharts

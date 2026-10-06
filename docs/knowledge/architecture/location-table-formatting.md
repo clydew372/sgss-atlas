@@ -74,9 +74,11 @@ remain separate method groups and their shares are unchanged. A source omitting
 time headings may use one header row only when all displayed split rows in that
 chart have three equal, present shares. If any split-time cell within one chart
 is missing or unequal, that chart keeps a Morning/Day/Night header and exact
-cells for each row. The two game columns remain Sacred Gold and Storm Silver;
-vanilla availability legend text is not copied because absence means no
-matching published row, not impossibility.
+cells for each row. The two game columns remain Sacred Gold and Storm Silver.
+The exact Bulbapedia availability legend appears as small, bold, left-justified
+text in every table footer, matching the Pallet Town source markup
+(`<small><b>…</b></small>`). This describes the displayed hack-specific
+availability labels; the data remains ROM-derived.
 
 `groupFloorTables` compares each member's complete paired visible chart
 projection, including ordinary and Headbutt slots, dataset/source states, and

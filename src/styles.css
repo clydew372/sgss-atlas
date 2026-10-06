@@ -226,6 +226,13 @@ button {
   color: #626b78;
 }
 
+.encounter-chart tfoot td {
+  background: var(--location-light);
+  border-bottom-left-radius: 10px;
+  border-bottom-right-radius: 10px;
+  color: var(--location-text);
+  text-align: left;
+}
 .encounter-chart .pokemon-cell {
   font-weight: 400;
   white-space: nowrap;
@@ -305,18 +312,6 @@ button {
 
 .encounter-chart .absent-rate {
   font-weight: 600;
-}
-
-.encounter-chart tfoot td {
-  background: var(--location-light);
-  border: 0;
-  height: 0.35rem;
-  padding: 0;
-}
-
-.encounter-chart tfoot td {
-  border-bottom-left-radius: 10px;
-  border-bottom-right-radius: 10px;
 }
 
 @media (max-width: 22rem) {
