@@ -84,6 +84,9 @@ Bell Tower therefore renders 2F–3F, 4F–5F, 6F, 7F–9F, and 10F as independe
 tables, not vanilla's single 2F–10F display: 5F/6F swarm species and 9F/10F
 levels differ. Member slots, source evidence, and rates stay separate; grouping
 only places the original member sections under one floor-range chart.
+Location headings are rendered only when a page has multiple floor/room chart
+groups; a lone room keeps its table without a redundant heading. The source
+path remains available in the table's accessible label.
 Celestial Tower is a layout reference only, never
 an SGSS factual or floor-grouping oracle.
 

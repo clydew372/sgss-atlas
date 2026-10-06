@@ -124,7 +124,11 @@ export function pageEncounterSections(
   if (pageSections.length > 0) {
     chartGroups.push({ label: page.canonical_title, sections: pageSections });
   }
-  for (const floorTable of groupFloorTables(groups.sections, page)) {
+  const floorTables = groupFloorTables(groups.sections, page).filter(({ members }) =>
+    members.some(hasRenderableContent),
+  );
+  for (const floorTable of floorTables) {
+    const showLocationHeading = floorTables.length > 1;
     const floorSections: EncounterSection[] = [];
     const { heading, floorLabel, sections: sourceSections, members: sectionMembers } = floorTable;
     const locationHeading = floorLabel ?? heading;
@@ -159,7 +163,7 @@ export function pageEncounterSections(
     if (floorSections.length > 0) {
       chartGroups.push({
         label: `${page.canonical_title} · ${locationHeading}`,
-        heading: locationHeading,
+        ...(showLocationHeading ? { heading: locationHeading } : {}),
         sections: floorSections,
       });
     }

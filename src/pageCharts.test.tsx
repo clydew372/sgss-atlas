@@ -236,6 +236,29 @@ const emptyFloor: SectionGroup = {
   datasets: [dataset("sacred_gold")],
   members: [],
 };
+describe("section heading presentation", () => {
+  test("omits Dragon's Den's lone room heading", () => {
+    const sourceSection = floorSection("Main room", 8, swarmSlot);
+    const section = {
+      ...sourceSection,
+      section: {
+        ...sourceSection.section,
+        heading_path: ["Dragon's Den", "In the games", "Main room"],
+      },
+    };
+    const markup = renderToStaticMarkup(
+      <PageCharts
+        groups={{ pageLevel: [], sections: [section] }}
+        page={{ ...page, page_id: 16590, canonical_title: "Dragon's Den", revision_id: "4587224" }}
+        datasets={[dataset("sacred_gold")]}
+      />,
+    );
+
+    expect(markup).not.toContain('<h3 class="encounter-table-heading">');
+    expect(markup).not.toContain("In the games → Main room</h3>");
+    expect(markup).toContain('aria-label="Dragon&#x27;s Den');
+  });
+});
 
 const groups: LocationPageGroups = {
   pageLevel: [],
@@ -644,7 +667,7 @@ describe("source and generated Headbutt identity collisions", () => {
 });
 
 describe("encounter table header associations", () => {
-  test("floor heading stays above the table while row rates reference table headers", () => {
+  test("single-room table keeps row rates linked to table headers", () => {
     const section = { ...emptyFloor.section, area_ids: [7] };
     const detail: AreaDetail = {
       ...swarmDetail,
@@ -689,8 +712,9 @@ describe("encounter table header associations", () => {
     const rateColumnId = markup.match(/<th id="([^"]+)"[^>]*>Rate<\/th>/)?.[1];
     const timeId = markup.match(/<th id="([^"]+)"[^>]*class="time-heading morning-heading"/)?.[1];
     const methodId = markup.match(/<tr class="method-row"[^>]*>[\s\S]*?<th id="([^"]+)"/)?.[1];
-    const floorHeading = markup.indexOf('<h3 class="encounter-table-heading">1F</h3>');
-    const tableStart = markup.indexOf('<table class="encounter-chart"');
+    const hasRedundantLocationHeading = markup.includes(
+      '<h3 class="encounter-table-heading">1F</h3>',
+    );
     if (
       rowId === undefined ||
       rateColumnId === undefined ||
@@ -699,8 +723,7 @@ describe("encounter table header associations", () => {
     ) {
       throw new Error("The rendered table omitted a required column or method header");
     }
-    expect(floorHeading).toBeGreaterThanOrEqual(0);
-    expect(floorHeading).toBeLessThan(tableStart);
+    expect(hasRedundantLocationHeading).toBe(false);
     expect(markup).not.toContain('class="location-row"');
     expect(rateHeaders).toContain(rowId);
     expect(rateHeaders).toContain(rateColumnId);

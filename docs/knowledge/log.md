@@ -3,6 +3,16 @@
 
 ## 2026-10-06
 
+* **Omit lone-room headings:** Suppressed the external room heading when a
+  location has only one rendered floor/room group; multi-room floor headings
+  remain. Regression coverage checks Dragon's Den and multiple floors. Frontend
+  checks, build, OKF validation, and the full commit gate passed. The running
+  Atlas surface showed Dragon's Den without the room heading and Bell Tower
+  with all four floor headings. Debt/drift sweep found no recurring smell or
+  record mismatch; no rule, suppression, or measured path changed. Read Krug
+  *Don't Make Me Think* ch. 3 and Tidwell *Designing Interfaces* ch. 4.
+
+
 * **Fowler top-three smell refactor:** Replaced positional Headbutt area and
   slot insertion tuples with named rows; added a served-facts comparison
   against the producer fixture; centralized chart identity/time-literal access;
