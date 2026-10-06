@@ -101,6 +101,17 @@ function headingFor(floors: readonly Floor[]): string {
     : `${first.label}–${last.label}`;
 }
 
+function displayHeading(section: SectionGroup, floor: Floor | null): string {
+  if (floor !== null) return floor.label;
+  const leaf = section.section.heading_path.at(-1);
+  if (leaf === undefined) return "";
+  const qualifiedFloor = /^((?:B\d+|\d+)F)\b/i.exec(leaf);
+  return (
+    qualifiedFloor?.[1] ??
+    section.section.heading_path.filter((part) => part !== "Layout").join(" → ")
+  );
+}
+
 function floorTable(
   section: SectionGroup,
   floor: Floor | null,
@@ -122,7 +133,7 @@ function floorTable(
       sections.length === 1
         ? section.key
         : `floor-range:${sections.map(({ key }) => key).join("|")}`,
-    heading: sections.length === 1 ? section.section.heading_path.join(" → ") : (floorLabel ?? ""),
+    heading: sections.length === 1 ? displayHeading(section, floor) : (floorLabel ?? ""),
     floorLabel,
     sections,
     members: section.members,

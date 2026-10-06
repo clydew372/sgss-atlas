@@ -29,11 +29,14 @@ describe("tableFormatFor", () => {
     expect(tableFormatFor(ICE_PATH, ["Layout", "B1F"]).heading).toEqual(["1F and B1F"]);
   });
 
-  test("matches a section whose heading qualifies the table's floor", () => {
+  test("uses 1F layout for the section before the rival battle", () => {
     expect(tableFormatFor(BURNED_TOWER, ["Layout", "1F before rival battle"])).toMatchObject({
       heading: ["1F"],
+      covers: ["1F"],
       timeRow: false,
     });
+  });
+  test("keeps the separate B1F layout", () => {
     expect(tableFormatFor(BURNED_TOWER, ["Layout", "B1F"])).toMatchObject({
       heading: ["B1F"],
       timeRow: true,

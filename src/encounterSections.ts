@@ -103,7 +103,14 @@ export function pageEncounterSections(
     const ids = areaIds ?? [group.entries[0]?.detail.area.id];
     return [
       page.canonical_title,
-      ...(path === undefined ? [] : [path.join(" → ")]),
+      ...(path === undefined
+        ? []
+        : [
+            path
+              .map((part) => (part === "Layout" ? null : part))
+              .filter((part): part is string => part !== null)
+              .join(" → "),
+          ]),
       ...(multipleMembers ? [`${ids.length > 1 ? "Zones" : "Zone"} ${ids.join(", ")}`] : []),
     ].join(" · ");
   };
@@ -132,8 +139,8 @@ export function pageEncounterSections(
     const floorSections: EncounterSection[] = [];
     const { heading, floorLabel, sections: sourceSections, members: sectionMembers } = floorTable;
     const locationHeading = floorLabel ?? heading;
-    const sourcePaths = sourceSections
-      .map(({ section }) => section.heading_path.join(" → "))
+    const displayPath = sourceSections
+      .map(({ section }) => section.heading_path.filter((part) => part !== "Layout").join(" → "))
       .join(" | ");
     const owners = sourceSections[0]?.datasets ?? [];
     const format = floorDisplayFormat(floorTable);
@@ -141,13 +148,13 @@ export function pageEncounterSections(
       .filter((dataset) => !owners.some((owner) => owner.id === dataset.id))
       .map(
         (dataset) =>
-          `${locationHeading} · ${sourcePaths} · ${hackName(dataset.game.hack)}: This section is not published in the selected dataset.`,
+          `${locationHeading} · ${displayPath} · ${hackName(dataset.game.hack)}: This section is not published in the selected dataset.`,
       );
     // A section with no visible members has no encounter-table content to render.
     // In particular, do not replace filtered no-table rows with a placeholder row.
     sectionMembers.forEach((group, memberIndex) => {
       const areaIds = memberAreaIds(sourceSections, memberIndex);
-      const label = memberLabel(group, [sourcePaths], areaIds);
+      const label = memberLabel(group, [displayPath], areaIds);
       const memberMessages = memberFeedback(group, label, datasets);
       const feedback = [...(memberIndex === 0 ? missingOwners : []), ...memberMessages];
       if (!hasRenderableContent(group)) return;

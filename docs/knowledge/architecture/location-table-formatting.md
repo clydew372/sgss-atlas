@@ -57,6 +57,12 @@ subareas: it uses the article's land infobox theme, not a guessed
 Peak/Desert/Wetland. Unknown page/revision and no-HGSS-table cases use
 `Catch/header`'s road default.
 
+Displayed section headings use the actual floor label when a source section
+qualifies that floor with extra text (for example, `1F before rival battle`).
+The complete producer heading path remains the section identity and format
+lookup input. The `Layout` section label is omitted from all visible table
+section paths; the underlying path remains unchanged.
+
 ## Rendering
 
 CSS uses resolved dark/medium/light/text colors for borders, frame, header,

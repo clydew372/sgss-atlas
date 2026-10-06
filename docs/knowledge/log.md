@@ -2,6 +2,14 @@
 
 
 ## 2026-10-06
+* **Clarify rendered section paths:** Qualified floor headings now display the
+  floor label while preserving the producer heading path for identity and
+  format lookup. Removed the non-informative `Layout` path component from
+  visible encounter labels and missing-section feedback. Regression cases
+  preserve distinct floor layouts. Read McConnell *Code Complete* ch. 7,
+  Beizer *Software Testing Techniques* ch. 10 and Tidwell *Designing
+  Interfaces* ch. 4.
+
 
 * **Omit lone-room headings:** Suppressed the external room heading when a
   location has only one rendered floor/room group; multi-room floor headings
