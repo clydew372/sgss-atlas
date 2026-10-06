@@ -5,12 +5,7 @@ import { type LoadState, useAsyncResource } from "./asyncResource";
 import { HACKS, hackName } from "./hacks";
 import { type LocationChoice } from "./locationPages";
 import { MemberCharts, PageCharts } from "./pageCharts";
-import {
-  loadLocationChoices,
-  loadPairedDetail,
-  type PairedDetail,
-  type PairedLocations,
-} from "./pairedLoads";
+import { loadLocationChoices, loadPairedDetail, type PairedDetail } from "./pairedLoads";
 import { FALLBACK_FORMAT } from "./tableFormats";
 
 const EMPTY_DATASETS: readonly DatasetIdentity[] = [];
@@ -19,19 +14,14 @@ function EncounterDetailSection({
   detailState,
   datasets,
   choice,
-  selectionKey,
   onRetry,
 }: {
   readonly detailState: LoadState<PairedDetail>;
   readonly datasets: readonly DatasetIdentity[];
   readonly choice: LocationChoice | null;
-  readonly selectionKey: string | null;
   readonly onRetry: () => void;
 }): React.JSX.Element {
-  const ready =
-    choice !== null && detailState.kind === "ready" && detailState.value.key === selectionKey
-      ? detailState.value
-      : null;
+  const ready = choice !== null && detailState.kind === "ready" ? detailState.value : null;
   return (
     <section aria-labelledby="detail-heading">
       <h2 id="detail-heading">Wild Pokémon</h2>
@@ -100,24 +90,24 @@ export function App(): React.JSX.Element {
     datasetState.kind === "ready" && datasets.length > 0
       ? JSON.stringify([refreshEpoch, datasets.map(({ id, game }) => [id, game.hack])])
       : null;
-  const locationState = useAsyncResource<PairedLocations>(
+  const locationState = useAsyncResource<readonly LocationChoice[]>(
     listKey,
     useCallback(
-      () => (listKey === null ? null : loadLocationChoices(datasets, listKey)),
+      () => (listKey === null ? null : loadLocationChoices(datasets)),
       [datasets, listKey],
     ),
   );
-  const matchingLocations = locationState.kind === "ready" && locationState.value.key === listKey;
-  const choices = matchingLocations ? locationState.value.choices : [];
+  const locationsReady = locationState.kind === "ready";
+  const choices = locationState.kind === "ready" ? locationState.value : [];
   const choice = choices.find((candidate) => candidate.key === selectedKey) ?? choices[0] ?? null;
   useEffect(() => {
-    if (matchingLocations) setSelectedKey(choice?.key ?? "");
-  }, [matchingLocations, choice?.key]);
+    if (locationsReady) setSelectedKey(choice?.key ?? "");
+  }, [locationsReady, choice?.key]);
   const detailKey = choice === null ? null : JSON.stringify([listKey, choice.key]);
   const detailState = useAsyncResource<PairedDetail>(
     detailKey,
     useCallback(
-      () => (choice === null || detailKey === null ? null : loadPairedDetail(choice, detailKey)),
+      () => (choice === null || detailKey === null ? null : loadPairedDetail(choice)),
       [choice, detailKey],
     ),
   );
@@ -142,7 +132,7 @@ export function App(): React.JSX.Element {
             Area
             <select
               value={choice?.key ?? ""}
-              disabled={!matchingLocations || choices.length === 0}
+              disabled={!locationsReady || choices.length === 0}
               onChange={(event) => {
                 setSelectedKey(event.currentTarget.value);
               }}
@@ -197,7 +187,7 @@ export function App(): React.JSX.Element {
               </button>
             </p>
           )}
-          {matchingLocations && choices.length === 0 && (
+          {locationsReady && choices.length === 0 && (
             <p role="status">
               No areas with published encounter slots are available in the published datasets.
             </p>
@@ -208,7 +198,6 @@ export function App(): React.JSX.Element {
         detailState={detailState}
         datasets={datasets}
         choice={choice}
-        selectionKey={detailKey}
         onRetry={retry}
       />
     </main>

@@ -10,14 +10,9 @@ import {
   type ZoneGroup,
 } from "./locationPages";
 
-export interface PairedLocations {
-  readonly key: string;
-  readonly choices: readonly LocationChoice[];
-}
-
 export type PairedDetail =
-  | { readonly key: string; readonly kind: "page"; readonly groups: LocationPageGroups }
-  | { readonly key: string; readonly kind: "zone"; readonly group: ZoneGroup };
+  | { readonly kind: "page"; readonly groups: LocationPageGroups }
+  | { readonly kind: "zone"; readonly group: ZoneGroup };
 
 export function failureMessage(error: unknown): string {
   return error instanceof ApiError ? error.message : "The request could not be completed.";
@@ -36,8 +31,7 @@ async function withHackFailurePrefix<T>(
 
 export function loadLocationChoices(
   datasets: readonly DatasetIdentity[],
-  key: string,
-): Promise<PairedLocations> {
+): Promise<readonly LocationChoice[]> {
   return Promise.all(
     datasets.map((dataset) =>
       withHackFailurePrefix(dataset, async () => ({
@@ -45,16 +39,15 @@ export function loadLocationChoices(
         index: await fetchLocations(dataset),
       })),
     ),
-  ).then((lists) => ({ key, choices: buildLocationChoices(lists) }));
+  ).then((lists) => buildLocationChoices(lists));
 }
 
-export function loadPairedDetail(choice: LocationChoice, key: string): Promise<PairedDetail> {
-  return choice.kind === "page" ? loadPageDetail(choice, key) : loadZoneDetail(choice, key);
+export function loadPairedDetail(choice: LocationChoice): Promise<PairedDetail> {
+  return choice.kind === "page" ? loadPageDetail(choice) : loadZoneDetail(choice);
 }
 
 async function loadPageDetail(
   choice: Extract<LocationChoice, { readonly kind: "page" }>,
-  key: string,
 ): Promise<PairedDetail> {
   const entries = await Promise.all(
     choice.datasets.map((dataset) =>
@@ -67,12 +60,11 @@ async function loadPageDetail(
       }),
     ),
   );
-  return { key, kind: "page", groups: groupLocationDetails(entries) };
+  return { kind: "page", groups: groupLocationDetails(entries) };
 }
 
 async function loadZoneDetail(
   choice: Extract<LocationChoice, { readonly kind: "zone" }>,
-  key: string,
 ): Promise<PairedDetail> {
   const entries = await Promise.all(
     choice.datasets.map((dataset) =>
@@ -85,5 +77,5 @@ async function loadZoneDetail(
       }),
     ),
   );
-  return { key, kind: "zone", group: { key: choice.key, entries } };
+  return { kind: "zone", group: { key: choice.key, entries } };
 }

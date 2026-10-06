@@ -91,7 +91,7 @@ afterEach(() => {
 describe("paired detail identity checks", () => {
   test("accepts a returned zone with the selected identity", async () => {
     respondWith(zoneResponse({}));
-    const paired = await loadPairedDetail(zoneChoice, "k");
+    const paired = await loadPairedDetail(zoneChoice);
     expect(paired.kind).toBe("zone");
     if (paired.kind === "zone") {
       expect(paired.group.entries.map(({ detail }) => detail.area.id)).toEqual([7]);
@@ -114,23 +114,23 @@ describe("paired detail identity checks", () => {
     "rejects a returned zone whose %s differs",
     async (_field, overrides) => {
       respondWith(zoneResponse(overrides));
-      await expectApiError(loadPairedDetail(zoneChoice, "k"));
+      await expectApiError(loadPairedDetail(zoneChoice));
     },
   );
 
   test("accepts a returned page with the selected title and permalink", async () => {
     respondWith(pageResponse({}));
-    const paired = await loadPairedDetail(pageChoice, "k");
+    const paired = await loadPairedDetail(pageChoice);
     expect(paired.kind).toBe("page");
   });
 
   test("rejects a returned page whose title differs", async () => {
     respondWith(pageResponse({ canonical_title: "Route 3" }));
-    await expectApiError(loadPairedDetail(pageChoice, "k"));
+    await expectApiError(loadPairedDetail(pageChoice));
   });
 
   test("rejects a returned page whose permalink differs", async () => {
     respondWith(pageResponse({ permalink: "https://bulbapedia.bulbagarden.net/wiki/Route_3" }));
-    await expectApiError(loadPairedDetail(pageChoice, "k"));
+    await expectApiError(loadPairedDetail(pageChoice));
   });
 });
