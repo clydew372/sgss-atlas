@@ -101,15 +101,17 @@ function headingFor(floors: readonly Floor[]): string {
     : `${first.label}–${last.label}`;
 }
 
+/** A section heading path as shown to users, without Bulbapedia's non-informative `Layout` wrapper. */
+export function displayHeadingPath(headingPath: readonly string[]): string {
+  return headingPath.filter((part) => part !== "Layout").join(" → ");
+}
+
 function displayHeading(section: SectionGroup, floor: Floor | null): string {
   if (floor !== null) return floor.label;
   const leaf = section.section.heading_path.at(-1);
   if (leaf === undefined) return "";
   const qualifiedFloor = /^((?:B\d+|\d+)F)\b/i.exec(leaf);
-  return (
-    qualifiedFloor?.[1] ??
-    section.section.heading_path.filter((part) => part !== "Layout").join(" → ")
-  );
+  return qualifiedFloor?.[1] ?? displayHeadingPath(section.section.heading_path);
 }
 
 function floorTable(

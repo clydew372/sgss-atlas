@@ -1,5 +1,5 @@
 import { type AreaDetail, type DatasetIdentity, type LocationSummary } from "./api";
-import { type FloorTableGroup, groupFloorTables } from "./floorTables";
+import { type FloorTableGroup, displayHeadingPath, groupFloorTables } from "./floorTables";
 import { HACKS, hackName } from "./hacks";
 import { type LocationPageGroups, type ZoneGroup } from "./locationPages";
 import { tableFormatFor, type TableFormat } from "./tableFormats";
@@ -97,20 +97,13 @@ export function pageEncounterSections(
   const multipleMembers = new Set(members.map(({ key }) => key)).size > 1;
   const memberLabel = (
     group: ZoneGroup,
-    path?: readonly string[],
+    displayPath?: string,
     areaIds?: readonly number[],
   ): string => {
     const ids = areaIds ?? [group.entries[0]?.detail.area.id];
     return [
       page.canonical_title,
-      ...(path === undefined
-        ? []
-        : [
-            path
-              .map((part) => (part === "Layout" ? null : part))
-              .filter((part): part is string => part !== null)
-              .join(" → "),
-          ]),
+      ...(displayPath === undefined ? [] : [displayPath]),
       ...(multipleMembers ? [`${ids.length > 1 ? "Zones" : "Zone"} ${ids.join(", ")}`] : []),
     ].join(" · ");
   };
@@ -140,7 +133,7 @@ export function pageEncounterSections(
     const { heading, floorLabel, sections: sourceSections, members: sectionMembers } = floorTable;
     const locationHeading = floorLabel ?? heading;
     const displayPath = sourceSections
-      .map(({ section }) => section.heading_path.filter((part) => part !== "Layout").join(" → "))
+      .map(({ section }) => displayHeadingPath(section.heading_path))
       .join(" | ");
     const owners = sourceSections[0]?.datasets ?? [];
     const format = floorDisplayFormat(floorTable);
@@ -154,7 +147,7 @@ export function pageEncounterSections(
     // In particular, do not replace filtered no-table rows with a placeholder row.
     sectionMembers.forEach((group, memberIndex) => {
       const areaIds = memberAreaIds(sourceSections, memberIndex);
-      const label = memberLabel(group, [displayPath], areaIds);
+      const label = memberLabel(group, displayPath, areaIds);
       const memberMessages = memberFeedback(group, label, datasets);
       const feedback = [...(memberIndex === 0 ? missingOwners : []), ...memberMessages];
       if (!hasRenderableContent(group)) return;

@@ -258,6 +258,26 @@ describe("section heading presentation", () => {
     expect(markup).not.toContain("In the games → Main room</h3>");
     expect(markup).toContain('aria-label="Dragon&#x27;s Den');
   });
+  test("omits the Layout wrapper from section labels and missing-owner feedback", () => {
+    const sourceSection = floorSection("Lower room", 21, swarmSlot);
+    const section = {
+      ...sourceSection,
+      section: { ...sourceSection.section, heading_path: ["Bell Tower", "Layout", "Lower room"] },
+    };
+    const markup = renderToStaticMarkup(
+      <PageCharts
+        groups={{ pageLevel: [], sections: [section] }}
+        page={page}
+        datasets={[dataset("sacred_gold"), dataset("storm_silver")]}
+      />,
+    );
+
+    expect(markup).toContain('aria-label="Bell Tower · Bell Tower → Lower room"');
+    expect(markup).toContain(
+      "Bell Tower → Lower room · Bell Tower → Lower room · Storm Silver: This section is not published in the selected dataset.",
+    );
+    expect(markup).not.toContain("Layout");
+  });
 });
 
 const groups: LocationPageGroups = {
