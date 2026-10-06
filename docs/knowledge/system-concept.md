@@ -32,12 +32,13 @@ sources:
 
 Atlas presents the currently published Sacred Gold and Storm Silver datasets
 through one flat selector of eligible canonical pages and raw non-mapped
-slot-bearing zones. A selected page presents all its declared sections and
-independent member encounter facts inside one location-wide table, with internal
-floor/range sections and separate normal, sound and swarm categories. Sharing a
-presentation table never pools source-zone slots, rates or provenance. One paired
-encounter presentation keeps differences distinct and makes identical published
-facts comparable without adding rates.
+slot-bearing zones. A selected page presents page-level entries in their own
+table and each visible floor or verified same-chart floor range in a separate
+table, with its floor/range heading above the table. Consecutive floors combine
+only when complete paired visible facts, dataset/source states, and formats
+match; B1F immediately precedes 1F. Sharing a floor-range table never pools
+source-zone slots, rates or provenance. Paired encounter tables keep differences
+distinct and make identical published facts comparable without adding rates.
 Producer provenance remains inspectable through each dataset's scoped API.
 Atlas consumes complete producer-attested datasets but persists and serves only
 the area/encounter and canonical-location projection.[^producer-contract]

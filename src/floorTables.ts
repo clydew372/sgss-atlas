@@ -1,5 +1,5 @@
 import type { LocationSummary } from "./api";
-import { buildCombinedEncounterCharts, sourceChartSlot } from "./encounterCharts";
+import { areaChartSlots, buildCombinedEncounterCharts } from "./encounterCharts";
 import { type SectionGroup, type ZoneGroup } from "./locationPages";
 import { tableFormatFor, type TableFormat } from "./tableFormats";
 
@@ -29,7 +29,7 @@ function floorFor(section: SectionGroup): Floor | null {
   }
   const basement = /^B(\d+)F$/.exec(label);
   if (basement !== null) {
-    return { label, position: -Number(basement[1]) };
+    return { label, position: 1 - Number(basement[1]) };
   }
   return null;
 }
@@ -41,7 +41,7 @@ function memberSignature(member: ZoneGroup): unknown {
   const charts = buildCombinedEncounterCharts(
     entries.map(({ dataset, detail }) => ({
       hack: dataset.game.hack,
-      slots: (detail.encounters?.slots ?? []).map(sourceChartSlot),
+      slots: areaChartSlots(detail),
     })),
   );
   return {

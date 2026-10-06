@@ -1,6 +1,37 @@
 # SGSS Atlas — Update Log
 
 
+## 2026-10-06
+
+* **Independent floor encounter charts:** Each visible page-level or floor/range
+  group now renders as its own accessible HTML table and horizontal-scroll
+  region. Full ordinary and Headbutt chart facts, source states, and resolved
+  formats govern grouping; consecutive verified equal floors retain actual
+  coverage, including synthetic B1F–1F, without pooling member facts or rates.
+  Frontend format, lint, typecheck, 107 Bun tests, production build, and OKF
+  validation passed. Against the populated local Atlas database, Chromium
+  rendered Bell Tower as four separate tables (2F–3F, 4F–6F, 7F–9F, 10F);
+  each repeated headers and had a labeled scroll region. At 320px the document
+  stayed 320px wide, tables remained 500px inside 296px scroll regions, all
+  four regions were keyboard reachable, and browser errors/failed requests were
+  empty. Reference-first work read Beizer *Software Testing Techniques* chs. 1
+  and 10 and Tidwell *Designing Interfaces* chs. 4 and 9.
+* **Floor headings outside tables:** Rendered each floor/range caption as a
+  visible heading immediately before its table; floor labels no longer appear
+  as table rows. Updated R-02 and the behavior/presentation contracts. All
+  frontend gates, 107 Bun tests, build, and OKF validation passed. On the running
+  local-data UI, Bell Tower kept four labeled floor tables; Burned Tower showed
+  separate “Layout → 1F before rival battle” and “B1F” headings above their
+  respective tables, with no internal floor-heading rows. At 320px document
+  width stayed 320px, both tables retained 500px horizontal scrolling, and
+  browser errors remained empty.
+* **Commit-boundary debt sweep:** Reviewed the changed chart grouping/renderer
+  and checked build instructions, artifact triggers, recorded decisions,
+  performance budget, and suppressions against current practice; no drift or
+  recurring smell found, so no new mechanism or deletion was warranted. Left
+  the unrelated untracked `scripts/start-tailscale-site.sh` untouched.
+
+
 ## 2026-10-05
 
 * **Top-three refactors:** Extracted encounter-rate cell rendering, introduced

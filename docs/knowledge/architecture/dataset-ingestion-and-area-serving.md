@@ -129,27 +129,30 @@ the player-facing page does not render a service-status panel or fetch them.
 
 The browser uses one flat Area selector of eligible mapped pages plus raw
 non-mapped zones with ordinary or Headbutt slots. Selecting a page loads its
-complete page detail and presents ordinary and Headbutt encounter entries
-inside one unified location encounter table, with one outer header/footer and one
+complete page detail. Page-level entries use their own encounter table; each
+visible floor or verified same-chart floor range has a separate table with its
+heading visibly above the table, its own source-styled header/footer, and
 horizontal scroll region. Mapped members whose encounter source is explicitly
 `no_table` are omitted from ordinary-encounter presentation; Headbutt rows may
-still appear in the same table without implying ordinary encounters exist.
-Verified consecutive numeric floors with exact-identical display charts may
-share an internal range-labelled section showing actual coverage. Other
-floor/range/member sections remain identifiable inside that same table only
-when they contain a visible member table. Floors and sections with no visible
-encounter entries are omitted rather than rendered as empty headings or “not
-published” placeholders. Each floor presents ordinary encounters first, then
-separately identified swarm/sound methods. Headbutt Groups A, B, and C follow
-the same Pokémon/Games/Location/Levels/Rate table structure. Their centered
-divider headings show “Headbutt” above a smaller “Group A/B/C” subheading;
-their Location cells read “Headbutt”. All source-zone slots, rates, and provenance
-remain associated with their independent dataset/member; the unified
-presentation does not concatenate them. Differing facts and unresolved,
-published-empty, or uninspected sources retain their own internal sections and
-feedback. Raw fallback labels retain the ROM name and zone ID.
-Headbutt facts and provenance are exposed through the existing scoped detail
-routes.
+still appear in the applicable chart without implying ordinary encounters exist.
+
+Only consecutive floors with verified coverage, complete nonempty inspected
+tables, identical paired visible charts (ordinary and Headbutt), identical
+dataset/source states, and identical resolved formats share a range-labelled
+table showing actual coverage. B1F immediately precedes 1F; gaps and differences
+remain separate. Other floor/range/member sections remain identifiable within
+their own table only when they contain visible encounter content. Empty or
+non-visible sections are omitted rather than rendered as empty headings or
+“not published” placeholders. Each floor presents ordinary encounters first,
+then separately identified swarm/sound methods. Headbutt Groups A, B, and C use
+the same Pokémon/Games/Location/Levels/Rate structure; divider headings show
+“Headbutt” above “Group A/B/C”, and Location cells read “Headbutt”. All
+source-zone slots, rates, and provenance remain associated with their
+independent dataset/member; table grouping neither concatenates facts nor
+establishes shared source evidence. Differing facts and unresolved,
+published-empty, or uninspected sources retain their own table sections and
+feedback. Raw fallback labels retain the ROM name and zone ID. Headbutt facts
+and provenance are exposed through the existing scoped detail routes.
 
 The producer's location catalog supplies source-backed identities for 484 of
 540 ROM areas: 252 map to named article sections and 232 to article-level pages;
@@ -158,33 +161,34 @@ retains raw ROM-name/Zone-ID fallbacks only for unresolved encounter-bearing
 areas. It never infers room labels from `rom_name`, guide aliases, prose
 locators, or encounter similarity.[^room-identities]
 
-One Bulbapedia-style location table presents Pokémon, a Games group with Sacred
-Gold and Storm Silver cells, Location, Levels, and Rate. It has one source-styled
-outer header and footer, and one horizontal scroll region per selected page.
-Sources remain in the scoped API, not visible disclosures. A colored game label
-means the exact published row exists; a muted label means no matching row was
-published, not impossibility. Merge display rows only when method, exact time
-family/literal, species id/form/name, presence versus zero, rates, and complete
-level sets all match. Differing facts remain hack-specific. Never sum identical
-rates across hacks. Retain split versus all-day separation, partial overlays,
-level gaps, forms, and unknown methods/times. Normal encounters precede swarm
-and sound method sections within each floor; do not pool their slots. A single
-table-wide time header covers all internal sections whenever any split-time rate
-is unequal or missing. Equal, present Morning/Day/Night shares may still use
-one spanning rate cell; missing or unequal cells remain explicit. The combined
-projection contains display facts only, never an unlabeled first-hack source
-record. Original slots and provenance stay associated with each dataset and
-member in API responses and the single-hack aggregation.
-Rate values remain integer basis points representing published slot shares, not
-encounter frequency; overlay shares are never normalized.
+Each independent Bulbapedia-style chart presents Pokémon, a Games group with
+Sacred Gold and Storm Silver cells, Location, Levels, and Rate. It has its own
+source-styled header/footer and horizontal scroll region. Sources remain in the
+scoped API, not visible disclosures. A colored game label means the exact
+published row exists; a muted label means no matching row was published, not
+impossibility. Merge display rows only when method, exact time family/literal,
+species id/form/name, presence versus zero, rates, and complete level sets all
+match. Differing facts remain hack-specific. Never sum identical rates across
+hacks. Retain split versus all-day separation, partial overlays, level gaps,
+forms, and unknown methods/times. Normal encounters precede swarm and sound
+method sections within each floor; do not pool their slots. A time header is
+local to each chart and appears whenever its source format requires it or any
+split-time rate in that chart is unequal or missing. Equal, present
+Morning/Day/Night shares may still use one spanning rate cell; missing or
+unequal cells remain explicit. The combined projection contains display facts
+only, never an unlabeled first-hack source record. Original slots and provenance
+stay associated with each dataset and member in API responses and the
+single-hack aggregation. Rate values remain integer basis points representing
+published slot shares, not encounter frequency; overlay shares are never
+normalized.
 
-Headbutt entries appear inside the general location encounter table, separated
-by group A, B, or C divider rows and formatted with the same Pokémon, Games,
-Location, Levels, and Rate columns as other encounter rows. Each source group
-retains its dataset/member scope. Each source table has six slots with fixed
-shares of 50%, 15%, 15%, 10%, 5%, and 5%; rates are conditional shares within
-that group, not tree availability or encounter-trigger probability. The values
-come from the zone-indexed ROM archive `a/2/5/2`; the shipped `Pokemon
+Headbutt entries appear in the applicable independent location/floor chart,
+separated by group A, B, or C divider rows and formatted with the same Pokémon,
+Games, Location, Levels, and Rate columns as other encounter rows. Each source
+group retains its dataset/member scope. Each source table has six slots with
+fixed shares of 50%, 15%, 15%, 10%, 5%, and 5%; rates are conditional shares
+within that group, not tree availability or encounter-trigger probability. The
+values come from the zone-indexed ROM archive `a/2/5/2`; the shipped `Pokemon
 Locations` guide explicitly excludes Headbutt and is not a factual cross-check.
 The API retains source provenance. The browser does not display a separate
 special-tree category.

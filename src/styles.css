@@ -104,6 +104,7 @@ button {
 }
 
 .encounter-table-scroll {
+  margin-block: 1rem;
   width: max-content;
 }
 

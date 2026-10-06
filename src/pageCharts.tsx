@@ -21,6 +21,7 @@ import {
   type EncounterCategory,
 } from "./encounterMethods";
 import {
+  type EncounterChartGroup,
   type EncounterSection,
   hasEncounterSlots,
   hasHeadbuttEncounterSlots,
@@ -456,101 +457,106 @@ function EncounterTableHead({
 function EncounterCharts({
   areaName,
   sections,
+  heading,
 }: {
   readonly areaName: string;
   readonly sections: readonly EncounterSection[];
+  readonly heading?: string;
 }): React.JSX.Element {
   const tableId = useId();
   const prepared = prepareSectionCharts(sections);
   const timeRow = needsTimeRow(prepared);
 
   return (
-    <div
-      className="table-scroll encounter-table-scroll"
-      role="region"
-      tabIndex={0}
-      aria-label={`${areaName} wild Pokémon table; scroll horizontally`}
-    >
-      <table
-        className="encounter-chart"
-        aria-label={`${areaName} wild Pokémon`}
-        data-theme={prepared[0]?.format.theme ?? FALLBACK_FORMAT.theme}
-        style={paletteStyle(prepared[0]?.format.theme ?? FALLBACK_FORMAT.theme, "location")}
+    <>
+      {heading !== undefined && <h3 className="encounter-table-heading">{heading}</h3>}
+      <div
+        className="table-scroll encounter-table-scroll"
+        role="region"
+        tabIndex={0}
+        aria-label={`${areaName} wild Pokémon table; scroll horizontally`}
       >
-        <colgroup>
-          <col />
-          <col span={2} />
-          <col />
-          <col />
-          <col span={SPLIT_TIMES.length} />
-        </colgroup>
-        <EncounterTableHead tableId={tableId} timeRow={timeRow} />
-        {prepared.map((section, sectionIndex) => {
-          const floorId = `${tableId}-floor-${sectionIndex}`;
-          const categoryCharts = chartsByCategory(section);
-          return (
-            <tbody
-              key={`${section.label}-${sectionIndex}`}
-              aria-label={section.label}
-              style={paletteStyle(section.format.theme, "location")}
-            >
-              {section.heading !== undefined && (
-                <tr className="location-row">
-                  <th
-                    scope="rowgroup"
-                    id={floorId}
-                    colSpan={8}
-                    style={paletteStyle(section.format.theme, "location")}
-                  >
-                    {section.heading}
-                  </th>
-                </tr>
-              )}
-              {section.feedback?.map((message, feedbackIndex) => (
-                <tr className="feedback-row" key={`${message}-${feedbackIndex}`}>
-                  <td colSpan={8}>{message}</td>
-                </tr>
-              ))}
-              {categoryCharts.map(({ category, charts }) => (
-                <Fragment key={category ?? "all"}>
-                  {associateMethodHeaders(
-                    charts,
-                    section.format,
-                    `${tableId}-method-${sectionIndex}-${category ?? "all"}`,
-                    section.heading !== undefined ? floorId : null,
-                  ).map(({ chart, divider, groups }, chartIndex) => (
-                    <Fragment
-                      key={`${methodKey(chart.method)}-${chart.timeFamily}-${chart.times[0] ?? ""}`}
+        <table
+          className="encounter-chart"
+          aria-label={`${areaName} wild Pokémon`}
+          data-theme={prepared[0]?.format.theme ?? FALLBACK_FORMAT.theme}
+          style={paletteStyle(prepared[0]?.format.theme ?? FALLBACK_FORMAT.theme, "location")}
+        >
+          <colgroup>
+            <col />
+            <col span={2} />
+            <col />
+            <col />
+            <col span={SPLIT_TIMES.length} />
+          </colgroup>
+          <EncounterTableHead tableId={tableId} timeRow={timeRow} />
+          {prepared.map((section, sectionIndex) => {
+            const floorId = `${tableId}-floor-${sectionIndex}`;
+            const categoryCharts = chartsByCategory(section);
+            return (
+              <tbody
+                key={`${section.label}-${sectionIndex}`}
+                aria-label={section.label}
+                style={paletteStyle(section.format.theme, "location")}
+              >
+                {section.heading !== undefined && (
+                  <tr className="location-row">
+                    <th
+                      scope="rowgroup"
+                      id={floorId}
+                      colSpan={8}
+                      style={paletteStyle(section.format.theme, "location")}
                     >
-                      {divider !== null && <MethodDividerRow divider={divider} />}
-                      {chart.rows.map((row, rowIndex) => (
-                        <EncounterChartRow
-                          key={`${methodKey(chart.method)}-${row.species.id}-${row.species.form}-${rowIndex}`}
-                          row={row}
-                          chart={chart}
-                          walking={section.format.walking}
-                          headerContext={{
-                            tableId,
-                            rowId: `${tableId}-row-${sectionIndex}-${category ?? "all"}-${chartIndex}-${rowIndex}`,
-                            groups,
-                            timeRow,
-                          }}
-                        />
-                      ))}
-                    </Fragment>
-                  ))}
-                </Fragment>
-              ))}
-            </tbody>
-          );
-        })}
-        <tfoot aria-hidden="true">
-          <tr>
-            <td colSpan={8} />
-          </tr>
-        </tfoot>
-      </table>
-    </div>
+                      {section.heading}
+                    </th>
+                  </tr>
+                )}
+                {section.feedback?.map((message, feedbackIndex) => (
+                  <tr className="feedback-row" key={`${message}-${feedbackIndex}`}>
+                    <td colSpan={8}>{message}</td>
+                  </tr>
+                ))}
+                {categoryCharts.map(({ category, charts }) => (
+                  <Fragment key={category ?? "all"}>
+                    {associateMethodHeaders(
+                      charts,
+                      section.format,
+                      `${tableId}-method-${sectionIndex}-${category ?? "all"}`,
+                      section.heading !== undefined ? floorId : null,
+                    ).map(({ chart, divider, groups }, chartIndex) => (
+                      <Fragment
+                        key={`${methodKey(chart.method)}-${chart.timeFamily}-${chart.times[0] ?? ""}`}
+                      >
+                        {divider !== null && <MethodDividerRow divider={divider} />}
+                        {chart.rows.map((row, rowIndex) => (
+                          <EncounterChartRow
+                            key={`${methodKey(chart.method)}-${row.species.id}-${row.species.form}-${rowIndex}`}
+                            row={row}
+                            chart={chart}
+                            walking={section.format.walking}
+                            headerContext={{
+                              tableId,
+                              rowId: `${tableId}-row-${sectionIndex}-${category ?? "all"}-${chartIndex}-${rowIndex}`,
+                              groups,
+                              timeRow,
+                            }}
+                          />
+                        ))}
+                      </Fragment>
+                    ))}
+                  </Fragment>
+                ))}
+              </tbody>
+            );
+          })}
+          <tfoot aria-hidden="true">
+            <tr>
+              <td colSpan={8} />
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </>
   );
 }
 
@@ -590,7 +596,7 @@ export function PageCharts({
   readonly page: LocationSummary;
   readonly datasets: readonly DatasetIdentity[];
 }): React.JSX.Element | null {
-  const sections = pageEncounterSections(groups, page, datasets);
+  const chartGroups = pageEncounterSections(groups, page, datasets);
   const entries = [
     ...groups.pageLevel.flatMap(({ entries: memberEntries }) => memberEntries),
     ...groups.sections.flatMap(({ members }) =>
@@ -598,14 +604,33 @@ export function PageCharts({
     ),
   ];
   const hasHeadbutt = entries.some(({ detail }) => hasHeadbuttEncounterSlots(detail));
-  if (sections.length === 0 && !hasHeadbutt) return null;
-  const displaySections =
-    sections.length > 0
-      ? sections
-      : entries.map(({ dataset, detail }) => ({
-          label: `${page.canonical_title} · Zone ${String(detail.area.id)}`,
-          entries: [{ dataset, detail }],
-          format: FALLBACK_FORMAT,
-        }));
-  return <EncounterCharts areaName={page.canonical_title} sections={displaySections} />;
+  if (chartGroups.length === 0 && !hasHeadbutt) return null;
+  const displayGroups: readonly EncounterChartGroup[] =
+    chartGroups.length > 0
+      ? chartGroups
+      : entries.map(({ dataset, detail }) => {
+          const label = `${page.canonical_title} · Zone ${String(detail.area.id)}`;
+          return {
+            label,
+            sections: [
+              {
+                label,
+                entries: [{ dataset, detail }],
+                format: FALLBACK_FORMAT,
+              },
+            ],
+          };
+        });
+  return (
+    <>
+      {displayGroups.map((chartGroup, index) => (
+        <EncounterCharts
+          key={`${chartGroup.label}-${index}`}
+          areaName={chartGroup.label}
+          {...(chartGroup.heading === undefined ? {} : { heading: chartGroup.heading })}
+          sections={chartGroup.sections}
+        />
+      ))}
+    </>
+  );
 }

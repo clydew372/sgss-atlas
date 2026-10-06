@@ -65,23 +65,27 @@ Fishing, Rock Smash, Swarm, and Special Pokémon. Existing chart groups follow
 the selected table's source divider sequence; missing source categories append
 in deterministic order and intra-category chart order stays stable. Overlays
 remain separate method groups and their shares are unchanged. A source omitting
-time headings may use one header row only when all displayed split rows have
-three equal, present shares. If any split-time cell in the unified table is
-missing or unequal, retain one table-wide time header and exact cells for every
-section. The two game columns remain Sacred Gold and Storm Silver; vanilla
-availability legend text is not copied because absence means no matching
-published row, not impossibility.
+time headings may use one header row only when all displayed split rows in that
+chart have three equal, present shares. If any split-time cell within one chart
+is missing or unequal, that chart keeps a Morning/Day/Night header and exact
+cells for each row. The two game columns remain Sacred Gold and Storm Silver;
+vanilla availability legend text is not copied because absence means no
+matching published row, not impossibility.
 
-`groupFloorTables` compares each member's complete paired display projection,
-dataset/source states, and resolved format. It retains original sections and
-memberships while representing verified equal floors as one internal
-range-labelled section. Section coverage must be verified; unresolved
-guide-block applicability does not invalidate a verified floor name or change
-published ROM facts. Ranges cover only consecutive, equal floors. Bell Tower
-therefore renders 2F–3F, 4F–5F, 6F, 7F–9F, and 10F as internal sections of one
-location table, not vanilla's single 2F–10F display: 5F/6F swarm species and
-9F/10F levels differ. Celestial Tower is a layout reference only, never an SGSS
-factual or floor-grouping oracle.
+`groupFloorTables` compares each member's complete paired visible chart
+projection, including ordinary and Headbutt slots, dataset/source states, and
+resolved format. It retains original sections and memberships while
+representing verified equal floors as one independently rendered, range-labelled
+table with its floor/range heading above the table. Section coverage must be
+verified. Unresolved guide-block applicability does not invalidate a verified
+floor name or change published ROM facts. Only consecutive, identical,
+complete, nonempty inspected floors group; B1F immediately precedes 1F.
+Bell Tower therefore renders 2F–3F, 4F–5F, 6F, 7F–9F, and 10F as independent
+tables, not vanilla's single 2F–10F display: 5F/6F swarm species and 9F/10F
+levels differ. Member slots, source evidence, and rates stay separate; grouping
+only places the original member sections under one floor-range chart.
+Celestial Tower is a layout reference only, never
+an SGSS factual or floor-grouping oracle.
 
 Pinned `Catch/entryhs` location parameters supply optional walking labels and
 icons. Floor ranges are expanded for format lookup, including ranges inside

@@ -242,6 +242,89 @@ const groups: LocationPageGroups = {
   sections: [emptyFloor],
 };
 
+function floorSection(floor: string, areaId: number, slot: EncounterSlot): SectionGroup {
+  const detail: AreaDetail = {
+    ...swarmDetail,
+    area: {
+      ...swarmDetail.area,
+      id: areaId,
+      rom_name: floor,
+    },
+    encounters: { provenance: [], slots: [slot] },
+  };
+  const member: ZoneGroup = {
+    key: `zone-${areaId}`,
+    entries: [{ dataset: dataset("sacred_gold"), detail }],
+  };
+  return {
+    ...emptyFloor,
+    key: `floor-${floor}`,
+    section: {
+      ...emptyFloor.section,
+      section_id: areaId,
+      heading_path: ["Bell Tower", floor],
+      area_ids: [areaId],
+    },
+    members: [member],
+  };
+}
+
+describe("separate floor encounter tables", () => {
+  test("combines identical B1F–1F charts and separates a changed neighboring floor", () => {
+    const changedFloorSlot: EncounterSlot = {
+      ...swarmSlot,
+      species: { ...swarmSlot.species, name: "Growlithe" },
+      rate_bp: 2500,
+    };
+    const markup = renderToStaticMarkup(
+      <PageCharts
+        groups={{
+          pageLevel: [],
+          sections: [
+            floorSection("B1F", 11, swarmSlot),
+            floorSection("1F", 12, swarmSlot),
+            floorSection("2F", 13, changedFloorSlot),
+          ],
+        }}
+        page={page}
+        datasets={[dataset("sacred_gold")]}
+      />,
+    );
+    const tables = markup
+      .split(/(?=<table class="encounter-chart")/)
+      .filter((part) => part.startsWith('<table class="encounter-chart"'));
+    const regions = [...markup.matchAll(/role="region" tabindex="0" aria-label="([^"]+)"/g)].map(
+      ([, label]) => label,
+    );
+
+    expect(tables).toHaveLength(2);
+    expect(regions).toEqual([
+      "Bell Tower · B1F–1F wild Pokémon table; scroll horizontally",
+      "Bell Tower · 2F wild Pokémon table; scroll horizontally",
+    ]);
+    const firstHeading = markup.indexOf('<h3 class="encounter-table-heading">B1F–1F</h3>');
+    const secondHeading = markup.indexOf('<h3 class="encounter-table-heading">2F</h3>');
+    const firstTable = markup.indexOf('<table class="encounter-chart"');
+    const secondTable = markup.indexOf('<table class="encounter-chart"', firstTable + 1);
+
+    expect(firstHeading).toBeGreaterThanOrEqual(0);
+    expect(firstHeading).toBeLessThan(firstTable);
+    expect(secondHeading).toBeGreaterThan(firstTable);
+    expect(secondHeading).toBeLessThan(secondTable);
+    expect(tables[0]).not.toContain(">B1F–1F</th>");
+    expect(tables[0]).not.toContain('class="location-row"');
+    expect(tables[0]).toContain('aria-label="Bell Tower · B1F–1F wild Pokémon"');
+    expect(tables[0]).toContain("Aipom");
+    expect(tables[0]).not.toContain("Growlithe");
+    expect(tables[0]).toContain("Pokémon");
+    expect(tables[0]).toContain("Rate");
+    expect(tables[1]).toContain('aria-label="Bell Tower · 2F wild Pokémon"');
+    expect(tables[1]).toContain("Growlithe");
+    expect(tables[1]).not.toContain("Whiscash");
+    expect(markup.match(/id="[^"]+-pokemon"/g) ?? []).toHaveLength(2);
+  });
+});
+
 describe("empty encounter table sections", () => {
   test("renders no placeholder section when every member lacks a listed table", () => {
     const markup = renderToStaticMarkup(
@@ -561,7 +644,7 @@ describe("source and generated Headbutt identity collisions", () => {
 });
 
 describe("encounter table header associations", () => {
-  test("split overlay rates reference their row, rate, time, floor, and method headers", () => {
+  test("floor heading stays above the table while row rates reference table headers", () => {
     const section = { ...emptyFloor.section, area_ids: [7] };
     const detail: AreaDetail = {
       ...swarmDetail,
@@ -605,21 +688,23 @@ describe("encounter table header associations", () => {
     const rowId = markup.match(/<th id="([^"]+)"[^>]*class="pokemon-cell"/)?.[1];
     const rateColumnId = markup.match(/<th id="([^"]+)"[^>]*>Rate<\/th>/)?.[1];
     const timeId = markup.match(/<th id="([^"]+)"[^>]*class="time-heading morning-heading"/)?.[1];
-    const floorId = markup.match(/<tr class="location-row"[^>]*>[\s\S]*?<th id="([^"]+)"/)?.[1];
     const methodId = markup.match(/<tr class="method-row"[^>]*>[\s\S]*?<th id="([^"]+)"/)?.[1];
+    const floorHeading = markup.indexOf('<h3 class="encounter-table-heading">1F</h3>');
+    const tableStart = markup.indexOf('<table class="encounter-chart"');
     if (
       rowId === undefined ||
       rateColumnId === undefined ||
       timeId === undefined ||
-      floorId === undefined ||
       methodId === undefined
     ) {
-      throw new Error("The rendered table omitted a required column or group header");
+      throw new Error("The rendered table omitted a required column or method header");
     }
+    expect(floorHeading).toBeGreaterThanOrEqual(0);
+    expect(floorHeading).toBeLessThan(tableStart);
+    expect(markup).not.toContain('class="location-row"');
     expect(rateHeaders).toContain(rowId);
     expect(rateHeaders).toContain(rateColumnId);
     expect(rateHeaders).toContain(timeId);
-    expect(rateHeaders).toContain(floorId);
     expect(rateHeaders).toContain(methodId);
   });
 });

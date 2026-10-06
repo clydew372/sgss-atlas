@@ -100,6 +100,9 @@ describe("floor encounter table presentation groups", () => {
     );
     expect(charts[0]?.rows[0]?.cells["morning"]?.rateBp).toBe(1000);
   });
+  test("combines B1F with 1F at the basement-to-ground boundary", () => {
+    expect(labels(groupFloorTables([section("B1F"), section("1F")], page))).toEqual(["B1F–1F"]);
+  });
 
   test("does not bridge missing floor numbers or claim a wider range", () => {
     const groups = groupFloorTables([section("2F"), section("4F")], page);
@@ -188,6 +191,49 @@ describe("floor encounter table presentation groups", () => {
     const noSecondHack = section("2F");
     const withSecondHack = { ...section("3F"), members: [anotherHack] };
     expect(labels(groupFloorTables([noSecondHack, withSecondHack], page))).toEqual(["2F", "3F"]);
+    const headbuttBase = section("B1F");
+    const headbuttNext = section("1F");
+    const headbuttNextMember = headbuttNext.members[0];
+    const headbuttNextEntry = headbuttNextMember?.entries[0];
+    if (headbuttNextMember === undefined || headbuttNextEntry === undefined) {
+      throw new Error("Missing Headbutt fixture entry");
+    }
+    const headbuttChanged: SectionGroup = {
+      ...headbuttNext,
+      members: [
+        {
+          ...headbuttNextMember,
+          entries: [
+            {
+              ...headbuttNextEntry,
+              detail: {
+                ...headbuttNextEntry.detail,
+                headbutt_encounters: {
+                  normal_tree_count: 1,
+                  special_tree_count: 0,
+                  provenance: [],
+                  groups: [
+                    {
+                      group: "a",
+                      slots: [
+                        {
+                          slot: 0,
+                          rate_bp: 1000,
+                          species: { id: 190, name: "Aipom", provenance: [] },
+                          min_level: 4,
+                          max_level: 4,
+                        },
+                      ],
+                    },
+                  ],
+                },
+              },
+            },
+          ],
+        },
+      ],
+    };
+    expect(labels(groupFloorTables([headbuttBase, headbuttChanged], page))).toEqual(["B1F", "1F"]);
   });
 
   test("empty, uninspected and non-floor sections cannot collapse despite identical rows", () => {

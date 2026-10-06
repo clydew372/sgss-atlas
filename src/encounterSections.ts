@@ -17,6 +17,12 @@ export interface EncounterSection {
   readonly pageCategories?: boolean;
 }
 
+export interface EncounterChartGroup {
+  readonly label: string;
+  readonly heading?: string;
+  readonly sections: readonly EncounterSection[];
+}
+
 function encounterFeedback(detail: AreaDetail): string | null {
   const source = detail.area.encounter_source;
   if (source.status === "no_table") return null;
@@ -81,12 +87,12 @@ function memberAreaIds(sourceSections: FloorTableGroup["sections"], memberIndex:
   ];
 }
 
-/** Build page-level sections first, followed by floor tables in page order. */
+/** Build page-level content first, then one chart group per floor table. */
 export function pageEncounterSections(
   groups: LocationPageGroups,
   page: LocationSummary,
   datasets: readonly DatasetIdentity[],
-): readonly EncounterSection[] {
+): readonly EncounterChartGroup[] {
   const members = [...groups.pageLevel, ...groups.sections.flatMap((section) => section.members)];
   const multipleMembers = new Set(members.map(({ key }) => key)).size > 1;
   const memberLabel = (
@@ -101,12 +107,13 @@ export function pageEncounterSections(
       ...(multipleMembers ? [`${ids.length > 1 ? "Zones" : "Zone"} ${ids.join(", ")}`] : []),
     ].join(" · ");
   };
-  const sections: EncounterSection[] = [];
+  const chartGroups: EncounterChartGroup[] = [];
+  const pageSections: EncounterSection[] = [];
   for (const group of groups.pageLevel) {
     const label = memberLabel(group);
     const feedback = memberFeedback(group, label, datasets);
     if (!hasRenderableContent(group)) continue;
-    sections.push({
+    pageSections.push({
       label,
       entries: group.entries,
       format: tableFormatFor(page),
@@ -114,7 +121,11 @@ export function pageEncounterSections(
       pageCategories: true,
     });
   }
+  if (pageSections.length > 0) {
+    chartGroups.push({ label: page.canonical_title, sections: pageSections });
+  }
   for (const floorTable of groupFloorTables(groups.sections, page)) {
+    const floorSections: EncounterSection[] = [];
     const { heading, floorLabel, sections: sourceSections, members: sectionMembers } = floorTable;
     const locationHeading = floorLabel ?? heading;
     const sourcePaths = sourceSections
@@ -136,18 +147,22 @@ export function pageEncounterSections(
       const memberMessages = memberFeedback(group, label, datasets);
       const feedback = [...(memberIndex === 0 ? missingOwners : []), ...memberMessages];
       if (!hasRenderableContent(group)) return;
-      sections.push({
+      floorSections.push({
         label,
         entries: group.entries,
         format,
-        heading:
-          sectionMembers.length > 1
-            ? `${locationHeading} · Zones ${areaIds.join(", ")}`
-            : locationHeading,
+        ...(sectionMembers.length > 1 ? { heading: `Zones ${areaIds.join(", ")}` } : {}),
         feedback,
         pageCategories: true,
       });
     });
+    if (floorSections.length > 0) {
+      chartGroups.push({
+        label: `${page.canonical_title} · ${locationHeading}`,
+        heading: locationHeading,
+        sections: floorSections,
+      });
+    }
   }
-  return sections;
+  return chartGroups;
 }

@@ -1,7 +1,7 @@
 ---
 type: Requirement
 title: R-02 Area Encounter Data Vertical Slice
-description: Atlas validates producer-attested datasets, publishes the area/encounter projection, and compares the two published hacks in one browser table.
+description: Atlas validates producer-attested datasets, publishes the area/encounter projection, and compares the two published hacks in independent location/floor charts.
 tags: [requirement, data, api, accessibility]
 status: draft
 generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-04T00:00:00Z }
@@ -52,7 +52,7 @@ limits are recorded in the architecture and linked attestations.
 | AC-4 | Publication changes atomically on successful import, preserves history, and never guesses among ambiguous historical identities. | Import success/rollback, history, and migration cases. |
 | AC-5 | Dataset, area, and canonical-location routes require explicit identity scope, return deliberate JSON 400/404 responses, and do not fall through to static HTML. | Exercise route boundary cases against the running API. |
 | AC-6 | Missing publication/page/member/table, published-empty data, zero-share slots, failures, retries, and late responses retain distinct behavior; retry refreshes publication and index, and stale responses cannot replace the current selection. | API fixtures and running-browser state transitions. |
-| AC-7 | The browser uses the published pair and flat Area selector, renders selected-page membership in one encounter table, and keeps member facts and provenance distinct. | Compare selector and rendered rows with scoped APIs; exercise page states and keyboard navigation in the running browser. |
+| AC-7 | The browser uses the published pair and flat Area selector; page-level content and each visible floor/range render as independent encounter tables, with floor/range headings above rather than inside their tables, while source-member facts and provenance remain distinct. | Compare selector and rendered rows with scoped APIs; exercise floor grouping, external headings, repeated table headers, labeled horizontal scroll regions, page states, and keyboard navigation in the running browser. |
 | AC-8 | Atlas has no competing ROM extraction/schema owner; imports use the sibling `sgss-data` producer. | Workspace and command review. |
 | AC-9 | Area and canonical page detail query counts are bounded independently of slot count; area detail meets its repeatably checked local p95 budget, and page detail has a documented 150 ms local target. | Query-count instrumentation; the [area API attestation](../computations/bench-area-api-attestation.md) measures area detail repeatably. Page detail has only a one-time producer-schema-v9 local observation (42.20 ms), not a repeatable benchmark; producer-schema-v10 and deployment performance remain unverified. |
 | AC-10 | Imported schema-v10 Headbutt records and provenance remain dataset/member scoped; the browser presents published A/B/C groups as rows in the general wild encounter table, without adding shares or classifying trees as normal/special. | Compare imported and served Headbutt facts/provenance with producer input; exercise group divider rows and group-specific species, levels, shares, and tree-count-free labels on the running browser. |
@@ -67,6 +67,13 @@ limits are recorded in the architecture and linked attestations.
 * Preserve producer facts and keep their provenance scoped to the dataset and
   member that supplied them. Presentation grouping does not establish shared
   source evidence.
+* Page-level encounter content and each visible floor/range use separate tables,
+  with the floor/range heading above its table rather than as a table row. Only
+  consecutive, verified floors with complete nonempty inspected tables and
+  identical paired visible charts, source states, and formats may share a
+  labeled range; B1F immediately precedes 1F. Differences, gaps, missing, empty,
+  or uninspected tables remain separate. Grouping never pools rows, source
+  facts, or rates.
 * Headbutt rates are slot shares within their published group; they do not
   describe the probability of finding a tree or triggering an encounter. Keep
   Groups A, B, and C distinct and do not present a separate special-tree
