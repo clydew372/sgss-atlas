@@ -103,6 +103,17 @@ describe("floor encounter table presentation groups", () => {
   test("combines B1F with 1F at the basement-to-ground boundary", () => {
     expect(labels(groupFloorTables([section("B1F"), section("1F")], page))).toEqual(["B1F–1F"]);
   });
+  test("a section leaf that starts with a floor is headed by that floor", () => {
+    const groups = groupFloorTables(
+      [
+        section("1F before rival battle", [slot()], {
+          path: ["Burned Tower", "Layout", "1F before rival battle"],
+        }),
+      ],
+      page,
+    );
+    expect(groups.map(({ heading, floorLabel }) => [heading, floorLabel])).toEqual([["1F", null]]);
+  });
 
   test("does not bridge missing floor numbers or claim a wider range", () => {
     const groups = groupFloorTables([section("2F"), section("4F")], page);

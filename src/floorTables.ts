@@ -20,14 +20,23 @@ interface Floor {
   readonly position: number;
 }
 
+/** An exact source floor leaf, e.g. `1F`, `12F`. */
+const ABOVE_GROUND_FLOOR = /^(\d+)F$/;
+/** An exact source basement leaf, e.g. `B1F`. */
+const BASEMENT_FLOOR = /^B(\d+)F$/;
+/** A section leaf that starts with a floor, e.g. `1F before rival battle`. */
+const LEADING_FLOOR = /^((?:B\d+|\d+)F)\b/i;
+/** A Bulbapedia walking label naming one floor or a hyphenated floor range, e.g. `B1F`, `2F-10F`. */
+const SOURCE_FLOOR_WALKING_LABEL = /^B?\d+F(?:-B?\d+F)?$/;
+
 function floorFor(section: SectionGroup): Floor | null {
   const label = section.section.heading_path.at(-1);
   if (label === undefined) return null;
-  const aboveGround = /^(\d+)F$/.exec(label);
+  const aboveGround = ABOVE_GROUND_FLOOR.exec(label);
   if (aboveGround !== null) {
     return { label, position: Number(aboveGround[1]) };
   }
-  const basement = /^B(\d+)F$/.exec(label);
+  const basement = BASEMENT_FLOOR.exec(label);
   if (basement !== null) {
     return { label, position: 1 - Number(basement[1]) };
   }
@@ -110,7 +119,7 @@ function displayHeading(section: SectionGroup, floor: Floor | null): string {
   if (floor !== null) return floor.label;
   const leaf = section.section.heading_path.at(-1);
   if (leaf === undefined) return "";
-  const qualifiedFloor = /^((?:B\d+|\d+)F)\b/i.exec(leaf);
+  const qualifiedFloor = LEADING_FLOOR.exec(leaf);
   return qualifiedFloor?.[1] ?? displayHeadingPath(section.section.heading_path);
 }
 
@@ -141,6 +150,18 @@ function floorTable(
     members: section.members,
     format,
   };
+}
+
+/** Show a grouped floor table's own floor label where its source walking label names a floor or floor range. */
+export function floorDisplayFormat(floorTable: FloorTableGroup): TableFormat {
+  return floorTable.floorLabel !== null &&
+    floorTable.format.walking !== undefined &&
+    SOURCE_FLOOR_WALKING_LABEL.test(floorTable.format.walking.label)
+    ? {
+        ...floorTable.format,
+        walking: { ...floorTable.format.walking, label: floorTable.floorLabel },
+      }
+    : floorTable.format;
 }
 
 /** Merge adjacent numeric floors only when their displayed tables are identical. */

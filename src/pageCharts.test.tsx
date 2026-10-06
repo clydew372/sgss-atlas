@@ -366,6 +366,18 @@ describe("separate floor encounter tables", () => {
     expect(tables[1]).not.toContain("Whiscash");
     expect(markup.match(/id="[^"]+-pokemon"/g) ?? []).toHaveLength(2);
   });
+  test("replaces a source floor-range walking label with the table's own floor", () => {
+    const grassSlot: EncounterSlot = { ...swarmSlot, method: "grass" };
+    const markup = renderToStaticMarkup(
+      <PageCharts
+        groups={{ pageLevel: [], sections: [floorSection("5F", 15, grassSlot)] }}
+        page={{ ...page, revision_id: "4513125" }}
+        datasets={[dataset("sacred_gold")]}
+      />,
+    );
+    expect(markup).toContain(">5F</td>");
+    expect(markup).not.toContain("2F-10F");
+  });
 });
 
 describe("empty encounter table sections", () => {

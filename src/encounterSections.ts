@@ -1,5 +1,10 @@
 import { type AreaDetail, type DatasetIdentity, type LocationSummary } from "./api";
-import { type FloorTableGroup, displayHeadingPath, groupFloorTables } from "./floorTables";
+import {
+  type FloorTableGroup,
+  displayHeadingPath,
+  floorDisplayFormat,
+  groupFloorTables,
+} from "./floorTables";
 import { HACKS, hackName } from "./hacks";
 import { type LocationPageGroups, type ZoneGroup } from "./locationPages";
 import { tableFormatFor, type TableFormat } from "./tableFormats";
@@ -63,17 +68,6 @@ export function memberFeedback(
           : encounterFeedback(entry.detail);
     return message === null ? [] : [`${label} · ${hackName(hack)}: ${message}`];
   });
-}
-
-function floorDisplayFormat(floorTable: FloorTableGroup): TableFormat {
-  return floorTable.floorLabel !== null &&
-    floorTable.format.walking !== undefined &&
-    /^B?\d+F(?:-B?\d+F)?$/.test(floorTable.format.walking.label)
-    ? {
-        ...floorTable.format,
-        walking: { ...floorTable.format.walking, label: floorTable.floorLabel },
-      }
-    : floorTable.format;
 }
 
 /** Collect a member position's distinct zone ids across a grouped floor table. */
