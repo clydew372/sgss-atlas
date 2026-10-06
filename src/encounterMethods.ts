@@ -42,9 +42,9 @@ export function methodKey(method: ChartMethod): string {
 /** A Catch/div row's heading and Locationcolor divider type. */
 export interface MethodDivider {
   readonly label: string;
-  /** Second heading line; distinguishes dividers sharing a label, such as Headbutt groups. */
+  /** Group identity for Headbutt A/B dividers; omitted from the Group C divider. */
   readonly subheading: string | null;
-  /** Third line naming where the divider's trees are, when published. */
+  /** Optional location description shown beneath Headbutt dividers. */
   readonly note: string | null;
   readonly type: string;
 }
@@ -259,7 +259,7 @@ export function methodDivider(
   if (headbuttGroup !== null) {
     return {
       label: "Headbutt",
-      subheading: headbuttGroup,
+      subheading: headbuttGroup === "Group C" ? null : headbuttGroup,
       note: method.kind === "headbutt" ? method.treeLocation : null,
       type: format.theme,
     };

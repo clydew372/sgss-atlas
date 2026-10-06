@@ -200,11 +200,10 @@ within that group, not tree availability or encounter-trigger probability. The
 values come from the zone-indexed ROM archive `a/2/5/2`; the shipped `Pokemon
 Locations` guide explicitly excludes Headbutt and is not a factual cross-check.
 The API retains source provenance. The browser does not display a separate
-special-tree category: the Group C divider adds the producer's
-`special_tree_location` as a third line below “Group C” when one is published.
-That text is part of the Group C chart's identity, so hacks describing their
-trees differently keep separate Group C charts and dividers; identical text
-merges like any other identical fact.
+special-tree category: the Group C divider shows a published
+`special_tree_location` without the “Group C” line. That text is part of the
+Group C chart's identity, so hacks describing their trees differently keep
+separate charts; identical text merges like any other identical fact.
 
 ### Location-specific table formatting
 

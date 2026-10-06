@@ -137,7 +137,7 @@ describe("wild encounter chart categories", () => {
     expect(markup).toContain("Heracross");
   });
 
-  test("opens one Headbutt divider row per group, in group order", () => {
+  test("renders Headbutt Group A and B labels but not the Group C label", () => {
     const markup = renderToStaticMarkup(
       <PageCharts
         groups={{ pageLevel: [swarmGroup], sections: [] }}
@@ -145,21 +145,15 @@ describe("wild encounter chart categories", () => {
         datasets={[dataset("sacred_gold")]}
       />,
     );
-    const dividers = [...markup.matchAll(/Headbutt<br\/><small>(Group [A-C])<\/small>/g)].map(
-      ([, group]) => group,
-    );
-
-    expect(dividers).toEqual(["Group A", "Group B", "Group C"]);
+    expect(markup).toContain("Headbutt<br/><small>Group A</small>");
+    expect(markup).toContain("Headbutt<br/><small>Group B</small>");
+    expect(markup).toContain("Headbutt<br/><small>The four trees on the hill by the sea.</small>");
+    expect(markup).not.toContain("<small>Group C</small>");
     expect(markup.indexOf("Pineco")).toBeGreaterThan(markup.indexOf("<small>Group B</small>"));
-    expect(markup.indexOf("Heracross")).toBeGreaterThan(markup.indexOf("<small>Group C</small>"));
-    expect(markup).toContain(
-      "Headbutt<br/><small>Group C</small><br/><small>The four trees on the hill by the sea.</small>",
-    );
-    expect(markup).toContain("Headbutt<br/><small>Group A</small></th>");
-    expect(markup).toContain("Headbutt<br/><small>Group B</small></th>");
+    expect(markup.indexOf("Heracross")).toBeGreaterThan(markup.indexOf("The four trees"));
   });
 
-  test("merges a Group C row only when both hacks describe the same trees", () => {
+  test("merges a Headbutt row only when both hacks describe the same trees", () => {
     const groupC = (location: string | null): AreaDetail => ({
       ...swarmDetail,
       encounters: null,
@@ -205,18 +199,17 @@ describe("wild encounter chart categories", () => {
       );
 
     const shared = render("The hill trees.", "The hill trees.");
-    expect(shared.match(/<small>Group C<\/small>/g)).toHaveLength(1);
+    expect(shared.match(/Headbutt<br\/><small>The hill trees\.<\/small>/g)).toHaveLength(1);
     expect(shared.match(/Exeggcute<\/a>/g)).toHaveLength(1);
 
     const differing = render("The hill trees.", "The fence trees.");
-    expect(differing.match(/<small>Group C<\/small>/g)).toHaveLength(2);
+    expect(differing.match(/Headbutt<br\/><small>/g)).toHaveLength(2);
     expect(differing).toContain("<small>The hill trees.</small>");
     expect(differing).toContain("<small>The fence trees.</small>");
     expect(differing.match(/Exeggcute<\/a>/g)).toHaveLength(2);
 
     const oneUndescribed = render("The hill trees.", null);
-    expect(oneUndescribed.match(/<small>Group C<\/small>/g)).toHaveLength(2);
-    expect(oneUndescribed.match(/<small>The hill trees.<\/small>/g)).toHaveLength(1);
+    expect(oneUndescribed.match(/<small>The hill trees\.<\/small>/g)).toHaveLength(1);
     expect(oneUndescribed.match(/Exeggcute<\/a>/g)).toHaveLength(2);
   });
 
@@ -243,7 +236,6 @@ describe("wild encounter chart categories", () => {
       />,
     );
 
-    expect(markup.match(/class="encounter-chart"/g)).toHaveLength(1);
     expect(markup).toContain("Headbutt<br/><small>Group A</small>");
     expect(markup).not.toContain("No standard wild encounter table");
     expect(markup).not.toContain("headbutt-chart");

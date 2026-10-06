@@ -12,9 +12,9 @@ export interface AssociatedChart {
 }
 
 /**
- * A divider opens only when its label, subheading, note, or type differs from the
- * previous chart's; a chart without a divider ends the method association for the
- * charts after it.
+ * A divider opens only when its label, subheading, note, or type differs from
+ * the previous chart's; a chart without a divider ends the method association
+ * for the charts after it.
  */
 export function associateMethodHeaders(
   charts: readonly CombinedEncounterChart[],
