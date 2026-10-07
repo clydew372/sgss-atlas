@@ -3,6 +3,7 @@
 //! Routes for liveness, readiness, dataset browsing, and binary identity, with static-asset fallback.
 
 mod area;
+mod error;
 
 use std::env;
 use std::net::SocketAddr;
@@ -36,6 +37,13 @@ pub struct AppState {
     pub pool: Option<PgPool>,
 }
 
+impl AppState {
+    /// Require PostgreSQL for data routes without making health depend on it.
+    pub(crate) fn require_pool(&self) -> Result<&PgPool, error::ApiError> {
+        self.pool.as_ref().ok_or(error::ApiError::Unavailable)
+    }
+}
+
 /// Build the application router.
 ///
 /// `static_dir` is served as a fallback so a single container can host the
@@ -50,7 +58,7 @@ pub fn router(state: AppState, static_dir: &PathBuf) -> Router {
         .route("/areas/{id}", get(area::area_detail))
         .route("/locations", get(area::location::location_index))
         .route("/locations/{page_id}", get(area::location::location_detail))
-        .fallback(area::api_not_found)
+        .fallback(error::api_not_found)
         .with_state(state);
 
     let index = static_dir.join("index.html");

@@ -2,8 +2,8 @@
 //! revision with every member zone's encounters.
 //!
 //! Both reads run in one repeatable-read, read-only transaction and reuse the
-//! parent module's dataset scoping, error type, zone projection, and joined
-//! area-detail query.
+//! shared projection module's dataset scoping, zone projection, and joined
+//! area-detail query plus the API error module.
 
 use axum::Json;
 use axum::extract::rejection::{PathRejection, QueryRejection};
@@ -16,11 +16,13 @@ use sgss_data::scalars::AreaId;
 use sqlx::types::Json as SqlJson;
 use sqlx::{FromRow, PgPool, Postgres, Transaction};
 
-use super::{
-    ApiError, AreaDetail, AreaDetailRow, DatasetScope, PendingAreaDetail, RomEventMember,
-    RomMatrixMember, ZoneColumns, ZoneView, decode_enum, decode_json, require_pool,
+use super::projection::{
+    AreaDetail, AreaDetailRow, DatasetScope, PAGE_MEMBER_DETAIL_SQL, RomEventMember,
+    RomMatrixMember, ZoneColumns, ZoneView, area_has_slots_sql, decode_enum, decode_json,
+    member_details_from_rows,
 };
 use crate::AppState;
+use crate::error::{ApiError, database_failure};
 use sgss_api::DatasetId;
 /// Query parameters for the scoped catalog index.
 #[derive(Debug, Deserialize)]
@@ -326,9 +328,6 @@ struct LocationPageDetailRow {
     /// Field origins for page facts.
     provenance: Option<SqlJson<Value>>,
 }
-/// Every listed page member's rows; `$2` is the member area-id array.
-const PAGE_MEMBER_DETAIL_SQL: &str =
-    area_detail_sql!("JOIN areas a ON a.dataset_id = d.id AND a.area_id = ANY($2)");
 /// Expand to one `location_sections s` row as the JSON object `decode_sections` reads, followed by its enclosing aggregate order.
 macro_rules! section_object_sql {
     () => {
@@ -425,7 +424,7 @@ pub(crate) async fn location_index(
     let Query(query) =
         query.map_err(|_| ApiError::BadRequest("invalid location query parameters"))?;
     let scope = DatasetScope::require(query.dataset_id, query.hack)?;
-    let pool = require_pool(&state)?;
+    let pool = state.require_pool()?;
     let mut transaction = read_transaction(pool).await?;
     require_catalog(&mut transaction, scope).await?;
 
@@ -506,7 +505,7 @@ pub(crate) async fn location_detail(
     if query.fields.as_deref() != Some("slots") {
         return Err(ApiError::BadRequest("fields=slots is required"));
     }
-    let pool = require_pool(&state)?;
+    let pool = state.require_pool()?;
     let mut transaction = read_transaction(pool).await?;
     let page_row = sqlx::query_as::<_, LocationPageDetailRow>(LOCATION_PAGE_DETAIL_SQL)
         .bind(*scope.dataset_id.as_uuid())
@@ -628,36 +627,4 @@ fn page_view_from_row(
         sections,
         provenance: decode_json(required_page_value(row.provenance)?.0)?,
     })
-}
-/// Group joined member rows into one independent area detail per page member, in page order.
-fn member_details_from_rows(
-    rows: Vec<AreaDetailRow>,
-    hack: Hack,
-    area_ids: &[AreaId],
-) -> Result<Vec<AreaDetail>, ApiError> {
-    let mut member_details = std::collections::HashMap::with_capacity(area_ids.len());
-    for mut row in rows {
-        if row.dataset_hack != hack.as_str() {
-            return Err(ApiError::Internal);
-        }
-        let area_id = row.area_id.ok_or(ApiError::Internal)?;
-        let detail = match member_details.entry(area_id) {
-            std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
-            std::collections::hash_map::Entry::Vacant(entry) => {
-                entry.insert(PendingAreaDetail::from_first_row(&mut row, 0)?)
-            }
-        };
-        detail.push_slot(row)?;
-    }
-    let mut areas = Vec::with_capacity(area_ids.len());
-    for area_id in area_ids {
-        let detail = member_details
-            .remove(&i32::from(area_id.get()))
-            .ok_or(ApiError::Internal)?;
-        areas.push(detail.finish());
-    }
-    if !member_details.is_empty() {
-        return Err(ApiError::Internal);
-    }
-    Ok(areas)
 }

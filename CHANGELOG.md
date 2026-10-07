@@ -2,6 +2,11 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-06 — Extract API errors and area projection modules
+
+* Moved the shared area-detail projection into `area/projection.rs`, API error
+  responses into `error.rs`, and pool access onto `AppState`.
+
 ## 2026-10-06 — Centralize Headbutt method presentation
 
 * Centralized chart ordering sections, presentation icons, and divider equality
