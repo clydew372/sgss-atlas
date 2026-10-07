@@ -2,6 +2,12 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-06 — Share encounter species decoding
+
+* Reused one species identity/name/provenance decoder for regular and Headbutt
+  slots, with separate Headbutt slot and group decoders. Existing range checks
+  and field-specific error labels remain intact.
+
 ## 2026-10-06 — Type the Headbutt JSONB view
 
 * Decode database Headbutt JSONB into producer scalar types with unknown-field

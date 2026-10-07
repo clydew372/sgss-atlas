@@ -527,22 +527,55 @@ function decodeAreaSummary(value: unknown, label: string): AreaSummary {
   };
 }
 
+type HeadbuttSlotSpecies = Pick<SlotSpecies, "id" | "name" | "provenance">;
+
+function decodeSlotSpecies(species: Record<string, unknown>, label: string): HeadbuttSlotSpecies;
+function decodeSlotSpecies(
+  species: Record<string, unknown>,
+  label: string,
+  includeForm: true,
+): SlotSpecies;
+function decodeSlotSpecies(
+  species: Record<string, unknown>,
+  label: string,
+  includeForm = false,
+): HeadbuttSlotSpecies | SlotSpecies {
+  const id = readInteger(species["id"], `${label}.id`, RANGES.speciesId);
+  if (!includeForm) {
+    return {
+      id,
+      name: readString(species["name"], `${label}.name`),
+      provenance: readOrigins(species["provenance"], `${label}.provenance`),
+    };
+  }
+  const form = readInteger(species["form"], `${label}.form`, RANGES.formId);
+  return {
+    id,
+    form,
+    name: readString(species["name"], `${label}.name`),
+    provenance: readOrigins(species["provenance"], `${label}.provenance`),
+  };
+}
+
 function decodeSlot(value: unknown, label: string): EncounterSlot {
   const slot = readObject(value, label);
-  const species = readObject(slot["species"], `${label}.species`);
+  const slotIndex = readInteger(slot["slot"], `${label}.slot`, RANGES.slotIndex);
+  const method = readString(slot["method"], `${label}.method`);
+  const timeOfDay = readString(slot["time_of_day"], `${label}.time_of_day`);
+  const rateBp = readInteger(slot["rate_bp"], `${label}.rate_bp`, RANGES.rateBp);
+  const speciesLabel = `${label}.species`;
+  const speciesValue = readObject(slot["species"], speciesLabel);
+  const species = decodeSlotSpecies(speciesValue, speciesLabel, true);
+  const minLevel = readInteger(slot["min_level"], `${label}.min_level`, RANGES.level);
+  const maxLevel = readInteger(slot["max_level"], `${label}.max_level`, RANGES.level);
   return {
-    slot: readInteger(slot["slot"], `${label}.slot`, RANGES.slotIndex),
-    method: readString(slot["method"], `${label}.method`),
-    time_of_day: readString(slot["time_of_day"], `${label}.time_of_day`),
-    rate_bp: readInteger(slot["rate_bp"], `${label}.rate_bp`, RANGES.rateBp),
-    species: {
-      id: readInteger(species["id"], `${label}.species.id`, RANGES.speciesId),
-      form: readInteger(species["form"], `${label}.species.form`, RANGES.formId),
-      name: readString(species["name"], `${label}.species.name`),
-      provenance: readOrigins(species["provenance"], `${label}.species.provenance`),
-    },
-    min_level: readInteger(slot["min_level"], `${label}.min_level`, RANGES.level),
-    max_level: readInteger(slot["max_level"], `${label}.max_level`, RANGES.level),
+    slot: slotIndex,
+    method,
+    time_of_day: timeOfDay,
+    rate_bp: rateBp,
+    species,
+    min_level: minLevel,
+    max_level: maxLevel,
   };
 }
 /** Producer `TreeLocation` bounds: 1–256 characters without surrounding whitespace. */
@@ -571,6 +604,37 @@ function readSpecialTreeLocation(
   return location;
 }
 
+function decodeHeadbuttSlot(value: unknown, label: string): HeadbuttSlot {
+  const slot = readObject(value, label);
+  const slotIndex = readInteger(slot["slot"], `${label}.slot`, RANGES.headbuttSlotIndex);
+  const rateBp = readInteger(slot["rate_bp"], `${label}.rate_bp`, RANGES.rateBp);
+  const speciesLabel = `${label}.species`;
+  const species = decodeSlotSpecies(readObject(slot["species"], speciesLabel), speciesLabel);
+  const minLevel = readInteger(slot["min_level"], `${label}.min_level`, RANGES.level);
+  const maxLevel = readInteger(slot["max_level"], `${label}.max_level`, RANGES.level);
+  return {
+    slot: slotIndex,
+    rate_bp: rateBp,
+    species,
+    min_level: minLevel,
+    max_level: maxLevel,
+  };
+}
+
+function decodeHeadbuttGroup(value: unknown, label: string): HeadbuttGroup {
+  const group = readObject(value, label);
+  const name = readString(group["group"], `${label}.group`);
+  if (name !== "a" && name !== "b" && name !== "c") {
+    throw new ApiError(`${label}.group is invalid`);
+  }
+  return {
+    group: name,
+    slots: readArray(group["slots"], `${label}.slots`).map((slot, index) =>
+      decodeHeadbuttSlot(slot, `${label}.slots[${String(index)}]`),
+    ),
+  };
+}
+
 function decodeHeadbuttEncounters(value: unknown, label: string): HeadbuttEncounterArea {
   const area = readObject(value, label);
   const specialTreeCount = readInteger(
@@ -591,34 +655,9 @@ function decodeHeadbuttEncounters(value: unknown, label: string): HeadbuttEncoun
       `${label}.special_tree_location`,
     ),
     provenance: readOrigins(area["provenance"], `${label}.provenance`),
-    groups: readArray(area["groups"], `${label}.groups`).map((value, groupIndex) => {
-      const group = readObject(value, `${label}.groups[${String(groupIndex)}]`);
-      const name = readString(group["group"], `${label}.groups[${String(groupIndex)}].group`);
-      if (name !== "a" && name !== "b" && name !== "c") {
-        throw new ApiError(`${label}.groups[${String(groupIndex)}].group is invalid`);
-      }
-      return {
-        group: name,
-        slots: readArray(group["slots"], `${label}.groups[${String(groupIndex)}].slots`).map(
-          (slotValue, slotIndex) => {
-            const slotLabel = `${label}.groups[${String(groupIndex)}].slots[${String(slotIndex)}]`;
-            const slot = readObject(slotValue, slotLabel);
-            const species = readObject(slot["species"], `${slotLabel}.species`);
-            return {
-              slot: readInteger(slot["slot"], `${slotLabel}.slot`, RANGES.headbuttSlotIndex),
-              rate_bp: readInteger(slot["rate_bp"], `${slotLabel}.rate_bp`, RANGES.rateBp),
-              species: {
-                id: readInteger(species["id"], `${slotLabel}.species.id`, RANGES.speciesId),
-                name: readString(species["name"], `${slotLabel}.species.name`),
-                provenance: readOrigins(species["provenance"], `${slotLabel}.species.provenance`),
-              },
-              min_level: readInteger(slot["min_level"], `${slotLabel}.min_level`, RANGES.level),
-              max_level: readInteger(slot["max_level"], `${slotLabel}.max_level`, RANGES.level),
-            };
-          },
-        ),
-      };
-    }),
+    groups: readArray(area["groups"], `${label}.groups`).map((group, index) =>
+      decodeHeadbuttGroup(group, `${label}.groups[${String(index)}]`),
+    ),
   };
 }
 
