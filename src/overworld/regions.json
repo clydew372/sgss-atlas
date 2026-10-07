@@ -1,0 +1,2548 @@
+{
+  "version": 1,
+  "image": {
+    "width": 24064,
+    "height": 6656,
+    "tileSize": 256,
+    "maxNativeZoom": 7,
+    "pixelsPerTile": 16,
+    "background": "#1f2328"
+  },
+  "camera": {
+    "projection": "orthographic",
+    "pitchDegrees": 48.680419921875,
+    "source": "ROM overlay 1 +0x20B78 (angle -0x229e); pokemon_gs src/field/field_camera.dat preset 0",
+    "projectionFormula": "y_px = Z_world*sin(p) - groundY*cos(p) + yOffset",
+    "yOffset": 86.67675113677979,
+    "imageXFormula": "x_px = X_world + xOffset",
+    "xOffset": 0,
+    "pitchRadians": 0.8496336088901595,
+    "heightUnits": "groundY is map-model world Z in world units; matrix height byte * 8 world units per level",
+    "groundYMethod": "Area-weighted mode of world Z quantized to 0.01 over map-model faces with transformed world normal z > 0.9; water surfaces count as ground"
+  },
+  "source": {
+    "roms": [
+      {
+        "hack": "sacred_gold",
+        "sha1": "ddb83b937571e5967f0882b926b7792cd6b570b5"
+      },
+      {
+        "hack": "storm_silver",
+        "sha1": "a226e7265da21ab17b3a0f27b992becd5435033e"
+      }
+    ],
+    "matrix": {
+      "path": "a/0/4/1",
+      "member": 0,
+      "width": 47,
+      "height": 17
+    },
+    "zoneTable": {
+      "path": "arm9",
+      "offset": 1010656,
+      "recordBytes": 24
+    }
+  },
+  "regions": [
+    {
+      "areaId": 9,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 32,
+          "z": 9,
+          "height": 0,
+          "mapMember": 199,
+          "zoneOffset": 918,
+          "groundY": 32.0
+        },
+        {
+          "x": 32,
+          "z": 10,
+          "height": 0,
+          "mapMember": 200,
+          "zoneOffset": 1012,
+          "groundY": 16.0
+        }
+      ],
+      "polygons": [
+        [[16384, 3526], [16896, 3526], [16896, 3911], [16384, 3911]],
+        [[16384, 3921], [16896, 3921], [16896, 4306], [16384, 4306]]
+      ]
+    },
+    {
+      "areaId": 10,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 32,
+          "z": 6,
+          "height": 0,
+          "mapMember": 116,
+          "zoneOffset": 636,
+          "groundY": 48.0
+        }
+      ],
+      "polygons": [[[16384, 2747], [16384, 2362], [16896, 2362], [16896, 2747]]]
+    },
+    {
+      "areaId": 11,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 34,
+          "z": 3,
+          "height": 0,
+          "mapMember": 196,
+          "zoneOffset": 358,
+          "groundY": 48.0
+        },
+        {
+          "x": 35,
+          "z": 3,
+          "height": 0,
+          "mapMember": 197,
+          "zoneOffset": 360,
+          "groundY": 80.0
+        },
+        {
+          "x": 36,
+          "z": 3,
+          "height": 0,
+          "mapMember": 198,
+          "zoneOffset": 362,
+          "groundY": 96.0
+        }
+      ],
+      "polygons": [
+        [[18432, 1572], [17920, 1572], [17920, 1187], [18432, 1187]],
+        [[18432, 1561], [18432, 1177], [18944, 1177], [18944, 1561]],
+        [[17408, 1209], [17920, 1209], [17920, 1593], [17408, 1593]]
+      ]
+    },
+    {
+      "areaId": 12,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 37,
+          "z": 3,
+          "height": 0,
+          "mapMember": 150,
+          "zoneOffset": 364,
+          "groundY": 128.0
+        },
+        {
+          "x": 38,
+          "z": 3,
+          "height": 0,
+          "mapMember": 151,
+          "zoneOffset": 366,
+          "groundY": 64.0
+        },
+        {
+          "x": 39,
+          "z": 3,
+          "height": 0,
+          "mapMember": 152,
+          "zoneOffset": 368,
+          "groundY": 48.0
+        }
+      ],
+      "polygons": [
+        [[20480, 1209], [20480, 1593], [19968, 1593], [19968, 1209]],
+        [[18944, 1540], [18944, 1156], [19456, 1156], [19456, 1540]],
+        [[19968, 1583], [19456, 1583], [19456, 1198], [19968, 1198]]
+      ]
+    },
+    {
+      "areaId": 13,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 40,
+          "z": 5,
+          "height": 0,
+          "mapMember": 153,
+          "zoneOffset": 558,
+          "groundY": 32.0
+        }
+      ],
+      "polygons": [[[20992, 1988], [20992, 2373], [20480, 2373], [20480, 1988]]]
+    },
+    {
+      "areaId": 14,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 40,
+          "z": 8,
+          "height": 0,
+          "mapMember": 130,
+          "zoneOffset": 840,
+          "groundY": 30.0
+        }
+      ],
+      "polygons": [[[20480, 3143], [20992, 3143], [20992, 3528], [20480, 3528]]]
+    },
+    {
+      "areaId": 15,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 39,
+          "z": 7,
+          "height": 0,
+          "mapMember": 169,
+          "zoneOffset": 744,
+          "groundY": 32.0
+        }
+      ],
+      "polygons": [[[19968, 3142], [19968, 2757], [20480, 2757], [20480, 3142]]]
+    },
+    {
+      "areaId": 16,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 42,
+          "z": 7,
+          "height": 0,
+          "mapMember": 154,
+          "zoneOffset": 750,
+          "groundY": 64.0
+        },
+        {
+          "x": 43,
+          "z": 7,
+          "height": 0,
+          "mapMember": 155,
+          "zoneOffset": 752,
+          "groundY": 64.0
+        }
+      ],
+      "polygons": [
+        [[22016, 2736], [22528, 2736], [22528, 3121], [22016, 3121], [21504, 3121], [21504, 2736]]
+      ]
+    },
+    {
+      "areaId": 17,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 42,
+          "z": 4,
+          "height": 0,
+          "mapMember": 137,
+          "zoneOffset": 468,
+          "groundY": 48.0
+        },
+        {
+          "x": 43,
+          "z": 4,
+          "height": 0,
+          "mapMember": 138,
+          "zoneOffset": 470,
+          "groundY": 64.0
+        },
+        {
+          "x": 44,
+          "z": 4,
+          "height": 0,
+          "mapMember": 139,
+          "zoneOffset": 472,
+          "groundY": 80.0
+        }
+      ],
+      "polygons": [
+        [[21504, 1978], [21504, 1593], [22016, 1593], [22016, 1978]],
+        [[22528, 1572], [23040, 1572], [23040, 1957], [22528, 1957]],
+        [[22016, 1967], [22016, 1583], [22528, 1583], [22528, 1967]]
+      ]
+    },
+    {
+      "areaId": 18,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 44,
+          "z": 5,
+          "height": 0,
+          "mapMember": 140,
+          "zoneOffset": 566,
+          "groundY": 47.0
+        }
+      ],
+      "polygons": [[[23040, 1978], [23040, 2363], [22528, 2363], [22528, 1978]]]
+    },
+    {
+      "areaId": 19,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 42,
+          "z": 9,
+          "height": 0,
+          "mapMember": 131,
+          "zoneOffset": 938,
+          "groundY": 14.0
+        },
+        {
+          "x": 43,
+          "z": 9,
+          "height": 0,
+          "mapMember": 132,
+          "zoneOffset": 940,
+          "groundY": 16.0
+        }
+      ],
+      "polygons": [
+        [[21504, 3923], [21504, 3538], [22016, 3538], [22016, 3923]],
+        [[22016, 3537], [22528, 3537], [22528, 3921], [22016, 3921]]
+      ]
+    },
+    {
+      "areaId": 20,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 44,
+          "z": 8,
+          "height": 0,
+          "mapMember": 158,
+          "zoneOffset": 848,
+          "groundY": 7.0
+        },
+        {
+          "x": 44,
+          "z": 9,
+          "height": 0,
+          "mapMember": 159,
+          "zoneOffset": 942,
+          "groundY": 7.0
+        },
+        {
+          "x": 44,
+          "z": 10,
+          "height": 0,
+          "mapMember": 160,
+          "zoneOffset": 1036,
+          "groundY": 7.0
+        }
+      ],
+      "polygons": [
+        [
+          [22528, 3927],
+          [22528, 3543],
+          [22528, 3158],
+          [23040, 3158],
+          [23040, 3543],
+          [23040, 3927],
+          [23040, 4312],
+          [22528, 4312]
+        ]
+      ]
+    },
+    {
+      "areaId": 21,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 42,
+          "z": 11,
+          "height": 0,
+          "mapMember": 161,
+          "zoneOffset": 1126,
+          "groundY": 16.0
+        },
+        {
+          "x": 43,
+          "z": 11,
+          "height": 0,
+          "mapMember": 162,
+          "zoneOffset": 1128,
+          "groundY": 16.0
+        },
+        {
+          "x": 44,
+          "z": 11,
+          "height": 0,
+          "mapMember": 163,
+          "zoneOffset": 1130,
+          "groundY": 16.0
+        }
+      ],
+      "polygons": [
+        [
+          [22528, 4690],
+          [22016, 4690],
+          [21504, 4690],
+          [21504, 4306],
+          [22016, 4306],
+          [22528, 4306],
+          [23040, 4306],
+          [23040, 4690]
+        ]
+      ]
+    },
+    {
+      "areaId": 22,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 42,
+          "z": 12,
+          "height": 0,
+          "mapMember": 164,
+          "zoneOffset": 1220,
+          "groundY": 7.0
+        },
+        {
+          "x": 42,
+          "z": 13,
+          "height": 0,
+          "mapMember": 168,
+          "zoneOffset": 1314,
+          "groundY": 7.0
+        }
+      ],
+      "polygons": [
+        [[22016, 5081], [22016, 5465], [21504, 5465], [21504, 5081], [21504, 4696], [22016, 4696]]
+      ]
+    },
+    {
+      "areaId": 23,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 39,
+          "z": 13,
+          "height": 0,
+          "mapMember": 165,
+          "zoneOffset": 1308,
+          "groundY": 16.0
+        },
+        {
+          "x": 40,
+          "z": 13,
+          "height": 0,
+          "mapMember": 166,
+          "zoneOffset": 1310,
+          "groundY": 16.0
+        },
+        {
+          "x": 41,
+          "z": 13,
+          "height": 0,
+          "mapMember": 167,
+          "zoneOffset": 1312,
+          "groundY": 16.0
+        }
+      ],
+      "polygons": [
+        [
+          [21504, 5075],
+          [21504, 5460],
+          [20992, 5460],
+          [20480, 5460],
+          [19968, 5460],
+          [19968, 5075],
+          [20480, 5075],
+          [20992, 5075]
+        ]
+      ]
+    },
+    {
+      "areaId": 24,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 35,
+          "z": 8,
+          "height": 0,
+          "mapMember": 175,
+          "zoneOffset": 830,
+          "groundY": 80.0
+        }
+      ],
+      "polygons": [[[17920, 3110], [18432, 3110], [18432, 3495], [17920, 3495]]]
+    },
+    {
+      "areaId": 25,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 35,
+          "z": 9,
+          "height": 0,
+          "mapMember": 176,
+          "zoneOffset": 924,
+          "groundY": 7.0
+        },
+        {
+          "x": 35,
+          "z": 10,
+          "height": 0,
+          "mapMember": 177,
+          "zoneOffset": 1018,
+          "groundY": 7.0
+        },
+        {
+          "x": 35,
+          "z": 11,
+          "height": 0,
+          "mapMember": 178,
+          "zoneOffset": 1112,
+          "groundY": 7.0
+        },
+        {
+          "x": 35,
+          "z": 12,
+          "height": 0,
+          "mapMember": 179,
+          "zoneOffset": 1206,
+          "groundY": 7.0
+        }
+      ],
+      "polygons": [
+        [
+          [18432, 4312],
+          [18432, 4696],
+          [18432, 5081],
+          [17920, 5081],
+          [17920, 4696],
+          [17920, 4312],
+          [17920, 3927],
+          [17920, 3543],
+          [18432, 3543],
+          [18432, 3927]
+        ]
+      ]
+    },
+    {
+      "areaId": 26,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 35,
+          "z": 13,
+          "height": 0,
+          "mapMember": 180,
+          "zoneOffset": 1300,
+          "groundY": 7.0
+        },
+        {
+          "x": 36,
+          "z": 13,
+          "height": 0,
+          "mapMember": 181,
+          "zoneOffset": 1302,
+          "groundY": 16.0
+        }
+      ],
+      "polygons": [
+        [[18944, 5460], [18432, 5460], [18432, 5075], [18944, 5075]],
+        [[17920, 5081], [18432, 5081], [18432, 5465], [17920, 5465]]
+      ]
+    },
+    {
+      "areaId": 27,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 29,
+          "z": 8,
+          "height": 0,
+          "mapMember": 121,
+          "zoneOffset": 818,
+          "groundY": 112.0
+        },
+        {
+          "x": 30,
+          "z": 8,
+          "height": 0,
+          "mapMember": 122,
+          "zoneOffset": 820,
+          "groundY": 112.0
+        }
+      ],
+      "polygons": [
+        [[14848, 3089], [15360, 3089], [15872, 3089], [15872, 3474], [15360, 3474], [14848, 3474]]
+      ]
+    },
+    {
+      "areaId": 28,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 41,
+          "z": 2,
+          "height": 0,
+          "mapMember": 145,
+          "zoneOffset": 278,
+          "groundY": 8.0
+        }
+      ],
+      "polygons": [[[21504, 850], [21504, 1235], [20992, 1235], [20992, 850]]]
+    },
+    {
+      "areaId": 29,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 41,
+          "z": 1,
+          "height": 0,
+          "mapMember": 146,
+          "zoneOffset": 184,
+          "groundY": 48.0
+        },
+        {
+          "x": 42,
+          "z": 1,
+          "height": 0,
+          "mapMember": 147,
+          "zoneOffset": 186,
+          "groundY": 48.0
+        },
+        {
+          "x": 43,
+          "z": 1,
+          "height": 0,
+          "mapMember": 148,
+          "zoneOffset": 188,
+          "groundY": 48.0
+        },
+        {
+          "x": 44,
+          "z": 1,
+          "height": 0,
+          "mapMember": 149,
+          "zoneOffset": 190,
+          "groundY": 7.0
+        }
+      ],
+      "polygons": [
+        [
+          [21504, 824],
+          [20992, 824],
+          [20992, 440],
+          [21504, 440],
+          [22016, 440],
+          [22528, 440],
+          [22528, 824],
+          [22016, 824]
+        ],
+        [[23040, 851], [22528, 851], [22528, 467], [23040, 467]]
+      ]
+    },
+    {
+      "areaId": 30,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 28,
+          "z": 9,
+          "height": 0,
+          "mapMember": 17,
+          "zoneOffset": 910,
+          "groundY": 128.0
+        },
+        {
+          "x": 28,
+          "z": 10,
+          "height": 0,
+          "mapMember": 18,
+          "zoneOffset": 1004,
+          "groundY": 48.0
+        },
+        {
+          "x": 28,
+          "z": 11,
+          "height": 0,
+          "mapMember": 19,
+          "zoneOffset": 1098,
+          "groundY": 48.0
+        },
+        {
+          "x": 28,
+          "z": 12,
+          "height": 0,
+          "mapMember": 20,
+          "zoneOffset": 1192,
+          "groundY": 7.0
+        }
+      ],
+      "polygons": [
+        [[14848, 4696], [14848, 5081], [14336, 5081], [14336, 4696]],
+        [[14336, 3463], [14848, 3463], [14848, 3847], [14336, 3847]],
+        [[14848, 4669], [14336, 4669], [14336, 4285], [14336, 3900], [14848, 3900], [14848, 4285]]
+      ]
+    },
+    {
+      "areaId": 31,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 22,
+          "z": 12,
+          "height": 0,
+          "mapMember": 11,
+          "zoneOffset": 1180,
+          "groundY": 16.0
+        },
+        {
+          "x": 23,
+          "z": 12,
+          "height": 0,
+          "mapMember": 12,
+          "zoneOffset": 1182,
+          "groundY": 7.0
+        },
+        {
+          "x": 24,
+          "z": 12,
+          "height": 0,
+          "mapMember": 13,
+          "zoneOffset": 1184,
+          "groundY": 7.0
+        },
+        {
+          "x": 25,
+          "z": 12,
+          "height": 0,
+          "mapMember": 14,
+          "zoneOffset": 1186,
+          "groundY": 7.0
+        },
+        {
+          "x": 26,
+          "z": 12,
+          "height": 0,
+          "mapMember": 15,
+          "zoneOffset": 1188,
+          "groundY": 7.0
+        },
+        {
+          "x": 27,
+          "z": 12,
+          "height": 0,
+          "mapMember": 16,
+          "zoneOffset": 1190,
+          "groundY": 7.0
+        }
+      ],
+      "polygons": [
+        [
+          [13824, 4696],
+          [14336, 4696],
+          [14336, 5081],
+          [13824, 5081],
+          [13312, 5081],
+          [12800, 5081],
+          [12288, 5081],
+          [11776, 5081],
+          [11776, 4696],
+          [12288, 4696],
+          [12800, 4696],
+          [13312, 4696]
+        ],
+        [[11264, 5075], [11264, 4690], [11776, 4690], [11776, 5075]]
+      ]
+    },
+    {
+      "areaId": 32,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 26,
+          "z": 8,
+          "height": 0,
+          "mapMember": 123,
+          "zoneOffset": 812,
+          "groundY": 128.0
+        },
+        {
+          "x": 27,
+          "z": 8,
+          "height": 0,
+          "mapMember": 124,
+          "zoneOffset": 814,
+          "groundY": 208.0
+        }
+      ],
+      "polygons": [
+        [[14336, 3026], [14336, 3410], [13824, 3410], [13824, 3026]],
+        [[13312, 3078], [13824, 3078], [13824, 3463], [13312, 3463]]
+      ]
+    },
+    {
+      "areaId": 33,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 18,
+          "z": 12,
+          "height": 0,
+          "mapMember": 1,
+          "zoneOffset": 1172,
+          "groundY": 16.0
+        },
+        {
+          "x": 19,
+          "z": 12,
+          "height": 0,
+          "mapMember": 2,
+          "zoneOffset": 1174,
+          "groundY": 16.0
+        },
+        {
+          "x": 20,
+          "z": 12,
+          "height": 0,
+          "mapMember": 3,
+          "zoneOffset": 1176,
+          "groundY": 16.0
+        }
+      ],
+      "polygons": [
+        [
+          [9216, 5075],
+          [9216, 4690],
+          [9728, 4690],
+          [10240, 4690],
+          [10752, 4690],
+          [10752, 5075],
+          [10240, 5075],
+          [9728, 5075]
+        ]
+      ]
+    },
+    {
+      "areaId": 34,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 17,
+          "z": 9,
+          "height": 0,
+          "mapMember": 6,
+          "zoneOffset": 888,
+          "groundY": 32.0
+        },
+        {
+          "x": 17,
+          "z": 10,
+          "height": 0,
+          "mapMember": 7,
+          "zoneOffset": 982,
+          "groundY": 32.0
+        },
+        {
+          "x": 17,
+          "z": 11,
+          "height": 0,
+          "mapMember": 8,
+          "zoneOffset": 1076,
+          "groundY": 32.0
+        }
+      ],
+      "polygons": [
+        [
+          [9216, 3526],
+          [9216, 3911],
+          [9216, 4295],
+          [9216, 4680],
+          [8704, 4680],
+          [8704, 4295],
+          [8704, 3911],
+          [8704, 3526]
+        ]
+      ]
+    },
+    {
+      "areaId": 35,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 16,
+          "z": 8,
+          "height": 0,
+          "mapMember": 9,
+          "zoneOffset": 792,
+          "groundY": 48.0
+        },
+        {
+          "x": 17,
+          "z": 8,
+          "height": 0,
+          "mapMember": 10,
+          "zoneOffset": 794,
+          "groundY": 80.0
+        }
+      ],
+      "polygons": [
+        [[8192, 3516], [8192, 3131], [8704, 3131], [8704, 3516]],
+        [[8704, 3110], [9216, 3110], [9216, 3495], [8704, 3495]]
+      ]
+    },
+    {
+      "areaId": 36,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 14,
+          "z": 9,
+          "height": 0,
+          "mapMember": 25,
+          "zoneOffset": 882,
+          "groundY": 48.0
+        },
+        {
+          "x": 14,
+          "z": 10,
+          "height": 0,
+          "mapMember": 26,
+          "zoneOffset": 976,
+          "groundY": 48.0
+        },
+        {
+          "x": 14,
+          "z": 11,
+          "height": 0,
+          "mapMember": 27,
+          "zoneOffset": 1070,
+          "groundY": 7.0
+        },
+        {
+          "x": 14,
+          "z": 12,
+          "height": 0,
+          "mapMember": 28,
+          "zoneOffset": 1164,
+          "groundY": 7.0
+        },
+        {
+          "x": 14,
+          "z": 13,
+          "height": 0,
+          "mapMember": 29,
+          "zoneOffset": 1258,
+          "groundY": 16.0
+        }
+      ],
+      "polygons": [
+        [[7168, 4696], [7168, 4312], [7680, 4312], [7680, 4696], [7680, 5081], [7168, 5081]],
+        [[7680, 4285], [7168, 4285], [7168, 3900], [7168, 3516], [7680, 3516], [7680, 3900]],
+        [[7680, 5075], [7680, 5460], [7168, 5460], [7168, 5075]]
+      ]
+    },
+    {
+      "areaId": 37,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 14,
+          "z": 14,
+          "height": 0,
+          "mapMember": 32,
+          "zoneOffset": 1352,
+          "groundY": 16.0
+        }
+      ],
+      "polygons": [[[7168, 5844], [7168, 5460], [7680, 5460], [7680, 5844]]]
+    },
+    {
+      "areaId": 38,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 11,
+          "z": 12,
+          "height": 0,
+          "mapMember": 35,
+          "zoneOffset": 1158,
+          "groundY": 16.0
+        },
+        {
+          "x": 11,
+          "z": 13,
+          "height": 0,
+          "mapMember": 36,
+          "zoneOffset": 1252,
+          "groundY": 16.0
+        },
+        {
+          "x": 11,
+          "z": 14,
+          "height": 0,
+          "mapMember": 37,
+          "zoneOffset": 1346,
+          "groundY": 16.0
+        }
+      ],
+      "polygons": [
+        [
+          [5632, 5460],
+          [5632, 5075],
+          [5632, 4690],
+          [6144, 4690],
+          [6144, 5075],
+          [6144, 5460],
+          [6144, 5844],
+          [5632, 5844]
+        ]
+      ]
+    },
+    {
+      "areaId": 39,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 11,
+          "z": 8,
+          "height": 0,
+          "mapMember": 44,
+          "zoneOffset": 782,
+          "groundY": 16.0
+        },
+        {
+          "x": 11,
+          "z": 9,
+          "height": 0,
+          "mapMember": 45,
+          "zoneOffset": 876,
+          "groundY": 16.0
+        }
+      ],
+      "polygons": [
+        [[6144, 3537], [6144, 3921], [5632, 3921], [5632, 3537], [5632, 3152], [6144, 3152]]
+      ]
+    },
+    {
+      "areaId": 40,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 11,
+          "z": 7,
+          "height": 0,
+          "mapMember": 46,
+          "zoneOffset": 688,
+          "groundY": 16.0
+        },
+        {
+          "x": 12,
+          "z": 7,
+          "height": 0,
+          "mapMember": 47,
+          "zoneOffset": 690,
+          "groundY": 48.0
+        },
+        {
+          "x": 13,
+          "z": 7,
+          "height": 0,
+          "mapMember": 48,
+          "zoneOffset": 692,
+          "groundY": 48.0
+        }
+      ],
+      "polygons": [
+        [[5632, 3152], [5632, 2768], [6144, 2768], [6144, 3152]],
+        [[6656, 2747], [7168, 2747], [7168, 3131], [6656, 3131], [6144, 3131], [6144, 2747]]
+      ]
+    },
+    {
+      "areaId": 41,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 12,
+          "z": 6,
+          "height": 0,
+          "mapMember": 49,
+          "zoneOffset": 596,
+          "groundY": 48.0
+        }
+      ],
+      "polygons": [[[6656, 2362], [6656, 2747], [6144, 2747], [6144, 2362]]]
+    },
+    {
+      "areaId": 42,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 9,
+          "z": 5,
+          "height": 0,
+          "mapMember": 54,
+          "zoneOffset": 496,
+          "groundY": 48.0
+        },
+        {
+          "x": 10,
+          "z": 5,
+          "height": 0,
+          "mapMember": 55,
+          "zoneOffset": 498,
+          "groundY": 48.0
+        }
+      ],
+      "polygons": [
+        [[5120, 1978], [5632, 1978], [5632, 2362], [5120, 2362], [4608, 2362], [4608, 1978]]
+      ]
+    },
+    {
+      "areaId": 43,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 8,
+          "z": 5,
+          "height": 0,
+          "mapMember": 56,
+          "zoneOffset": 494,
+          "groundY": 64.0
+        },
+        {
+          "x": 8,
+          "z": 6,
+          "height": 0,
+          "mapMember": 57,
+          "zoneOffset": 588,
+          "groundY": 32.0
+        }
+      ],
+      "polygons": [
+        [[4096, 1967], [4608, 1967], [4608, 2352], [4096, 2352]],
+        [[4096, 2757], [4096, 2373], [4608, 2373], [4608, 2757]]
+      ]
+    },
+    {
+      "areaId": 44,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 13,
+          "z": 5,
+          "height": 0,
+          "mapMember": 82,
+          "zoneOffset": 504,
+          "groundY": 48.0
+        },
+        {
+          "x": 14,
+          "z": 5,
+          "height": 0,
+          "mapMember": 83,
+          "zoneOffset": 506,
+          "groundY": 48.0
+        },
+        {
+          "x": 15,
+          "z": 5,
+          "height": 0,
+          "mapMember": 84,
+          "zoneOffset": 508,
+          "groundY": 96.0
+        }
+      ],
+      "polygons": [
+        [[7680, 2362], [7168, 2362], [6656, 2362], [6656, 1978], [7168, 1978], [7680, 1978]],
+        [[8192, 1946], [8192, 2330], [7680, 2330], [7680, 1946]]
+      ]
+    },
+    {
+      "areaId": 45,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 16,
+          "z": 3,
+          "height": 0,
+          "mapMember": 87,
+          "zoneOffset": 322,
+          "groundY": 62.0
+        },
+        {
+          "x": 16,
+          "z": 4,
+          "height": 0,
+          "mapMember": 88,
+          "zoneOffset": 416,
+          "groundY": 62.0
+        }
+      ],
+      "polygons": [
+        [[8704, 1199], [8704, 1584], [8704, 1968], [8192, 1968], [8192, 1584], [8192, 1199]]
+      ]
+    },
+    {
+      "areaId": 46,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 17,
+          "z": 5,
+          "height": 0,
+          "mapMember": 101,
+          "zoneOffset": 512,
+          "groundY": 0.0
+        },
+        {
+          "x": 18,
+          "z": 5,
+          "height": 0,
+          "mapMember": 102,
+          "zoneOffset": 514,
+          "groundY": 64.0
+        },
+        {
+          "x": 19,
+          "z": 5,
+          "height": 0,
+          "mapMember": 103,
+          "zoneOffset": 516,
+          "groundY": 62.0
+        }
+      ],
+      "polygons": [
+        [[9216, 2394], [8704, 2394], [8704, 2009], [9216, 2009]],
+        [[10240, 2353], [9728, 2353], [9728, 1968], [10240, 1968]],
+        [[9216, 1967], [9728, 1967], [9728, 2352], [9216, 2352]]
+      ]
+    },
+    {
+      "areaId": 47,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 20,
+          "z": 6,
+          "height": 0,
+          "mapMember": 108,
+          "zoneOffset": 612,
+          "groundY": 112.0
+        },
+        {
+          "x": 20,
+          "z": 7,
+          "height": 0,
+          "mapMember": 109,
+          "zoneOffset": 706,
+          "groundY": 96.0
+        },
+        {
+          "x": 20,
+          "z": 8,
+          "height": 0,
+          "mapMember": 110,
+          "zoneOffset": 800,
+          "groundY": 80.0
+        },
+        {
+          "x": 20,
+          "z": 9,
+          "height": 0,
+          "mapMember": 111,
+          "zoneOffset": 894,
+          "groundY": 64.0
+        },
+        {
+          "x": 20,
+          "z": 10,
+          "height": 0,
+          "mapMember": 112,
+          "zoneOffset": 988,
+          "groundY": 48.0
+        }
+      ],
+      "polygons": [
+        [[10240, 2320], [10752, 2320], [10752, 2704], [10240, 2704]],
+        [[10240, 2715], [10752, 2715], [10752, 3100], [10240, 3100]],
+        [[10752, 3495], [10240, 3495], [10240, 3110], [10752, 3110]],
+        [[10752, 3900], [10752, 4285], [10240, 4285], [10240, 3900]],
+        [[10752, 3505], [10752, 3890], [10240, 3890], [10240, 3505]]
+      ]
+    },
+    {
+      "areaId": 48,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 19,
+          "z": 10,
+          "height": 0,
+          "mapMember": 113,
+          "zoneOffset": 986,
+          "groundY": 32.0
+        },
+        {
+          "x": 19,
+          "z": 11,
+          "height": 0,
+          "mapMember": 114,
+          "zoneOffset": 1080,
+          "groundY": 16.0
+        }
+      ],
+      "polygons": [
+        [[10240, 3911], [10240, 4295], [9728, 4295], [9728, 3911]],
+        [[10240, 4690], [9728, 4690], [9728, 4306], [10240, 4306]]
+      ]
+    },
+    {
+      "areaId": 49,
+      "mapType": "town",
+      "cells": [
+        {
+          "x": 32,
+          "z": 11,
+          "height": 0,
+          "mapMember": 201,
+          "zoneOffset": 1106,
+          "groundY": 16.0
+        }
+      ],
+      "polygons": [[[16384, 4690], [16384, 4306], [16896, 4306], [16896, 4690]]]
+    },
+    {
+      "areaId": 50,
+      "mapType": "town",
+      "cells": [
+        {
+          "x": 31,
+          "z": 7,
+          "height": 0,
+          "mapMember": 117,
+          "zoneOffset": 728,
+          "groundY": 48.0
+        },
+        {
+          "x": 32,
+          "z": 7,
+          "height": 0,
+          "mapMember": 118,
+          "zoneOffset": 730,
+          "groundY": 48.0
+        },
+        {
+          "x": 31,
+          "z": 8,
+          "height": 0,
+          "mapMember": 119,
+          "zoneOffset": 822,
+          "groundY": 48.0
+        },
+        {
+          "x": 32,
+          "z": 8,
+          "height": 0,
+          "mapMember": 120,
+          "zoneOffset": 824,
+          "groundY": 48.0
+        }
+      ],
+      "polygons": [
+        [
+          [16896, 3131],
+          [16896, 3516],
+          [16384, 3516],
+          [15872, 3516],
+          [15872, 3131],
+          [15872, 2747],
+          [16384, 2747],
+          [16896, 2747]
+        ]
+      ]
+    },
+    {
+      "areaId": 51,
+      "mapType": "town",
+      "cells": [
+        {
+          "x": 32,
+          "z": 2,
+          "height": 0,
+          "mapMember": 192,
+          "zoneOffset": 260,
+          "groundY": 46.0
+        },
+        {
+          "x": 33,
+          "z": 2,
+          "height": 0,
+          "mapMember": 193,
+          "zoneOffset": 262,
+          "groundY": 62.0
+        },
+        {
+          "x": 32,
+          "z": 3,
+          "height": 0,
+          "mapMember": 194,
+          "zoneOffset": 354,
+          "groundY": 46.0
+        },
+        {
+          "x": 33,
+          "z": 3,
+          "height": 0,
+          "mapMember": 195,
+          "zoneOffset": 356,
+          "groundY": 46.0
+        }
+      ],
+      "polygons": [
+        [
+          [17408, 1594],
+          [16896, 1594],
+          [16384, 1594],
+          [16384, 1210],
+          [16384, 825],
+          [16896, 825],
+          [16896, 1210],
+          [17408, 1210]
+        ],
+        [[16896, 1199], [16896, 815], [17408, 815], [17408, 1199]]
+      ]
+    },
+    {
+      "areaId": 52,
+      "mapType": "town",
+      "cells": [
+        {
+          "x": 40,
+          "z": 3,
+          "height": 0,
+          "mapMember": 141,
+          "zoneOffset": 370,
+          "groundY": 48.0
+        },
+        {
+          "x": 41,
+          "z": 3,
+          "height": 0,
+          "mapMember": 142,
+          "zoneOffset": 372,
+          "groundY": 48.0
+        },
+        {
+          "x": 40,
+          "z": 4,
+          "height": 0,
+          "mapMember": 143,
+          "zoneOffset": 464,
+          "groundY": 48.0
+        },
+        {
+          "x": 41,
+          "z": 4,
+          "height": 0,
+          "mapMember": 144,
+          "zoneOffset": 466,
+          "groundY": 48.0
+        }
+      ],
+      "polygons": [
+        [
+          [20480, 1593],
+          [20480, 1209],
+          [20992, 1209],
+          [21504, 1209],
+          [21504, 1593],
+          [21504, 1978],
+          [20992, 1978],
+          [20480, 1978]
+        ]
+      ]
+    },
+    {
+      "areaId": 53,
+      "mapType": "town",
+      "cells": [
+        {
+          "x": 44,
+          "z": 7,
+          "height": 0,
+          "mapMember": 156,
+          "zoneOffset": 754,
+          "groundY": 32.0
+        }
+      ],
+      "polygons": [[[22528, 2757], [23040, 2757], [23040, 3142], [22528, 3142]]]
+    },
+    {
+      "areaId": 54,
+      "mapType": "town",
+      "cells": [
+        {
+          "x": 40,
+          "z": 9,
+          "height": 0,
+          "mapMember": 126,
+          "zoneOffset": 934,
+          "groundY": 14.0
+        },
+        {
+          "x": 41,
+          "z": 9,
+          "height": 0,
+          "mapMember": 127,
+          "zoneOffset": 936,
+          "groundY": 32.0
+        },
+        {
+          "x": 40,
+          "z": 10,
+          "height": 0,
+          "mapMember": 128,
+          "zoneOffset": 1028,
+          "groundY": 7.0
+        },
+        {
+          "x": 41,
+          "z": 10,
+          "height": 0,
+          "mapMember": 129,
+          "zoneOffset": 1030,
+          "groundY": 7.0
+        }
+      ],
+      "polygons": [
+        [[20480, 3923], [20480, 3538], [20992, 3538], [20992, 3923]],
+        [[20992, 3927], [21504, 3927], [21504, 4312], [20992, 4312], [20480, 4312], [20480, 3927]],
+        [[20992, 3911], [20992, 3526], [21504, 3526], [21504, 3911]]
+      ]
+    },
+    {
+      "areaId": 55,
+      "mapType": "town",
+      "cells": [
+        {
+          "x": 37,
+          "z": 7,
+          "height": 0,
+          "mapMember": 170,
+          "zoneOffset": 740,
+          "groundY": 46.0
+        },
+        {
+          "x": 38,
+          "z": 7,
+          "height": 0,
+          "mapMember": 171,
+          "zoneOffset": 742,
+          "groundY": 46.0
+        },
+        {
+          "x": 37,
+          "z": 8,
+          "height": 0,
+          "mapMember": 172,
+          "zoneOffset": 834,
+          "groundY": 46.0
+        },
+        {
+          "x": 38,
+          "z": 8,
+          "height": 0,
+          "mapMember": 173,
+          "zoneOffset": 836,
+          "groundY": 46.0
+        }
+      ],
+      "polygons": [
+        [
+          [19456, 2748],
+          [19968, 2748],
+          [19968, 3133],
+          [19968, 3517],
+          [19456, 3517],
+          [18944, 3517],
+          [18944, 3133],
+          [18944, 2748]
+        ]
+      ]
+    },
+    {
+      "areaId": 56,
+      "mapType": "town",
+      "cells": [
+        {
+          "x": 37,
+          "z": 12,
+          "height": 0,
+          "mapMember": 182,
+          "zoneOffset": 1210,
+          "groundY": 16.0
+        },
+        {
+          "x": 38,
+          "z": 12,
+          "height": 0,
+          "mapMember": 183,
+          "zoneOffset": 1212,
+          "groundY": 16.0
+        },
+        {
+          "x": 37,
+          "z": 13,
+          "height": 0,
+          "mapMember": 184,
+          "zoneOffset": 1304,
+          "groundY": 16.0
+        },
+        {
+          "x": 38,
+          "z": 13,
+          "height": 0,
+          "mapMember": 185,
+          "zoneOffset": 1306,
+          "groundY": 16.0
+        }
+      ],
+      "polygons": [
+        [
+          [18944, 5460],
+          [18944, 5075],
+          [18944, 4690],
+          [19456, 4690],
+          [19968, 4690],
+          [19968, 5075],
+          [19968, 5460],
+          [19456, 5460]
+        ]
+      ]
+    },
+    {
+      "areaId": 57,
+      "mapType": "town",
+      "cells": [
+        {
+          "x": 32,
+          "z": 15,
+          "height": 0,
+          "mapMember": 205,
+          "zoneOffset": 1482,
+          "groundY": 7.0
+        }
+      ],
+      "polygons": [[[16896, 6235], [16384, 6235], [16384, 5850], [16896, 5850]]]
+    },
+    {
+      "areaId": 58,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 28,
+          "z": 6,
+          "height": 0,
+          "mapMember": 115,
+          "zoneOffset": 628,
+          "groundY": 272.0
+        }
+      ],
+      "polygons": [[[14336, 2214], [14848, 2214], [14848, 2599], [14336, 2599]]]
+    },
+    {
+      "areaId": 59,
+      "mapType": "town",
+      "cells": [
+        {
+          "x": 40,
+          "z": 6,
+          "height": 0,
+          "mapMember": 133,
+          "zoneOffset": 652,
+          "groundY": 32.0
+        },
+        {
+          "x": 41,
+          "z": 6,
+          "height": 0,
+          "mapMember": 134,
+          "zoneOffset": 654,
+          "groundY": 32.0
+        },
+        {
+          "x": 40,
+          "z": 7,
+          "height": 0,
+          "mapMember": 135,
+          "zoneOffset": 746,
+          "groundY": 32.0
+        },
+        {
+          "x": 41,
+          "z": 7,
+          "height": 0,
+          "mapMember": 136,
+          "zoneOffset": 748,
+          "groundY": 32.0
+        }
+      ],
+      "polygons": [
+        [
+          [20480, 2757],
+          [20480, 2373],
+          [20992, 2373],
+          [21504, 2373],
+          [21504, 2757],
+          [21504, 3142],
+          [20992, 3142],
+          [20480, 3142]
+        ]
+      ]
+    },
+    {
+      "areaId": 60,
+      "mapType": "town",
+      "cells": [
+        {
+          "x": 21,
+          "z": 12,
+          "height": 0,
+          "mapMember": 0,
+          "zoneOffset": 1178,
+          "groundY": 16.0
+        }
+      ],
+      "polygons": [[[10752, 4690], [11264, 4690], [11264, 5075], [10752, 5075]]]
+    },
+    {
+      "areaId": 67,
+      "mapType": "town",
+      "cells": [
+        {
+          "x": 16,
+          "z": 12,
+          "height": 0,
+          "mapMember": 4,
+          "zoneOffset": 1168,
+          "groundY": 7.0
+        },
+        {
+          "x": 17,
+          "z": 12,
+          "height": 0,
+          "mapMember": 5,
+          "zoneOffset": 1170,
+          "groundY": 16.0
+        }
+      ],
+      "polygons": [
+        [[8192, 4696], [8704, 4696], [8704, 5081], [8192, 5081]],
+        [[9216, 4690], [9216, 5075], [8704, 5075], [8704, 4690]]
+      ]
+    },
+    {
+      "areaId": 73,
+      "mapType": "town",
+      "cells": [
+        {
+          "x": 14,
+          "z": 7,
+          "height": 0,
+          "mapMember": 21,
+          "zoneOffset": 694,
+          "groundY": 48.0
+        },
+        {
+          "x": 15,
+          "z": 7,
+          "height": 0,
+          "mapMember": 22,
+          "zoneOffset": 696,
+          "groundY": 48.0
+        },
+        {
+          "x": 14,
+          "z": 8,
+          "height": 0,
+          "mapMember": 23,
+          "zoneOffset": 788,
+          "groundY": 48.0
+        },
+        {
+          "x": 15,
+          "z": 8,
+          "height": 0,
+          "mapMember": 24,
+          "zoneOffset": 790,
+          "groundY": 48.0
+        }
+      ],
+      "polygons": [
+        [
+          [7168, 2747],
+          [7680, 2747],
+          [8192, 2747],
+          [8192, 3131],
+          [8192, 3516],
+          [7680, 3516],
+          [7168, 3516],
+          [7168, 3131]
+        ]
+      ]
+    },
+    {
+      "areaId": 74,
+      "mapType": "town",
+      "cells": [
+        {
+          "x": 12,
+          "z": 14,
+          "height": 0,
+          "mapMember": 33,
+          "zoneOffset": 1348,
+          "groundY": 16.0
+        },
+        {
+          "x": 13,
+          "z": 14,
+          "height": 0,
+          "mapMember": 34,
+          "zoneOffset": 1350,
+          "groundY": 16.0
+        }
+      ],
+      "polygons": [
+        [[7168, 5460], [7168, 5844], [6656, 5844], [6144, 5844], [6144, 5460], [6656, 5460]]
+      ]
+    },
+    {
+      "areaId": 75,
+      "mapType": "town",
+      "cells": [
+        {
+          "x": 5,
+          "z": 10,
+          "height": 0,
+          "mapMember": 68,
+          "zoneOffset": 958,
+          "groundY": 14.0
+        },
+        {
+          "x": 5,
+          "z": 11,
+          "height": 0,
+          "mapMember": 69,
+          "zoneOffset": 1052,
+          "groundY": 14.0
+        }
+      ],
+      "polygons": [
+        [[3072, 4692], [2560, 4692], [2560, 4307], [2560, 3923], [3072, 3923], [3072, 4307]]
+      ]
+    },
+    {
+      "areaId": 76,
+      "mapType": "town",
+      "cells": [
+        {
+          "x": 9,
+          "z": 10,
+          "height": 0,
+          "mapMember": 42,
+          "zoneOffset": 966,
+          "groundY": 7.0
+        },
+        {
+          "x": 10,
+          "z": 10,
+          "height": 0,
+          "mapMember": 38,
+          "zoneOffset": 968,
+          "groundY": 16.0
+        },
+        {
+          "x": 11,
+          "z": 10,
+          "height": 0,
+          "mapMember": 39,
+          "zoneOffset": 970,
+          "groundY": 16.0
+        },
+        {
+          "x": 9,
+          "z": 11,
+          "height": 0,
+          "mapMember": 43,
+          "zoneOffset": 1060,
+          "groundY": 7.0
+        },
+        {
+          "x": 10,
+          "z": 11,
+          "height": 0,
+          "mapMember": 40,
+          "zoneOffset": 1062,
+          "groundY": 16.0
+        },
+        {
+          "x": 11,
+          "z": 11,
+          "height": 0,
+          "mapMember": 41,
+          "zoneOffset": 1064,
+          "groundY": 16.0
+        }
+      ],
+      "polygons": [
+        [
+          [5120, 4690],
+          [5120, 4306],
+          [5120, 3921],
+          [5632, 3921],
+          [6144, 3921],
+          [6144, 4306],
+          [6144, 4690],
+          [5632, 4690]
+        ],
+        [[5120, 4696], [4608, 4696], [4608, 4312], [4608, 3927], [5120, 3927], [5120, 4312]]
+      ]
+    },
+    {
+      "areaId": 77,
+      "mapType": "town",
+      "cells": [
+        {
+          "x": 8,
+          "z": 7,
+          "height": 0,
+          "mapMember": 58,
+          "zoneOffset": 682,
+          "groundY": 16.0
+        },
+        {
+          "x": 9,
+          "z": 7,
+          "height": 0,
+          "mapMember": 59,
+          "zoneOffset": 684,
+          "groundY": 64.0
+        },
+        {
+          "x": 8,
+          "z": 8,
+          "height": 0,
+          "mapMember": 60,
+          "zoneOffset": 776,
+          "groundY": 7.0
+        },
+        {
+          "x": 9,
+          "z": 8,
+          "height": 0,
+          "mapMember": 61,
+          "zoneOffset": 778,
+          "groundY": 7.0
+        }
+      ],
+      "polygons": [
+        [[4096, 2768], [4608, 2768], [4608, 3152], [4096, 3152]],
+        [[5120, 2736], [5120, 3121], [4608, 3121], [4608, 2736]],
+        [[4608, 3543], [4096, 3543], [4096, 3158], [4608, 3158], [5120, 3158], [5120, 3543]]
+      ]
+    },
+    {
+      "areaId": 78,
+      "mapType": "town",
+      "cells": [
+        {
+          "x": 11,
+          "z": 4,
+          "height": 0,
+          "mapMember": 50,
+          "zoneOffset": 406,
+          "groundY": 48.0
+        },
+        {
+          "x": 12,
+          "z": 4,
+          "height": 0,
+          "mapMember": 51,
+          "zoneOffset": 408,
+          "groundY": 48.0
+        },
+        {
+          "x": 11,
+          "z": 5,
+          "height": 0,
+          "mapMember": 52,
+          "zoneOffset": 500,
+          "groundY": 48.0
+        },
+        {
+          "x": 12,
+          "z": 5,
+          "height": 0,
+          "mapMember": 53,
+          "zoneOffset": 502,
+          "groundY": 48.0
+        }
+      ],
+      "polygons": [
+        [
+          [5632, 1593],
+          [6144, 1593],
+          [6656, 1593],
+          [6656, 1978],
+          [6656, 2362],
+          [6144, 2362],
+          [5632, 2362],
+          [5632, 1978]
+        ]
+      ]
+    },
+    {
+      "areaId": 87,
+      "mapType": "town",
+      "cells": [
+        {
+          "x": 16,
+          "z": 5,
+          "height": 0,
+          "mapMember": 85,
+          "zoneOffset": 510,
+          "groundY": 64.0
+        }
+      ],
+      "polygons": [[[8704, 2352], [8192, 2352], [8192, 1967], [8704, 1967]]]
+    },
+    {
+      "areaId": 88,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 15,
+          "z": 1,
+          "height": 0,
+          "mapMember": 89,
+          "zoneOffset": 132,
+          "groundY": 56.0
+        },
+        {
+          "x": 16,
+          "z": 1,
+          "height": 0,
+          "mapMember": 90,
+          "zoneOffset": 134,
+          "groundY": 56.0
+        },
+        {
+          "x": 17,
+          "z": 1,
+          "height": 0,
+          "mapMember": 91,
+          "zoneOffset": 136,
+          "groundY": 64.0
+        },
+        {
+          "x": 15,
+          "z": 2,
+          "height": 0,
+          "mapMember": 92,
+          "zoneOffset": 226,
+          "groundY": 64.0
+        },
+        {
+          "x": 16,
+          "z": 2,
+          "height": 0,
+          "mapMember": 93,
+          "zoneOffset": 228,
+          "groundY": 64.0
+        },
+        {
+          "x": 17,
+          "z": 2,
+          "height": 0,
+          "mapMember": 94,
+          "zoneOffset": 230,
+          "groundY": 62.0
+        }
+      ],
+      "polygons": [
+        [[7680, 813], [8192, 813], [8704, 813], [8704, 1198], [8192, 1198], [7680, 1198]],
+        [[8192, 819], [7680, 819], [7680, 434], [8192, 434], [8704, 434], [8704, 819]],
+        [[9216, 815], [9216, 1199], [8704, 1199], [8704, 815]],
+        [[8704, 813], [8704, 429], [9216, 429], [9216, 813]]
+      ]
+    },
+    {
+      "areaId": 89,
+      "mapType": "town",
+      "cells": [
+        {
+          "x": 20,
+          "z": 4,
+          "height": 0,
+          "mapMember": 104,
+          "zoneOffset": 424,
+          "groundY": 160.0
+        },
+        {
+          "x": 21,
+          "z": 4,
+          "height": 0,
+          "mapMember": 105,
+          "zoneOffset": 426,
+          "groundY": 160.0
+        },
+        {
+          "x": 20,
+          "z": 5,
+          "height": 0,
+          "mapMember": 106,
+          "zoneOffset": 518,
+          "groundY": 112.0
+        },
+        {
+          "x": 21,
+          "z": 5,
+          "height": 0,
+          "mapMember": 107,
+          "zoneOffset": 520,
+          "groundY": 112.0
+        }
+      ],
+      "polygons": [
+        [[10240, 1904], [10240, 1519], [10752, 1519], [11264, 1519], [11264, 1904], [10752, 1904]],
+        [[11264, 1935], [11264, 2320], [10752, 2320], [10240, 2320], [10240, 1935], [10752, 1935]]
+      ]
+    },
+    {
+      "areaId": 90,
+      "mapType": "town",
+      "cells": [
+        {
+          "x": 25,
+          "z": 8,
+          "height": 0,
+          "mapMember": 125,
+          "zoneOffset": 810,
+          "groundY": 158.0
+        }
+      ],
+      "polygons": [[[12800, 3443], [12800, 3059], [13312, 3059], [13312, 3443]]]
+    },
+    {
+      "areaId": 91,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 37,
+          "z": 14,
+          "height": 0,
+          "mapMember": 186,
+          "zoneOffset": 1398,
+          "groundY": 7.0
+        },
+        {
+          "x": 37,
+          "z": 15,
+          "height": 0,
+          "mapMember": 187,
+          "zoneOffset": 1492,
+          "groundY": 7.0
+        }
+      ],
+      "polygons": [
+        [[18944, 6235], [18944, 5850], [18944, 5465], [19456, 5465], [19456, 5850], [19456, 6235]]
+      ]
+    },
+    {
+      "areaId": 92,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 33,
+          "z": 15,
+          "height": 0,
+          "mapMember": 206,
+          "zoneOffset": 1484,
+          "groundY": 7.0
+        },
+        {
+          "x": 34,
+          "z": 15,
+          "height": 0,
+          "mapMember": 207,
+          "zoneOffset": 1486,
+          "groundY": 7.0
+        },
+        {
+          "x": 35,
+          "z": 15,
+          "height": 0,
+          "mapMember": 188,
+          "zoneOffset": 1488,
+          "groundY": 7.0
+        },
+        {
+          "x": 36,
+          "z": 15,
+          "height": 0,
+          "mapMember": 189,
+          "zoneOffset": 1490,
+          "groundY": 7.0
+        }
+      ],
+      "polygons": [
+        [
+          [17408, 5850],
+          [17920, 5850],
+          [18432, 5850],
+          [18944, 5850],
+          [18944, 6235],
+          [18432, 6235],
+          [17920, 6235],
+          [17408, 6235],
+          [16896, 6235],
+          [16896, 5850]
+        ]
+      ]
+    },
+    {
+      "areaId": 93,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 32,
+          "z": 12,
+          "height": 0,
+          "mapMember": 202,
+          "zoneOffset": 1200,
+          "groundY": 7.0
+        },
+        {
+          "x": 32,
+          "z": 13,
+          "height": 0,
+          "mapMember": 203,
+          "zoneOffset": 1294,
+          "groundY": 7.0
+        },
+        {
+          "x": 32,
+          "z": 14,
+          "height": 0,
+          "mapMember": 204,
+          "zoneOffset": 1388,
+          "groundY": 7.0
+        }
+      ],
+      "polygons": [
+        [
+          [16896, 4696],
+          [16896, 5081],
+          [16896, 5465],
+          [16896, 5850],
+          [16384, 5850],
+          [16384, 5465],
+          [16384, 5081],
+          [16384, 4696]
+        ]
+      ]
+    },
+    {
+      "areaId": 94,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 7,
+          "z": 8,
+          "height": 0,
+          "mapMember": 62,
+          "zoneOffset": 774,
+          "groundY": 16.0
+        },
+        {
+          "x": 7,
+          "z": 9,
+          "height": 0,
+          "mapMember": 63,
+          "zoneOffset": 868,
+          "groundY": 7.0
+        }
+      ],
+      "polygons": [
+        [[3584, 3927], [3584, 3543], [4096, 3543], [4096, 3927]],
+        [[3584, 3537], [3584, 3152], [4096, 3152], [4096, 3537]]
+      ]
+    },
+    {
+      "areaId": 95,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 6,
+          "z": 10,
+          "height": 0,
+          "mapMember": 64,
+          "zoneOffset": 960,
+          "groundY": 7.0
+        },
+        {
+          "x": 7,
+          "z": 10,
+          "height": 0,
+          "mapMember": 65,
+          "zoneOffset": 962,
+          "groundY": 7.0
+        },
+        {
+          "x": 6,
+          "z": 11,
+          "height": 0,
+          "mapMember": 66,
+          "zoneOffset": 1054,
+          "groundY": 8.0
+        },
+        {
+          "x": 7,
+          "z": 11,
+          "height": 0,
+          "mapMember": 67,
+          "zoneOffset": 1056,
+          "groundY": 7.0
+        }
+      ],
+      "polygons": [
+        [[3584, 4696], [3072, 4696], [3072, 4311], [3584, 4311]],
+        [
+          [3584, 4696],
+          [3584, 4312],
+          [3072, 4312],
+          [3072, 3927],
+          [3584, 3927],
+          [4096, 3927],
+          [4096, 4312],
+          [4096, 4696]
+        ]
+      ]
+    },
+    {
+      "areaId": 113,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 13,
+          "z": 8,
+          "height": 0,
+          "mapMember": 30,
+          "zoneOffset": 786,
+          "groundY": 46.0
+        },
+        {
+          "x": 13,
+          "z": 9,
+          "height": 0,
+          "mapMember": 31,
+          "zoneOffset": 880,
+          "groundY": 46.0
+        }
+      ],
+      "polygons": [
+        [[6656, 3517], [6656, 3133], [7168, 3133], [7168, 3517], [7168, 3902], [6656, 3902]]
+      ]
+    },
+    {
+      "areaId": 151,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 2,
+          "z": 11,
+          "height": 0,
+          "mapMember": 76,
+          "zoneOffset": 1046,
+          "groundY": 224.0
+        },
+        {
+          "x": 3,
+          "z": 11,
+          "height": 0,
+          "mapMember": 77,
+          "zoneOffset": 1048,
+          "groundY": 208.0
+        },
+        {
+          "x": 4,
+          "z": 11,
+          "height": 0,
+          "mapMember": 78,
+          "zoneOffset": 1050,
+          "groundY": 240.0
+        },
+        {
+          "x": 2,
+          "z": 12,
+          "height": 0,
+          "mapMember": 79,
+          "zoneOffset": 1140,
+          "groundY": 7.0
+        },
+        {
+          "x": 3,
+          "z": 12,
+          "height": 0,
+          "mapMember": 80,
+          "zoneOffset": 1142,
+          "groundY": 8.0
+        },
+        {
+          "x": 4,
+          "z": 12,
+          "height": 0,
+          "mapMember": 81,
+          "zoneOffset": 1144,
+          "groundY": 7.0
+        }
+      ],
+      "polygons": [
+        [[2048, 4564], [1536, 4564], [1536, 4179], [2048, 4179]],
+        [[2560, 4158], [2560, 4543], [2048, 4543], [2048, 4158]],
+        [[1536, 4169], [1536, 4553], [1024, 4553], [1024, 4169]],
+        [[1536, 4696], [1536, 5081], [1024, 5081], [1024, 4696]],
+        [[2048, 4696], [2048, 5080], [1536, 5080], [1536, 4696]],
+        [[2560, 4696], [2560, 5081], [2048, 5081], [2048, 4696]]
+      ]
+    },
+    {
+      "areaId": 152,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 2,
+          "z": 10,
+          "height": 0,
+          "mapMember": 74,
+          "zoneOffset": 952,
+          "groundY": 208.0
+        },
+        {
+          "x": 3,
+          "z": 10,
+          "height": 0,
+          "mapMember": 75,
+          "zoneOffset": 954,
+          "groundY": 240.0
+        }
+      ],
+      "polygons": [
+        [[1536, 4179], [1024, 4179], [1024, 3795], [1536, 3795]],
+        [[1536, 3774], [2048, 3774], [2048, 4158], [1536, 4158]]
+      ]
+    },
+    {
+      "areaId": 174,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 2,
+          "z": 8,
+          "height": 0,
+          "mapMember": 70,
+          "zoneOffset": 764,
+          "groundY": 208.0
+        },
+        {
+          "x": 3,
+          "z": 8,
+          "height": 0,
+          "mapMember": 71,
+          "zoneOffset": 766,
+          "groundY": 208.0
+        },
+        {
+          "x": 2,
+          "z": 9,
+          "height": 0,
+          "mapMember": 72,
+          "zoneOffset": 858,
+          "groundY": 206.0
+        },
+        {
+          "x": 3,
+          "z": 9,
+          "height": 0,
+          "mapMember": 73,
+          "zoneOffset": 860,
+          "groundY": 208.0
+        }
+      ],
+      "polygons": [
+        [
+          [2048, 3026],
+          [2048, 3410],
+          [2048, 3795],
+          [1536, 3795],
+          [1536, 3410],
+          [1024, 3410],
+          [1024, 3026],
+          [1536, 3026]
+        ],
+        [[1024, 3411], [1536, 3411], [1536, 3796], [1024, 3796]]
+      ]
+    },
+    {
+      "areaId": 388,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 44,
+          "z": 6,
+          "height": 0,
+          "mapMember": 157,
+          "zoneOffset": 660,
+          "groundY": 112.0
+        }
+      ],
+      "polygons": [[[23040, 2320], [23040, 2704], [22528, 2704], [22528, 2320]]]
+    },
+    {
+      "areaId": 414,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 32,
+          "z": 4,
+          "height": 0,
+          "mapMember": 190,
+          "zoneOffset": 448,
+          "groundY": 48.0
+        },
+        {
+          "x": 32,
+          "z": 5,
+          "height": 0,
+          "mapMember": 191,
+          "zoneOffset": 542,
+          "groundY": 48.0
+        }
+      ],
+      "polygons": [
+        [[16896, 1978], [16896, 2362], [16384, 2362], [16384, 1978], [16384, 1593], [16896, 1593]]
+      ]
+    },
+    {
+      "areaId": 422,
+      "mapType": "road",
+      "cells": [
+        {
+          "x": 36,
+          "z": 8,
+          "height": 0,
+          "mapMember": 174,
+          "zoneOffset": 832,
+          "groundY": 48.0
+        }
+      ],
+      "polygons": [[[18944, 3131], [18944, 3516], [18432, 3516], [18432, 3131]]]
+    }
+  ]
+}

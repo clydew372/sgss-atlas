@@ -22,7 +22,7 @@ recorded reason is a review finding.
 | Single-pass response encoding | The encoder writes into a caller-owned buffer, so a streaming writer can replace it without changing callers |
 | Index-only scans | Endpoints ask for what they need; no endpoint publishes a row count or a total ordering that clients could come to depend on |
 | Batch import writes | The importer uses bounded `QueryBuilder` batches inside one transaction; the hot-path rule forbids a database call in a record loop |
-| Serving precomputed geometry | Area geometry is a static artifact, not computed per request |
+| Serving precomputed geometry | Overworld region outlines and map tiles are generated offline (`tools/overworld-map/`) and served as static files; no request computes geometry |
 
 # Given up, with reason
 

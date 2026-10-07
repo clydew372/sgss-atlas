@@ -27,6 +27,8 @@ missing source. Name the source and chapter(s) read in the work summary.
 |`crates/bench`|Prototype harness for hot-path decisions|
 |`src/`, `index.html`|Vite + React frontend|
 |`scripts/`|OKF validator, benchmark attesters, area API measurement|
+|`tools/overworld-map/`|Offline overworld map builder (only ROM reader in Atlas; see its README)|
+|`public/overworld/`|Generated map tiles + checksum manifest|
 |`migrations/`|SQLx migrations|
 |`docs/knowledge/`|OKF knowledge bundle|
 
@@ -45,6 +47,7 @@ Run row for change type; full gate before every commit.
 |Dataset import|Follow `../sgss-data/docs/knowledge/workflow/local-commands.md` to extract and attest both hacks, then `cargo run -p sgss-api --bin sgss-import -- /tmp/dataset.json`|
 |Area API performance|With a populated dataset and API running, set `SGSS_DATASET_ID`, `SGSS_HACK`, `SGSS_AREA_ID`; run `bun run bench:areas`|
 |Build identity|`cargo build -p sgss-api` then confirm `/api/version`'s `commit` equals `git rev-parse HEAD`; before a deploy, confirm it is not the `unknown` sentinel|
+|Overworld map assets|Rebuild per `tools/overworld-map/README.md`, then `bun run scripts/check-overworld-assets.ts`; exercise the map as in *Frontend behavior*|
 
 Everything at once: `bun run gate && bun run attest:bench && cargo fmt --all --
 --check && cargo clippy --workspace --all-targets --all-features && cargo test
