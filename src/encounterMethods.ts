@@ -11,7 +11,7 @@ export type ChartMethod =
       readonly group: HeadbuttGroup["group"];
       /** Where this group's trees are; producer-published for special-tree Group C only. */
       readonly treeLocation: string | null;
-      /** Bulbapedia's tree sprite variant; null when the area has no Johto/Kanto region. */
+      /** Bulbapedia's tree sprite variant, used only for the icon key; null when the area has no Johto/Kanto region. */
       readonly treeRegion: HeadbuttTreeRegion | null;
     };
 
@@ -53,12 +53,24 @@ export interface MethodDivider {
   readonly type: string;
 }
 
+/** Whether two dividers render identically; a field added to MethodDivider must be compared here. */
+export function sameDivider(left: MethodDivider, right: MethodDivider): boolean {
+  return (
+    left.label === right.label &&
+    left.subheading === right.subheading &&
+    left.note === right.note &&
+    left.type === right.type
+  );
+}
+
 /** How one chart method presents in the Location column. */
 export interface MethodLocation {
   readonly label: string;
   readonly qualifier: string | null;
   /** Bulbapedia article the label links to; null when unlinked. */
   readonly article: string | null;
+  /** Presentation icon key in bulbapediaPresentation.json; null when the method has no icon of its own. */
+  readonly icon: string | null;
   /** Ground methods take their label, icon, and link from the article's walking format. */
   readonly ground: boolean;
 }
@@ -215,7 +227,7 @@ const METHOD_RANKS = new Map(
   ENCOUNTER_METHODS.map((method, rank) => [method.code, { method, rank }] as const),
 );
 
-export function encounterMethod(method: ChartMethod): EncounterMethod | undefined {
+function encounterMethod(method: ChartMethod): EncounterMethod | undefined {
   return method.kind === "source" ? METHOD_RANKS.get(method.code)?.method : undefined;
 }
 
@@ -225,19 +237,39 @@ export function methodRank(method: ChartMethod): number {
     : Number.MAX_SAFE_INTEGER;
 }
 
+/** The section used to order a chart; undefined for an unregistered source code. */
+export function methodSection(
+  method: ChartMethod,
+): SectionKind | "ground" | "headbutt" | undefined {
+  return method.kind === "headbutt" ? "headbutt" : encounterMethod(method)?.section;
+}
+
 /** Unregistered source codes present as themselves; every Headbutt group shares one location label. */
 export function methodLocation(method: ChartMethod): MethodLocation {
   if (method.kind === "headbutt") {
-    return { label: "Headbutt", qualifier: null, article: null, ground: false };
+    return {
+      label: "Headbutt",
+      qualifier: null,
+      article: null,
+      ground: false,
+      icon: method.treeRegion === null ? null : `headbutt_${method.treeRegion}`,
+    };
   }
   const registered = encounterMethod(method);
   return registered === undefined
-    ? { label: method.code, qualifier: null, article: null, ground: false }
+    ? {
+        label: method.code,
+        qualifier: null,
+        article: null,
+        ground: false,
+        icon: method.code,
+      }
     : {
         label: registered.locationLabel,
         qualifier: registered.qualifier,
         article: registered.article,
         ground: registered.section === "ground",
+        icon: method.code,
       };
 }
 

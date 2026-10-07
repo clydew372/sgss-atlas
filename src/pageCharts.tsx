@@ -17,7 +17,6 @@ import {
 import {
   isOverlayMethod,
   methodCategory,
-  methodCode,
   methodKey,
   methodLocation,
   type ChartMethod,
@@ -102,19 +101,13 @@ function MethodLocation({
   readonly method: ChartMethod;
   readonly walking: TableFormat["walking"];
 }): React.JSX.Element {
-  const code = methodCode(method);
   const location = methodLocation(method);
   const ground = location.ground ? walking : undefined;
-  const headbuttIcon =
-    method.kind === "headbutt" && method.treeRegion !== null
-      ? encounterPresentation.icons[`headbutt_${method.treeRegion}`]
+  const presentationIcon =
+    location.icon !== null && Object.hasOwn(encounterPresentation.icons, location.icon)
+      ? encounterPresentation.icons[location.icon]
       : undefined;
-  const icon =
-    ground?.icon ??
-    headbuttIcon ??
-    (Object.hasOwn(encounterPresentation.icons, code)
-      ? encounterPresentation.icons[code]
-      : undefined);
+  const icon = ground?.icon ?? presentationIcon;
   const label = ground?.label ?? location.label;
   const qualifier = location.qualifier;
   const title = ground === undefined ? location.article : null;

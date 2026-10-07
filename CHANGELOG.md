@@ -2,6 +2,12 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-06 — Centralize Headbutt method presentation
+
+* Centralized chart ordering sections, presentation icons, and divider equality
+  in `encounterMethods.ts`. Existing chart labels, sprites, dividers, and order
+  remain unchanged.
+
 ## 2026-10-06 — Drop source-coded Headbutt presentation
 
 * Removed the obsolete `headbutt_group_` source-code presentation path. Only
