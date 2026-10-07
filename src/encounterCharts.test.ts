@@ -1,8 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { CombinedEncounterChartRow } from "./encounterCharts";
-import type { AreaDetail, EncounterSlot, Hack, SlotSpecies } from "./api";
+import type { EncounterSlot, Hack, SlotSpecies } from "./api";
 import {
-  areaChartSlots,
   buildCombinedEncounterCharts as buildCombinedChartProjection,
   buildEncounterCharts as buildChartProjection,
   formatBasisPoints,
@@ -586,55 +585,5 @@ describe("shared split-time rate query", () => {
     for (const [name, rowCells, timeFamily, expected] of cases) {
       expect(sharedTimeRate({ cells: rowCells }, { timeFamily }), name).toBe(expected);
     }
-  });
-});
-
-describe("typed Headbutt chart identity", () => {
-  test("preserves source/generated key collisions and their aggregated share", () => {
-    const species = syntheticSpecies(190, 0, "Aipom");
-    const detail: Pick<AreaDetail, "encounters" | "headbutt_encounters"> = {
-      encounters: {
-        provenance: [],
-        slots: [
-          syntheticSlot({
-            slot: 0,
-            method: "headbutt_group_a",
-            time_of_day: "all",
-            rate_bp: 1000,
-            min_level: 10,
-            max_level: 12,
-            species,
-          }),
-        ],
-      },
-      headbutt_encounters: {
-        normal_tree_count: 1,
-        special_tree_count: 0,
-        special_tree_location: null,
-        provenance: [],
-        groups: [
-          {
-            group: "a",
-            slots: [
-              {
-                slot: 0,
-                rate_bp: 5000,
-                species,
-                min_level: 10,
-                max_level: 12,
-              },
-            ],
-          },
-        ],
-      },
-    };
-    const charts = buildChartProjection(areaChartSlots(detail));
-    const chart = charts[0];
-    if (chart === undefined) throw new Error("Missing collision chart");
-
-    expect(charts).toHaveLength(1);
-    expect(methodKey(chart.method)).toBe("headbutt_group_a");
-    expect(chart.rows[0]?.cells["all"]?.rateBp).toBe(6000);
-    expect(formatBasisPoints(chart.rows[0]?.cells["all"]?.rateBp ?? -1)).toBe("60.00%");
   });
 });

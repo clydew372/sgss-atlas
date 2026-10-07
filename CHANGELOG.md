@@ -2,6 +2,11 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-06 — Drop source-coded Headbutt presentation
+
+* Removed the obsolete `headbutt_group_` source-code presentation path. Only
+  typed Headbutt encounters receive Headbutt labels and group dividers.
+
 ## 2026-10-06 — Share chart and Archives URL policies
 
 * Extracted the area-to-chart input conversion for floor comparison and page

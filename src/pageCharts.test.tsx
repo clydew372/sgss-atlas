@@ -745,60 +745,6 @@ describe("split-time rate rendering", () => {
   });
 });
 
-describe("source Headbutt-prefixed method presentation", () => {
-  test.each([
-    ["headbutt_group_not_a_group", "Headbutt", "Group NOT_A_GROUP"],
-    ["headbutt_group_", "Headbutt", "Group "],
-    ["HEADBUTT_GROUP_A", "HEADBUTT_GROUP_A", null],
-  ])("preserves source method presentation for %s", (method, location, divider) => {
-    const markup = rateMarkup([{ time: "all", rateBp: 1000 }], method);
-
-    expect(markup).toContain(`<td>${location}</td>`);
-    if (divider === null) {
-      expect(markup).toContain(`>${location}</th>`);
-    } else {
-      expect(markup).toContain(`<small>${divider}</small>`);
-    }
-  });
-});
-
-describe("source and generated Headbutt identity collisions", () => {
-  test("retains one Group A chart and aggregated display rate", () => {
-    const detail: AreaDetail = {
-      ...swarmDetail,
-      encounters: {
-        provenance: [],
-        slots: [
-          {
-            ...swarmSlot,
-            method: "headbutt_group_a",
-            time_of_day: "all",
-            rate_bp: 1000,
-            species: { id: 190, form: 0, name: "Aipom", provenance: [] },
-            min_level: 10,
-            max_level: 12,
-          },
-        ],
-      },
-    };
-    const group: ZoneGroup = {
-      key: "headbutt-collision",
-      entries: [{ dataset: dataset("sacred_gold"), detail }],
-    };
-    const markup = renderToStaticMarkup(
-      <PageCharts
-        groups={{ pageLevel: [group], sections: [] }}
-        page={page}
-        datasets={[dataset("sacred_gold")]}
-      />,
-    );
-
-    expect(markup.match(/class="encounter-chart"/g)).toHaveLength(1);
-    expect(markup).toContain("Headbutt<br/><small>Group A</small>");
-    expect(markup).toMatch(/class="rate-cell all-day-rate"[^>]*>60%<\/td>/);
-  });
-});
-
 describe("encounter table header associations", () => {
   test("single-room table keeps row rates linked to table headers", () => {
     const section = { ...emptyFloor.section, area_ids: [7] };

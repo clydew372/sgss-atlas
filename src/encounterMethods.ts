@@ -215,8 +215,6 @@ const METHOD_RANKS = new Map(
   ENCOUNTER_METHODS.map((method, rank) => [method.code, { method, rank }] as const),
 );
 
-const HEADBUTT_METHOD_PREFIX = "headbutt_group_";
-
 export function encounterMethod(method: ChartMethod): EncounterMethod | undefined {
   return method.kind === "source" ? METHOD_RANKS.get(method.code)?.method : undefined;
 }
@@ -227,26 +225,14 @@ export function methodRank(method: ChartMethod): number {
     : Number.MAX_SAFE_INTEGER;
 }
 
-function headbuttLabel(method: ChartMethod): string | null {
-  if (method.kind === "headbutt") return `Group ${method.group.toUpperCase()}`;
-  return method.code.startsWith(HEADBUTT_METHOD_PREFIX)
-    ? `Group ${method.code.slice(HEADBUTT_METHOD_PREFIX.length).toUpperCase()}`
-    : null;
-}
-
-/** Unregistered source codes present as themselves; Headbutt groups share one location label. */
+/** Unregistered source codes present as themselves; every Headbutt group shares one location label. */
 export function methodLocation(method: ChartMethod): MethodLocation {
-  if (headbuttLabel(method) !== null) {
+  if (method.kind === "headbutt") {
     return { label: "Headbutt", qualifier: null, article: null, ground: false };
   }
   const registered = encounterMethod(method);
   return registered === undefined
-    ? {
-        label: method.kind === "source" ? method.code : "Headbutt",
-        qualifier: null,
-        article: null,
-        ground: false,
-      }
+    ? { label: method.code, qualifier: null, article: null, ground: false }
     : {
         label: registered.locationLabel,
         qualifier: registered.qualifier,
@@ -259,12 +245,11 @@ export function methodDivider(
   method: ChartMethod,
   format: Pick<TableFormat, "divs" | "theme">,
 ): MethodDivider | null {
-  const headbuttGroup = headbuttLabel(method);
-  if (headbuttGroup !== null) {
+  if (method.kind === "headbutt") {
     return {
       label: "Headbutt",
-      subheading: headbuttGroup === "Group C" ? null : headbuttGroup,
-      note: method.kind === "headbutt" ? method.treeLocation : null,
+      subheading: method.group === "c" ? null : `Group ${method.group.toUpperCase()}`,
+      note: method.treeLocation,
       type: format.theme,
     };
   }
@@ -272,7 +257,7 @@ export function methodDivider(
   const registered = encounterMethod(method);
   if (registered === undefined) {
     return {
-      label: method.kind === "source" ? method.code : "Headbutt",
+      label: method.code,
       subheading: null,
       note: null,
       type: format.theme,
