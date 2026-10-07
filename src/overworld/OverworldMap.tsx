@@ -1,0 +1,374 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+
+import type { RegionTarget } from "../locationPages";
+import { OVERWORLD_REGIONS } from "./regions";
+
+const ATTRIBUTION =
+  "Rendered from Pokémon HeartGold/SoulSilver map data · Pokémon © Nintendo, Creatures, GAME FREAK";
+
+/** Whether the location index behind the region targets is usable. */
+export type RegionStatus = "loading" | "ready" | "failed" | "empty";
+
+type RegionLook = "rest" | "highlight" | "selected";
+
+const LOOKS: Record<RegionLook, L.PathOptions> = {
+  rest: { color: "#ffffff", weight: 1.5, opacity: 0.75, fillColor: "#ffffff", fillOpacity: 0 },
+  highlight: { color: "#ffffff", weight: 3, opacity: 1, fillColor: "#ffffff", fillOpacity: 0.22 },
+  selected: { color: "#ffd23f", weight: 4, opacity: 1, fillColor: "#ffd23f", fillOpacity: 0.3 },
+};
+
+/** Smallest on-screen width, in px, at which a framed region stays tappable. */
+const MIN_REGION_PX = 24;
+
+/**
+ * Smallest matrix-cell width, in px, at which the whole-map opening view is
+ * still usable; below it (phones) the map opens filling its height instead.
+ */
+const MIN_OPENING_CELL_PX = 16;
+
+/** One region's Leaflet polygons and the location it selects. */
+interface RegionLayer {
+  readonly target: RegionTarget;
+  readonly polygons: readonly L.Polygon[];
+}
+
+function imageBounds(): L.LatLngBounds {
+  const { width, height, maxNativeZoom } = OVERWORLD_REGIONS.image;
+  return L.latLngBounds(
+    L.CRS.Simple.pointToLatLng(L.point(0, height), maxNativeZoom),
+    L.CRS.Simple.pointToLatLng(L.point(width, 0), maxNativeZoom),
+  );
+}
+
+function animate(): boolean {
+  return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/** Apply the resting, highlighted, or selected look to one region's polygons. */
+function styleRegion(layer: RegionLayer, look: RegionLook): void {
+  for (const polygon of layer.polygons) {
+    polygon.setStyle(LOOKS[look]);
+    polygon.getElement()?.setAttribute("aria-pressed", String(look === "selected"));
+  }
+}
+
+export function OverworldMap({
+  targets,
+  selectedKey,
+  selectedLabel,
+  setSelectedKey,
+  regionStatus,
+}: {
+  readonly targets: readonly RegionTarget[];
+  readonly selectedKey: string;
+  /** The Area selector's label for the current choice, if any. */
+  readonly selectedLabel: string | null;
+  readonly setSelectedKey: (key: string) => void;
+  readonly regionStatus: RegionStatus;
+}): React.JSX.Element {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const [layers, setLayers] = useState<readonly RegionLayer[]>([]);
+  const [zoomLimits, setZoomLimits] = useState({ atMin: true, atMax: false });
+  const selectedKeyRef = useRef(selectedKey);
+  const panFromKeyRef = useRef<string | null>(null);
+  const [emptySelection, setEmptySelection] = useState<{
+    readonly label: string;
+    readonly whileSelected: string;
+  } | null>(null);
+
+  const showWholeMap = useCallback(() => {
+    mapRef.current?.fitBounds(imageBounds(), { animate: animate() });
+  }, []);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const image = OVERWORLD_REGIONS.image;
+    const bounds = imageBounds();
+    const map = L.map(container, {
+      crs: L.CRS.Simple,
+      zoomControl: false,
+      keyboard: true,
+      // Wheel zoom waits until the map is engaged, so scrolling the page past
+      // the map does not zoom it.
+      scrollWheelZoom: false,
+      // The map is far wider than tall; quarter-step zoom lets the whole map fit.
+      zoomSnap: 0.25,
+      maxZoom: image.maxNativeZoom + 2,
+      maxBounds: bounds.pad(0.05),
+      maxBoundsViscosity: 1,
+    });
+    mapRef.current = map;
+    const updateZoomLimits = (): void => {
+      setZoomLimits({
+        atMin: map.getZoom() <= map.getMinZoom(),
+        atMax: map.getZoom() >= map.getMaxZoom(),
+      });
+    };
+    const fitWhole = (): void => {
+      map.setMinZoom(map.getBoundsZoom(bounds, false));
+      if (map.getZoom() < map.getMinZoom()) map.fitBounds(bounds, { animate: false });
+      updateZoomLimits();
+    };
+    // Open on the whole map unless that leaves a matrix cell too small to tap;
+    // then fill the map's height instead.
+    const wholeZoom = map.getBoundsZoom(bounds, false);
+    const cellPx = 512 * 2 ** (wholeZoom - image.maxNativeZoom);
+    map.setView(
+      bounds.getCenter(),
+      cellPx < MIN_OPENING_CELL_PX ? map.getBoundsZoom(bounds, true) : wholeZoom,
+      { animate: false },
+    );
+    fitWhole();
+    map.on("zoomend", updateZoomLimits);
+    L.tileLayer("/overworld/tiles/{z}/{x}/{y}.webp", {
+      maxZoom: image.maxNativeZoom + 2,
+      maxNativeZoom: image.maxNativeZoom,
+      minNativeZoom: 0,
+      tileSize: image.tileSize,
+      noWrap: true,
+      bounds,
+      className: "overworld-tile",
+      attribution: ATTRIBUTION,
+    }).addTo(map);
+    const engage = (): void => {
+      map.scrollWheelZoom.enable();
+    };
+    const release = (event: FocusEvent): void => {
+      if (!(event.relatedTarget instanceof Node) || !container.contains(event.relatedTarget)) {
+        map.scrollWheelZoom.disable();
+      }
+    };
+    container.addEventListener("focusin", engage);
+    container.addEventListener("pointerdown", engage);
+    container.addEventListener("focusout", release);
+    const observer = new ResizeObserver(() => {
+      map.invalidateSize({ pan: false });
+      fitWhole();
+    });
+    observer.observe(container);
+    return () => {
+      observer.disconnect();
+      container.removeEventListener("focusin", engage);
+      container.removeEventListener("pointerdown", engage);
+      container.removeEventListener("focusout", release);
+      map.remove();
+      mapRef.current = null;
+    };
+  }, []);
+
+  // Build the region layers once per target set; selection only restyles them,
+  // so a keyboard user's focused region survives activating it.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || regionStatus !== "ready") {
+      setLayers([]);
+      return undefined;
+    }
+    const targetById = new Map(targets.map((target) => [target.areaId, target]));
+    const built: RegionLayer[] = [];
+    for (const region of OVERWORLD_REGIONS.regions) {
+      const target = targetById.get(region.areaId);
+      // An area the published index does not list has no label or selection
+      // to offer, so it is not drawn as a region.
+      if (!target) continue;
+      const noEncounters = target.choiceKey === null;
+      const activate = (): void => {
+        if (target.choiceKey === null) {
+          setEmptySelection({ label: target.label, whileSelected: selectedKeyRef.current });
+        } else {
+          setEmptySelection(null);
+          setSelectedKey(target.choiceKey);
+        }
+      };
+      const polygons = region.polygons.map((ring) =>
+        L.polygon(
+          ring.map(([x, y]) => map.unproject(L.point(x, y), OVERWORLD_REGIONS.image.maxNativeZoom)),
+          {
+            ...LOOKS.rest,
+            dashArray: noEncounters ? "6 4" : undefined,
+            className: "overworld-region",
+            bubblingMouseEvents: false,
+          },
+        ),
+      );
+      const layer: RegionLayer = { target, polygons };
+      const regionBounds = L.featureGroup([...polygons]).getBounds();
+      const highlight = (): void => {
+        if (target.choiceKey !== selectedKeyRef.current) styleRegion(layer, "highlight");
+        for (const polygon of polygons) polygon.openTooltip();
+      };
+      // Leaflet closes a tooltip on mouseout and blur; the selected region
+      // keeps its label as the map's "you are here".
+      const rest = (): void => {
+        if (target.choiceKey === selectedKeyRef.current) {
+          for (const polygon of polygons) polygon.openTooltip();
+          return;
+        }
+        styleRegion(layer, "rest");
+        for (const polygon of polygons) polygon.closeTooltip();
+      };
+      // Keyboard focus on a region outside the view brings it into view.
+      const reveal = (): void => {
+        if (map.getBounds().contains(regionBounds)) return;
+        if (map.getBoundsZoom(regionBounds) >= map.getZoom()) {
+          map.panTo(regionBounds.getCenter(), { animate: animate() });
+        } else {
+          map.fitBounds(regionBounds, { padding: [24, 24], animate: animate() });
+        }
+      };
+      // A region split into several rings (cells at different ground heights)
+      // gets one label and one keyboard stop, on its first ring; the other
+      // rings respond to the pointer the same way.
+      for (const [index, polygon] of polygons.entries()) {
+        if (index === 0) {
+          polygon.bindTooltip(
+            noEncounters ? `${target.label} — No wild encounters published` : target.label,
+            { direction: "center", className: "overworld-tooltip", opacity: 1 },
+          );
+        }
+        polygon.on("mouseover", highlight);
+        polygon.on("mouseout", rest);
+        polygon.on("click", activate);
+        polygon.addTo(map);
+        const element = polygon.getElement();
+        if (!element) continue;
+        if (index > 0) {
+          element.setAttribute("aria-hidden", "true");
+          continue;
+        }
+        element.setAttribute("tabindex", "0");
+        element.setAttribute("role", "button");
+        element.setAttribute(
+          "aria-label",
+          noEncounters ? `${target.label}, no wild encounters published` : target.label,
+        );
+        element.setAttribute("aria-pressed", "false");
+        element.addEventListener("focus", () => {
+          reveal();
+          highlight();
+        });
+        element.addEventListener("blur", rest);
+        element.addEventListener("keydown", (event) => {
+          if (!(event instanceof KeyboardEvent) || (event.key !== "Enter" && event.key !== " "))
+            return;
+          event.preventDefault();
+          event.stopPropagation();
+          activate();
+        });
+      }
+      built.push(layer);
+    }
+    setLayers(built);
+    return () => {
+      for (const layer of built) for (const polygon of layer.polygons) polygon.remove();
+    };
+  }, [regionStatus, setSelectedKey, targets]);
+
+  useEffect(() => {
+    selectedKeyRef.current = selectedKey;
+    const map = mapRef.current;
+    if (!map) return;
+    const selected: L.Polygon[] = [];
+    for (const layer of layers) {
+      const isSelected = layer.target.choiceKey !== null && layer.target.choiceKey === selectedKey;
+      styleRegion(layer, isSelected ? "selected" : "rest");
+      for (const polygon of layer.polygons) {
+        const focused = polygon.getElement() === document.activeElement;
+        if (isSelected) {
+          selected.push(polygon);
+          polygon.openTooltip();
+        } else if (!focused) {
+          polygon.closeTooltip();
+        }
+      }
+    }
+    // Frame the selection only when it changed after the regions first
+    // appeared; the initial default selection keeps the opening view.
+    const previous = panFromKeyRef.current;
+    panFromKeyRef.current = selectedKey;
+    if (previous === null || previous === selectedKey || selected.length === 0) return;
+    const selectedBounds = L.featureGroup(selected).getBounds();
+    const onScreen =
+      map.latLngToContainerPoint(selectedBounds.getNorthEast()).x -
+      map.latLngToContainerPoint(selectedBounds.getSouthWest()).x;
+    if (!map.getBounds().contains(selectedBounds) || onScreen < MIN_REGION_PX) {
+      map.fitBounds(selectedBounds, {
+        padding: [24, 24],
+        maxZoom: OVERWORLD_REGIONS.image.maxNativeZoom,
+        animate: animate(),
+      });
+    }
+  }, [layers, selectedKey]);
+
+  const ready = regionStatus === "ready";
+  const selectedTarget =
+    layers.find(
+      (layer) => layer.target.choiceKey !== null && layer.target.choiceKey === selectedKey,
+    )?.target ?? null;
+  const empty = emptySelection?.whileSelected === selectedKey ? emptySelection : null;
+  const showing = selectedLabel === null ? "" : `; still showing ${selectedLabel}`;
+  const status =
+    regionStatus === "loading"
+      ? "Loading map regions…"
+      : regionStatus === "failed"
+        ? "Map regions are unavailable. Retry loading areas above."
+        : regionStatus === "empty"
+          ? "No published datasets, so the map has no regions."
+          : empty !== null
+            ? `${empty.label} has no published wild encounters${showing}.`
+            : selectedTarget !== null
+              ? `Selected: ${selectedTarget.label}`
+              : selectedLabel !== null
+                ? `${selectedLabel} is not an overworld region; its encounters are shown below.`
+                : "Select a region to view its published wild encounters.";
+
+  return (
+    <div className="overworld-map-section">
+      <div className="overworld-map-controls">
+        <button
+          type="button"
+          disabled={zoomLimits.atMax}
+          onClick={() => mapRef.current?.zoomIn(1, { animate: animate() })}
+        >
+          Zoom in
+        </button>
+        <button
+          type="button"
+          disabled={zoomLimits.atMin}
+          onClick={() => mapRef.current?.zoomOut(1, { animate: animate() })}
+        >
+          Zoom out
+        </button>
+        <button type="button" onClick={showWholeMap}>
+          Show whole map
+        </button>
+      </div>
+      <p className="overworld-legend">
+        <span className="overworld-legend-line" aria-hidden="true" /> Wild encounters published
+        <span className="overworld-legend-line overworld-legend-dashed" aria-hidden="true" /> None
+        published
+        <span className="overworld-legend-line overworld-legend-selected" aria-hidden="true" />{" "}
+        Selected · Click the map to zoom with the mouse wheel
+      </p>
+      <div
+        ref={containerRef}
+        className="overworld-map"
+        role="region"
+        aria-label="Johto and Kanto overworld map; arrow keys pan, plus and minus zoom"
+      />
+      <p className="overworld-map-status" role="status" aria-live="polite">
+        {status}
+        {ready && empty === null && selectedLabel !== null && (
+          <>
+            {" · "}
+            <a href="#detail-heading">Show wild Pokémon</a>
+          </>
+        )}
+      </p>
+    </div>
+  );
+}

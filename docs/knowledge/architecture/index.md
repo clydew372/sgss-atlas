@@ -18,6 +18,7 @@ concepts explain ownership, interface design, testability, and measured limits.
 # Presentation
 
 * [Location Table Formatting](location-table-formatting.md) - revision-pinned table palettes, method dividers, floor grouping, and fallbacks; encounter facts remain producer data.
+* [Overworld Map](overworld-map.md) - offline render of the matrix-0 overworld into a tile pyramid and region outlines, and the browser map that turns a region into an Area selection.
 
 # Constraints
 

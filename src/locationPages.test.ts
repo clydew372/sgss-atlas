@@ -10,7 +10,7 @@ import type {
   LocationSummary,
 } from "./api";
 import { ApiError } from "./api";
-import { buildLocationChoices, groupLocationDetails } from "./locationPages";
+import { buildLocationChoices, buildRegionTargets, groupLocationDetails } from "./locationPages";
 
 const dataset = (hack: "sacred_gold" | "storm_silver", id = hack): DatasetIdentity => ({
   id,
@@ -503,5 +503,95 @@ describe("page encounter grouping", () => {
       [section(4, ["Cave"], [1]), section(4, ["Cave", "B1F"], [1])],
     );
     expect(() => groupLocationDetails([{ dataset: sg, detail }])).toThrow(ApiError);
+  });
+});
+describe("overworld region targets", () => {
+  test("maps eligible pages and encounter-bearing unmapped zones to selector keys", () => {
+    const routePage = page({ area_ids: [41] });
+    const mapped = area(41, { identity: { status: "mapped", page_id: 10, section_ids: [] } });
+    const wildZone = area(42, {
+      name: "Hidden Grove",
+      identity: { status: "unresolved", reason: "no mapping" },
+    });
+    const quietPage = page({ page_id: 11, canonical_title: "Quiet Route", area_ids: [43] });
+    const quietMapped = area(43, {
+      name: "Quiet Route",
+      identity: { status: "mapped", page_id: 11, section_ids: [] },
+      hasEncounters: false,
+      encounterSource: { status: "no_table", member: 255 },
+    });
+    const quietUnmapped = area(44, {
+      name: "Unmapped Woods",
+      identity: { status: "unresolved", reason: "no mapping" },
+      hasEncounters: false,
+      encounterSource: { status: "no_table", member: 255 },
+    });
+    const lists = [
+      {
+        dataset: sg,
+        index: index([routePage, quietPage], [mapped, wildZone, quietMapped, quietUnmapped]),
+      },
+    ];
+    const choices = buildLocationChoices(lists);
+    const pageChoice = choices.find((choice) => choice.kind === "page");
+    const zoneChoice = choices.find((choice) => choice.kind === "zone");
+    if (pageChoice?.kind !== "page" || zoneChoice?.kind !== "zone") {
+      throw new Error("Expected both an eligible page choice and an unmapped zone choice");
+    }
+    const targets = buildRegionTargets(lists, choices);
+    expect(targets).toEqual([
+      { areaId: 41, label: "Route 2", choiceKey: pageChoice.key },
+      { areaId: 42, label: "Hidden Grove", choiceKey: zoneChoice.key },
+      { areaId: 43, label: "Quiet Route", choiceKey: null },
+      { areaId: 44, label: "Unmapped Woods", choiceKey: null },
+    ]);
+  });
+
+  test("uses the first hack in canonical hack order for duplicate area labels", () => {
+    const goldArea = area(46, {
+      name: "Gold Name",
+      identity: { status: "unresolved", reason: "no mapping" },
+      hasEncounters: false,
+      encounterSource: { status: "no_table", member: 255 },
+    });
+    const silverArea = area(46, {
+      name: "Silver Name",
+      identity: { status: "unresolved", reason: "no mapping" },
+      hasEncounters: false,
+      encounterSource: { status: "no_table", member: 255 },
+    });
+    const lists = [
+      { dataset: ss, index: index([], [silverArea]) },
+      { dataset: sg, index: index([], [goldArea]) },
+    ];
+    expect(buildRegionTargets(lists, buildLocationChoices(lists))).toEqual([
+      { areaId: 46, label: "Gold Name", choiceKey: null },
+    ]);
+  });
+
+  test("adds the final heading to section-level region labels", () => {
+    const routePage = page({
+      canonical_title: "Johto Route 2",
+      area_ids: [45],
+      sections: [
+        {
+          section_id: 7,
+          heading_path: ["Routes", "Northern path"],
+          coverage,
+          guide_scope: { status: "in_scope" },
+          area_ids: [45],
+        },
+      ],
+    });
+    const sectionArea = area(45, {
+      identity: { status: "mapped", page_id: 10, section_ids: [7] },
+    });
+    const lists = [{ dataset: sg, index: index([routePage], [sectionArea]) }];
+    const choices = buildLocationChoices(lists);
+    const pageChoice = choices.find((choice) => choice.kind === "page");
+    if (pageChoice?.kind !== "page") throw new Error("Expected an eligible page choice");
+    expect(buildRegionTargets(lists, choices)).toEqual([
+      { areaId: 45, label: "Johto Route 2 — Northern path", choiceKey: pageChoice.key },
+    ]);
   });
 });

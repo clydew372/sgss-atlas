@@ -43,9 +43,10 @@ without adding rates. Producer provenance remains inspectable through each
 dataset's scoped API. Atlas consumes complete producer-attested datasets but
 persists and serves only the area/encounter and canonical-location projection.[^producer-contract]
 
-The browser is an area, canonical-location, and encounter viewer, not a
-geographic map or general game guide. It automatically uses each hack's
-publication; there are no version or region controls. The producer now supplies
+The browser is an area, canonical-location, and encounter viewer with an
+overworld map for choosing outdoor locations; it is not a general game guide.
+It automatically uses each hack's publication; there are no version or region
+controls. The producer now supplies
 source-backed canonical identities for 484 of 540 ROM areas: 252 are linked to
 named article sections and 232 to article-level pages; 56 remain unresolved.
 The UI renders verified page titles and exact section heading paths, with raw
@@ -71,8 +72,12 @@ hack facts in the backend. Operational status and source provenance remain API
 resources, not panels on the encounter page.
 
 The sibling `sgss-data` project owns ROM parsing, extraction, schema, and
-attestation. Atlas does not read ROM images or reimplement producer schema.
-Read [R-02](requirements/r02-area-encounters.md) for the behavioral obligations
+attestation. Atlas does not reimplement producer schema or extract dataset
+facts. Its only ROM reader is the offline overworld map builder, which renders
+map rasters and region outlines keyed by producer area ids
+([d21](decisions/d21-rendered-overworld-vs-bulbapedia-maps.md)).
+Read [R-02](requirements/r02-area-encounters.md) and
+[R-03](requirements/r03-overworld-map.md) for the behavioral obligations
 and [Dataset Ingestion and Area Serving](architecture/dataset-ingestion-and-area-serving.md)
 for the API and persistence contract.
 
@@ -99,10 +104,12 @@ for the API and persistence contract.
   architecture.
 * **Scope:** the shipped slice is narrower than the original concept and course
   breadth.
-* **Intellectual property:** ROM images and extracted ROM artwork are not
-  redistributed. Canonical Pokémon, method, and time icons from Bulbagarden
-  Archives are presentation assets with source URLs and checksums in local
-  manifests.
+* **Intellectual property:** ROM images and raw ROM models, textures, and
+  sprites are not redistributed. The overworld map serves rasters rendered
+  offline from the game's map data
+  ([d21](decisions/d21-rendered-overworld-vs-bulbapedia-maps.md)); canonical
+  Pokémon, method, and time icons from Bulbagarden Archives are presentation
+  assets. Both carry source and checksum manifests.
 
 # Deliverables
 
@@ -115,9 +122,9 @@ for the API and persistence contract.
 # Non-goals
 
 * ROM patching, editing, or redistribution; emulator integration or live save-file reading.
-* Serving extracted ROM sprites, models, or other artwork. The separately downloaded canonical Bulbagarden chart icons are part of the browser surface.
+* Serving raw ROM sprites, models, or textures. Rendered overworld map tiles and the separately downloaded canonical Bulbagarden chart icons are part of the browser surface.
 * RNG, competitive, battle-facility, or walkthrough tooling.
-* Items, events, evolutions, trainers, tutors, breeding, or a geographic map in the current Atlas serving/UI slice; see [R-02](requirements/r02-area-encounters.md).
+* Items, events, evolutions, trainers, tutors, or breeding in the current Atlas serving/UI slice, including item, trainer, or entrance markers on the map; see [R-02](requirements/r02-area-encounters.md) and [R-03](requirements/r03-overworld-map.md).
 
 [^hack-docs]: Sacred Gold & Storm Silver Pokémon Locations.
 [^course-spec]: CSCE 3420 Team Project specification and grading rubrics.

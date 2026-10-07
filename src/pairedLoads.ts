@@ -2,11 +2,13 @@ import { ApiError, fetchArea, fetchLocation, fetchLocations, type DatasetIdentit
 import { hackName } from "./hacks";
 import {
   buildLocationChoices,
+  buildRegionTargets,
   samePageMetadata,
   zoneIdentity,
   groupLocationDetails,
   type LocationChoice,
   type LocationPageGroups,
+  type RegionTarget,
   type ZoneGroup,
 } from "./locationPages";
 
@@ -29,9 +31,14 @@ async function withHackFailurePrefix<T>(
   }
 }
 
+export interface LoadedLocations {
+  readonly choices: readonly LocationChoice[];
+  readonly regionTargets: readonly RegionTarget[];
+}
+
 export function loadLocationChoices(
   datasets: readonly DatasetIdentity[],
-): Promise<readonly LocationChoice[]> {
+): Promise<LoadedLocations> {
   return Promise.all(
     datasets.map((dataset) =>
       withHackFailurePrefix(dataset, async () => ({
@@ -39,7 +46,10 @@ export function loadLocationChoices(
         index: await fetchLocations(dataset),
       })),
     ),
-  ).then((lists) => buildLocationChoices(lists));
+  ).then((lists) => {
+    const choices = buildLocationChoices(lists);
+    return { choices, regionTargets: buildRegionTargets(lists, choices) };
+  });
 }
 
 export function loadPairedDetail(choice: LocationChoice): Promise<PairedDetail> {

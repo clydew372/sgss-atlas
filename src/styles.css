@@ -319,3 +319,94 @@ button {
     padding: 0.75rem;
   }
 }
+
+.overworld-section {
+  position: relative;
+}
+
+.skip-map-link {
+  left: 0;
+  position: absolute;
+  top: -10rem;
+  z-index: 1000;
+}
+
+.skip-map-link:focus {
+  background: #ffffff;
+  outline: 3px solid #1c252f;
+  padding: 0.5rem;
+  top: 0;
+}
+
+.overworld-map-section {
+  width: 100%;
+}
+
+.overworld-legend {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  margin-block: 0 0.5rem;
+}
+
+.overworld-legend-line {
+  border-top: 3px solid #1c252f;
+  display: inline-block;
+  width: 1.75rem;
+}
+
+.overworld-legend-dashed {
+  border-top-style: dashed;
+}
+
+.overworld-legend-selected {
+  border-top: 5px solid #d9a800;
+}
+
+.overworld-map-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.75rem;
+}
+
+.overworld-map {
+  background: #1f2328;
+  height: clamp(280px, 60vh, 720px);
+  max-width: 100%;
+  overflow: hidden;
+  width: 100%;
+}
+
+.overworld-map .overworld-tile {
+  image-rendering: pixelated;
+}
+
+.overworld-map .overworld-region {
+  cursor: pointer;
+  /* A dark halo keeps light outlines legible over sand, rock, and water. */
+  filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.9));
+}
+
+.overworld-map .overworld-region:focus-visible {
+  outline: none;
+  stroke: #ffffff;
+  stroke-opacity: 1;
+  stroke-width: 5px;
+}
+
+.overworld-map .leaflet-tooltip {
+  font: inherit;
+  white-space: normal;
+}
+
+.overworld-map-status {
+  margin-block: 0.75rem 0;
+}
+
+@media (max-width: 22rem) {
+  .overworld-map-controls > button {
+    flex: 1 1 auto;
+  }
+}

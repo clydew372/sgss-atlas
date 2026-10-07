@@ -87,6 +87,7 @@ limits are recorded in the architecture and linked attestations.
 
 The served slice includes ordinary encounters and the producer's separate
 Headbutt family; it still excludes items, events, evolutions, trainers, tutors,
-breeding, and a geographic map. It does not add encounter occurrence identities
-or appearance-flag changes. The architecture concept records presentation
-details and evidence.
+and breeding. The overworld map is a separate presentation surface over this
+slice; see [R-03](r03-overworld-map.md). It does not add encounter occurrence
+identities or appearance-flag changes. The architecture concept records
+presentation details and evidence.

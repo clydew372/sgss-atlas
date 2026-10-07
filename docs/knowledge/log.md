@@ -1,6 +1,22 @@
 # SGSS Atlas — Update Log
 
 
+## 2026-10-07
+
+* **Overworld map (R-03, d21):** Six research agents compared Bulbagarden
+  Archives HGSS images with custom renders. The hack's map archives are
+  byte-identical to retail, so both are faithful, but Archives images are
+  arbitrarily cropped, overlap their matrix cells by up to 522 px, carry
+  NPC sprites, and miss Kanto Route 23; DSPRE has no game-camera or batch
+  render. Atlas now renders the matrix-0 overworld offline at the field
+  camera's 48.68° pitch (`tools/overworld-map/`) and links 75 town/road
+  regions to the Area selector. Domain review fixed outline heights (ground
+  height is in the models, not the matrix byte), building transforms, and
+  exclusion reporting; UI review fixed region visibility, wheel capture,
+  focus reveal, status wording, and narrow-screen opening view. Residual:
+  thin background gaps along some cell edges; no URL state for selection.
+  Read Krug chs. 6, 10, 12; Tidwell ch. 3; Richards/Ford ch. 21.
+
 
 ## 2026-10-06
 

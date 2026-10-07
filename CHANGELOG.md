@@ -2,6 +2,20 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-07 — Add the overworld map
+
+* New pan-and-zoom Johto and Kanto overworld map above the encounter tables
+  (R-03). Its 75 regions are the matrix-0 town and road zones; activating one
+  selects the same location as the Area selector, and choosing an area marks
+  and reveals its regions. Interiors, caves, gates, items, and trainers are not
+  linked or marked.
+* The base map is rendered offline from the game's own map models at the
+  default field-camera pitch (d21) by `tools/overworld-map/`, Atlas's only ROM
+  reader. Both hacks' map archives and zone tables are byte-identical, so one
+  render serves both. Output: 3,289 WebP tiles (52.7 MB) plus
+  `src/overworld/regions.json`, all hashed in `public/overworld/manifest.json`
+  and verified by `bun run scripts/check-overworld-assets.ts`.
+
 ## 2026-10-06 — Align tree and asset validation policies
 
 * Offline Archives asset verification now uses the shared parsed-URL policy,

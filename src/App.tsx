@@ -5,6 +5,7 @@ import { type LoadState, useAsyncResource } from "./asyncResource";
 import { HACKS, hackName } from "./hacks";
 import { type LocationChoice } from "./locationPages";
 import { MemberCharts, PageCharts } from "./pageCharts";
+import { OverworldMap } from "./overworld/OverworldMap";
 import { loadLocationChoices, loadPairedDetail, type PairedDetail } from "./pairedLoads";
 import { FALLBACK_FORMAT } from "./tableFormats";
 
@@ -90,7 +91,7 @@ export function App(): React.JSX.Element {
     datasetState.kind === "ready" && datasets.length > 0
       ? JSON.stringify([refreshEpoch, datasets.map(({ id, game }) => [id, game.hack])])
       : null;
-  const locationState = useAsyncResource<readonly LocationChoice[]>(
+  const locationState = useAsyncResource(
     listKey,
     useCallback(
       () => (listKey === null ? null : loadLocationChoices(datasets)),
@@ -98,7 +99,9 @@ export function App(): React.JSX.Element {
     ),
   );
   const locationsReady = locationState.kind === "ready";
-  const choices = locationState.kind === "ready" ? locationState.value : [];
+  const loadedLocations = locationState.kind === "ready" ? locationState.value : null;
+  const choices = loadedLocations?.choices ?? [];
+  const regionTargets = loadedLocations?.regionTargets ?? [];
   const choice = choices.find((candidate) => candidate.key === selectedKey) ?? choices[0] ?? null;
   useEffect(() => {
     if (locationsReady) setSelectedKey(choice?.key ?? "");
@@ -193,6 +196,27 @@ export function App(): React.JSX.Element {
             </p>
           )}
         </div>
+      </section>
+      <section className="overworld-section" aria-labelledby="overworld-heading">
+        <a className="skip-map-link" href="#detail-heading">
+          Skip map
+        </a>
+        <h2 id="overworld-heading">Overworld map</h2>
+        <OverworldMap
+          targets={regionTargets}
+          selectedKey={choice?.key ?? ""}
+          selectedLabel={choice === null ? null : choiceLabel(choice, titleCounts)}
+          setSelectedKey={setSelectedKey}
+          regionStatus={
+            datasetState.kind === "failed" || locationState.kind === "failed"
+              ? "failed"
+              : datasetState.kind === "ready" && datasets.length === 0
+                ? "empty"
+                : locationsReady
+                  ? "ready"
+                  : "loading"
+          }
+        />
       </section>
       <EncounterDetailSection
         detailState={detailState}

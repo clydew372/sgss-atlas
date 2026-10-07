@@ -1,0 +1,108 @@
+---
+type: Architecture
+title: Overworld Map
+description: Offline render of the matrix-0 overworld into a tile pyramid and region outlines, and the browser map that turns a region into an Area selection.
+tags: [architecture, map, assets, ui]
+status: draft
+generated: { by: oh-my-pi/anthropic-claude, at: 2026-10-07T00:00:00Z }
+sources:
+  - id: requirement
+    resource: ../requirements/r03-overworld-map.md
+    title: R-03 Overworld Map
+  - id: decision
+    resource: ../decisions/d21-rendered-overworld-vs-bulbapedia-maps.md
+    title: Rendered overworld map vs Bulbapedia map images
+---
+
+# Shape
+
+```mermaid
+flowchart LR
+  roms[Sacred Gold + Storm Silver ROMs] --> extract[tools/overworld-map extract.py]
+  extract --> convert[apicula NSBMD/NSBTX to glTF]
+  convert --> render[Blender orthographic render]
+  render --> tiles[public/overworld/tiles]
+  render --> regions[src/overworld/regions.json]
+  tiles --> manifest[public/overworld/manifest.json]
+  regions --> manifest
+  regions --> map[OverworldMap]
+  index[/api/locations per hack/] --> targets[buildRegionTargets]
+  targets --> map
+  map -->|setSelectedKey| selector[Area selector and encounter tables]
+```
+
+# Builder
+
+`tools/overworld-map/` is an offline, manually run tool. It reads both hack
+ROMs, refuses to continue unless the seven map archives and the ARM9 zone table
+are byte-identical between them, and renders once. Inputs per matrix-0 cell:
+the zone id, height byte, and land-data member from `a/0/4/1` member 0; the
+zone record's area-data id, matrix id, and map type from the ARM9 zone table;
+the map model and building list from `a/0/6/5`; texture packs through
+`a/0/4/2` into `a/0/4/4` and `a/0/7/0`; building models from `a/0/4/0`.
+
+The camera is orthographic at the default field-camera pitch, 1 px per world
+unit (16 px per tile). Image coordinates are `x = X` and
+`y = Z·sin p − Y·cos p + yOffset`, recorded in `regions.json` with `yOffset`.
+Overworld ground height lives in each map model, not in the matrix height byte
+(0 for every region cell). Each cell's `groundY` is the area-weighted mode of
+the height of its map model's near-horizontal faces; region outlines project
+each cell's rectangle at that height and merge edge-sharing cells of equal
+`groundY`, so a region on several ground levels has several rings.
+A region exists only for a non-placeholder zone (zone 0 is the border filler)
+whose zone-table matrix id is 0 and whose map type is town or road; the
+builder lists every other matrix-0 zone, including those with no cells, with
+its reason. Buildings follow the game: no rotation, no matrix-height offset,
+and a model missing from the area's build list is drawn as model 0. The
+wind-effect billboard model is omitted. Substitutions and omissions are
+recorded in the manifest.
+
+Known residue: thin dark gaps of background show where neighbouring cells'
+models do not meet in the projection, mostly along border filler. They are not
+chunk seams; their geometric cause is not yet found.
+
+Outputs are a WebP XYZ pyramid (256 px tiles, levels 0 to `maxNativeZoom`),
+`src/overworld/regions.json` (image size, camera, ROM SHA-1s, matrix and zone
+table origins, cells with their zone-id byte offsets, outlines), and
+`public/overworld/manifest.json` with generator versions and the SHA-256 of
+every tile and of `regions.json`. Raw ROM data and intermediates stay in the
+ignored `tools/overworld-map/build/`.
+
+# Browser
+
+`regions.json` is bundled and decoded at module load (`src/overworld/regions.ts`)
+into typed, readonly regions; malformed artifacts fail the build's tests rather
+than rendering wrong outlines. `buildRegionTargets` joins each area id with the
+served location index in hack order: the label is the mapped page title (plus
+its section heading when section-level) or the ROM name, and the target is the
+eligible page choice, the raw-zone choice, or none. The map never names a
+location itself.
+
+`OverworldMap` owns one Leaflet `CRS.Simple` map. Region polygons are built once
+per target set and only restyled on selection, so a focused region keeps focus
+when activated. Every region always shows a faint outline, solid when it has
+published encounters and dashed when not, with a legend above the map; a
+multi-ring region has one label and one keyboard stop. A region with a target
+calls the same `setSelectedKey` as the Area selector; one without a target
+reports that no wild encounters are published and which location is still
+shown. A selection change that did not come from the initial default frames
+the selected regions when they are off-screen or narrower than 24 px; keyboard
+focus pans an off-screen region into view. Wheel zoom is enabled only after the
+map is clicked or focused. On narrow screens the map opens filling its height
+rather than showing the whole, unreadably small, map.
+
+# Testability
+
+* **Builder:** deterministic for fixed ROMs and tool versions; the manifest
+  makes any regenerated difference visible, and
+  `bun run scripts/check-overworld-assets.ts` fails on missing, extra, or
+  changed files. Region provenance (zone-id byte offsets) is checkable against
+  the ROM.
+* **Decoder and targets:** pure functions over JSON and the location index;
+  `src/overworld/regions.test.ts` pins the rejection boundary (short rings,
+  a zone offset that addresses another cell, a cell beyond the matrix) and
+  `src/locationPages.test.ts` the page, raw-zone, and no-encounter target cases.
+* **Map surface:** verified in the running browser per
+  [d10](../decisions/d10-ui-heuristics-vs-real-surface.md): pointer and keyboard
+  activation, selector-to-map sync, no-encounter status, reset, and 320 px
+  layout.

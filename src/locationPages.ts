@@ -58,8 +58,66 @@ function orderedDatasets(entries: readonly DatasetIdentity[]): DatasetIdentity[]
   return [...entries].sort((left, right) => compareHacks(left.game.hack, right.game.hack));
 }
 
-function pageIdentity(page: Pick<LocationSummary, "page_id" | "revision_id">): string {
+export function pageIdentity(page: Pick<LocationSummary, "page_id" | "revision_id">): string {
   return JSON.stringify(["page", page.page_id, page.revision_id]);
+}
+
+export interface RegionTarget {
+  readonly areaId: number;
+  readonly label: string;
+  readonly choiceKey: string | null;
+}
+
+export function buildRegionTargets(
+  lists: readonly { readonly dataset: DatasetIdentity; readonly index: LocationIndex }[],
+  choices: readonly LocationChoice[],
+): readonly RegionTarget[] {
+  const pageChoices = new Map(
+    choices
+      .filter(
+        (choice): choice is Extract<LocationChoice, { readonly kind: "page" }> =>
+          choice.kind === "page",
+      )
+      .map((choice) => [pageIdentity(choice.page), choice.key]),
+  );
+  const zoneChoices = new Map(
+    choices
+      .filter(
+        (choice): choice is Extract<LocationChoice, { readonly kind: "zone" }> =>
+          choice.kind === "zone",
+      )
+      .map((choice) => [zoneIdentity(choice.area), choice.key]),
+  );
+  const targets = new Map<number, RegionTarget>();
+  for (const { index } of ordered(lists)) {
+    const pagesById = new Map(index.pages.map((page) => [page.page_id, page]));
+    for (const area of index.areas) {
+      if (targets.has(area.id)) continue;
+      let label = area.rom_name;
+      let choiceKey: string | null = null;
+      if (area.location_identity.status === "mapped") {
+        const page = pagesById.get(area.location_identity.page_id);
+        if (page) {
+          const section = page.sections.find(
+            (candidate) =>
+              area.location_identity.status === "mapped" &&
+              area.location_identity.section_ids.includes(candidate.section_id) &&
+              candidate.area_ids.includes(area.id),
+          );
+          const lastHeading = section?.heading_path.at(-1);
+          label =
+            lastHeading !== undefined && lastHeading !== page.canonical_title
+              ? `${page.canonical_title} — ${lastHeading}`
+              : page.canonical_title;
+          choiceKey = pageChoices.get(pageIdentity(page)) ?? null;
+        }
+      } else if (area.has_encounters) {
+        choiceKey = zoneChoices.get(zoneIdentity(area)) ?? null;
+      }
+      targets.set(area.id, { areaId: area.id, label, choiceKey });
+    }
+  }
+  return [...targets.values()].sort((left, right) => left.areaId - right.areaId);
 }
 
 export function zoneIdentity(
