@@ -543,7 +543,13 @@ async function verifyLocalAssets(): Promise<PublishedImage[]> {
       matchesWikiTitle(candidate.sourceFileTitle, definition.sourceFileTitle),
     );
     if (!record) throw new Error(`${definition.sourceFileTitle}: manifest entry is missing`);
-    if (!/^https:\/\/archives\.bulbagarden\.net\//.test(record.sourceUrl))
+    let sourceUrl: URL;
+    try {
+      sourceUrl = new URL(record.sourceUrl);
+    } catch {
+      throw new Error(`${record.filename}: source URL is not the Archives host`);
+    }
+    if (!isArchivesHttpsUrl(sourceUrl))
       throw new Error(`${record.filename}: source URL is not the Archives host`);
     if (!/^[a-f0-9]{64}$/.test(record.sha256))
       throw new Error(`${record.filename}: invalid SHA-256 metadata`);

@@ -2,6 +2,15 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-06 — Align tree and asset validation policies
+
+* Offline Archives asset verification now uses the shared parsed-URL policy,
+  including its existing host, credential, and nondefault-port behavior.
+  Client TreeLocation decoding rejects Unicode Cc control characters while
+  preserving scalar-length, whitespace, nullability, and area-association rules.
+  `scripts/verify.sh` delegates the TypeScript and knowledge stages to
+  `bun run gate`.
+
 ## 2026-10-06 — Share encounter species decoding
 
 * Reused one species identity/name/provenance decoder for regular and Headbutt

@@ -280,8 +280,17 @@ describe("special-tree location domain", () => {
   /** Astral-plane characters: a UTF-16 length check rejects this on-point. */
   const longest = "😀".repeat(256);
 
-  test("keeps null and 1–256 character locations for an area with special trees", () => {
-    for (const value of [null, "x", longest, "Five trees at top of the hill."]) {
+  test("keeps null, bounded locations, and valid interior characters for areas with special trees", () => {
+    for (const value of [
+      null,
+      "x",
+      longest,
+      "Five trees at top of the hill.",
+      "north south",
+      "north~south",
+      "north\u00a0south",
+      "north\u200bsouth",
+    ]) {
       expect(valueAt(decodeAreaDetail(withValue(areaDetail, path, value), "area"), path)).toBe(
         value,
       );
@@ -289,10 +298,19 @@ describe("special-tree location domain", () => {
   });
 
   test("rejects empty, padded, overlong, non-text, and missing locations", () => {
-    for (const value of ["", " x", "x ", `${longest}😀`, 7, undefined]) {
+    for (const value of ["", " x", "x ", "\ufeffx", "x\ufeff", `${longest}😀`, 7, undefined]) {
       expect(() => decodeAreaDetail(withValue(areaDetail, path, value), "area")).toThrow(ApiError);
     }
   });
+
+  test.each(["\u0000", "\u0007", "\u000a", "\u001f", "\u007f", "\u0080", "\u0085", "\u009f"])(
+    "rejects control character %j in a location",
+    (control) => {
+      expect(() =>
+        decodeAreaDetail(withValue(areaDetail, path, `north${control}south`), "area"),
+      ).toThrow(ApiError);
+    },
+  );
 
   test("rejects a location for an area without special trees", () => {
     const withoutSpecialTrees = withValue(

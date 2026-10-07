@@ -4,6 +4,19 @@
 
 ## 2026-10-06
 
+* **Align tree and asset validation policies:** Offline Archives verification
+  now uses the parsed shared URL predicate, matching its existing accepted
+  host, credential, and nondefault-port policy. The area-detail decoder now
+  rejects Unicode Cc controls in TreeLocation text, aligned with the producer's
+  scalar-count and edge-whitespace contract; nullability and the no-special-
+  trees association remain separate checks. The shell verification runner now
+  delegates TypeScript and knowledge stages to `bun run gate`; hook and CI
+  continue invoking the full shell runner. URL CLI and decoder boundary smokes
+  passed; focused Bun tests passed. The full `./scripts/verify.sh` passed:
+  Rust checks/tests, `bun run gate` (132 tests and OKF validation), and benchmark
+  attestation. Read Fowler *Refactoring* 2e chs. 3 and 6, McConnell *Code
+  Complete* chs. 7–8, and Beizer *Software Testing Techniques* ch. 6.
+
 * **Rock Smash above Headbutt:** `orderChartsForLocation` now ranks ground,
   then Rock Smash, then Headbutt, then the remaining source-ordered sections.
   Before, Headbutt always ranked directly after ground, ahead of Rock Smash;

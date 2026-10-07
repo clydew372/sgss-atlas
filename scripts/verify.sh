@@ -14,20 +14,8 @@ cargo clippy --workspace --all-targets --all-features -- -D warnings
 step "rust: tests"
 cargo test --workspace
 
-step "typescript: format"
-bun run format:check
-
-step "typescript: lint"
-bun run lint
-
-step "typescript: typecheck"
-bun run typecheck
-
-step "typescript: tests"
-bun test
-
-step "knowledge bundle"
-bun run validate:okf
+step "typescript and knowledge gate"
+bun run gate
 
 step "benchmark attestation"
 bun run attest:bench

@@ -581,6 +581,22 @@ function decodeSlot(value: unknown, label: string): EncounterSlot {
 /** Producer `TreeLocation` bounds: 1–256 characters without surrounding whitespace. */
 const TREE_LOCATION_MAX_CHARACTERS = 256;
 
+/** Read a bounded producer TreeLocation, counting Unicode scalar values. */
+function readTreeLocation(value: unknown, label: string): string {
+  const location = readString(value, label);
+  /** Unicode scalar values, matching the producer's Rust `chars().count()`. */
+  const characters = Array.from(location).length;
+  if (
+    characters === 0 ||
+    characters > TREE_LOCATION_MAX_CHARACTERS ||
+    location.trim() !== location ||
+    /\p{Cc}/u.test(location)
+  ) {
+    throw new ApiError(`${label} is not a bounded tree location`);
+  }
+  return location;
+}
+
 /** Read where an area's special trees are; only an area with special trees may name one. */
 function readSpecialTreeLocation(
   value: unknown,
@@ -588,16 +604,7 @@ function readSpecialTreeLocation(
   label: string,
 ): string | null {
   if (value === null) return null;
-  const location = readString(value, label);
-  /** Unicode scalar values, matching the producer's Rust `chars().count()`. */
-  const characters = Array.from(location).length;
-  if (
-    characters === 0 ||
-    characters > TREE_LOCATION_MAX_CHARACTERS ||
-    location.trim() !== location
-  ) {
-    throw new ApiError(`${label} is not a bounded tree location`);
-  }
+  const location = readTreeLocation(value, label);
   if (specialTreeCount === 0) {
     throw new ApiError(`${label} names a location for an area without special trees`);
   }
