@@ -1,15 +1,19 @@
 //! Database-to-response projection shared by the area and canonical location handlers: dataset scoping, zone identity, and the joined area-detail read.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sgss_api::DatasetId;
 use sgss_data::model::{EncounterSource, Hack, LocationIdentity, Region};
 use sgss_data::provenance::FieldOrigin;
-use sgss_data::scalars::{AreaId, FormId, Level, RateBasisPoints, SlotIndex, SpeciesId};
+use sgss_data::scalars::{
+    AreaId, FormId, HeadbuttGroup, HeadbuttSlotIndex, HeadbuttTreeCount, Level, Nullable,
+    RateBasisPoints, SlotIndex, SpeciesId, TreeLocation,
+};
 use sqlx::FromRow;
 use sqlx::types::Json as SqlJson;
 
 use crate::error::ApiError;
+
 /// One explicit dataset selection: the database identity and the hack it must belong to.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct DatasetScope {
@@ -114,6 +118,59 @@ struct EncounterTableView {
     /// Slots retain their source distinctions; no order is promised.
     slots: Vec<SlotView>,
 }
+/// Strongly typed database JSONB view of one area's Headbutt encounters.
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct HeadbuttEncountersView {
+    /// Number of normal trees declared by the ROM.
+    normal_tree_count: HeadbuttTreeCount,
+    /// Number of special trees declared by the ROM.
+    special_tree_count: HeadbuttTreeCount,
+    /// Pinned special-tree description; required and nullable.
+    special_tree_location: Nullable<TreeLocation>,
+    /// Source provenance for the area's Headbutt table.
+    provenance: Value,
+    /// Applicable encounter groups, in producer order.
+    groups: Vec<HeadbuttGroupView>,
+}
+
+/// One applicable Headbutt encounter group.
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct HeadbuttGroupView {
+    /// A, B, or C encounter table identity.
+    group: HeadbuttGroup,
+    /// ROM slot positions in source order.
+    slots: Vec<HeadbuttSlotView>,
+}
+
+/// One slot in a Headbutt group.
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct HeadbuttSlotView {
+    /// Original zero-based position in the six-slot table.
+    slot: HeadbuttSlotIndex,
+    /// Slot share in integer basis points.
+    rate_bp: RateBasisPoints,
+    /// Species identity, display name, and name provenance.
+    species: HeadbuttSpeciesView,
+    /// Lowest encounter level.
+    min_level: Level,
+    /// Highest encounter level.
+    max_level: Level,
+}
+
+/// A Headbutt slot's species and producer name evidence.
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct HeadbuttSpeciesView {
+    /// National Pokédex identifier.
+    id: SpeciesId,
+    /// Dataset display name.
+    name: String,
+    /// Provenance for the displayed name.
+    provenance: Value,
+}
 
 /// Area detail response. `None` means the producer published no table for it.
 #[derive(Debug, Serialize)]
@@ -128,7 +185,7 @@ pub(crate) struct AreaDetail {
     /// possible in the game.
     encounters: Option<EncounterTableView>,
     /// ROM-derived Headbutt tree counts, groups, and slots; null for pre-v10 data.
-    headbutt_encounters: Option<SqlJson<Value>>,
+    headbutt_encounters: Option<HeadbuttEncountersView>,
 }
 /// Joined area, table, slot, and species row for one constant-query detail read.
 #[derive(Debug, FromRow)]
@@ -154,7 +211,7 @@ pub(super) struct AreaDetailRow {
     /// Complete encounter-table provenance array, if a table was published.
     encounter_provenance: Option<SqlJson<Value>>,
     /// Grouped ROM-derived Headbutt charts, absent on a pre-v10 dataset.
-    headbutt_encounters: Option<SqlJson<Value>>,
+    headbutt_encounters: Option<SqlJson<HeadbuttEncountersView>>,
     /// Slot identity, absent on the left-join marker row.
     slot_index: Option<i16>,
     /// Method spelling.
@@ -282,7 +339,7 @@ struct PendingAreaDetail {
     /// Encounter-table provenance; `None` means no table was published.
     encounter_provenance: Option<Value>,
     /// Grouped Headbutt charts; `None` on a pre-v10 dataset.
-    headbutt_encounters: Option<SqlJson<Value>>,
+    headbutt_encounters: Option<HeadbuttEncountersView>,
     /// Slots collected from every joined row.
     slots: Vec<SlotView>,
 }
@@ -290,7 +347,7 @@ struct PendingAreaDetail {
 impl PendingAreaDetail {
     /// Take the area, table, and Headbutt columns from an area's first joined row.
     fn from_first_row(row: &mut AreaDetailRow, slot_capacity: usize) -> Result<Self, ApiError> {
-        let headbutt_encounters = row.headbutt_encounters.take();
+        let headbutt_encounters = row.headbutt_encounters.take().map(|headbutt| headbutt.0);
         let area = area_from_row(row)?;
         let encounter_provenance = row
             .encounter_provenance

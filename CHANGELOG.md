@@ -2,6 +2,12 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-06 — Type the Headbutt JSONB view
+
+* Decode database Headbutt JSONB into producer scalar types with unknown-field
+  rejection. Required nullable location and nested slot data fail closed on
+  missing fields, out-of-range values, or schema drift.
+
 ## 2026-10-06 — Extract API errors and area projection modules
 
 * Moved the shared area-detail projection into `area/projection.rs`, API error
