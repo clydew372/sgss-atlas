@@ -9,6 +9,7 @@ const MT_SILVER_CAVE = { page_id: 295251, revision_id: "4554313" };
 const ICE_PATH = { page_id: 17593, revision_id: "4625227" };
 const BURNED_TOWER = { page_id: 12911, revision_id: "4561046" };
 const JOHTO_SAFARI_ZONE = { page_id: 82447, revision_id: "4630353" };
+const VERMILION_CITY = { page_id: 2096, revision_id: "4580932" };
 
 describe("tableFormatFor", () => {
   test("selects the section's own table when an article mixes themes", () => {
@@ -57,7 +58,7 @@ describe("tableFormatFor", () => {
 });
 
 describe("source divider ordering", () => {
-  test("places Headbutt before Surfing and Fishing, with Special Pokémon afterward", () => {
+  test("places Rock Smash, then Headbutt, between ground and other sections", () => {
     const charts = [
       sourceChartMethod("cave"),
       sourceChartMethod("surf"),
@@ -67,13 +68,17 @@ describe("source divider ordering", () => {
       sourceChartMethod("meridian_sound"),
       sourceChartMethod("pastoral_sound"),
       headbuttChartMethod("a", null, null),
+      sourceChartMethod("swarm"),
+      sourceChartMethod("rock_smash"),
       sourceChartMethod("unknown_method"),
     ].map((method) => ({ method }));
     expect(
       orderChartsForLocation(charts, FALLBACK_FORMAT).map(({ method }) => methodKey(method)),
     ).toEqual([
       "cave",
+      "rock_smash",
       "headbutt_group_a",
+      "swarm",
       "surf",
       "old_rod",
       "good_rod",
@@ -91,7 +96,25 @@ describe("source divider ordering", () => {
       "meridian_sound",
       "pastoral_sound",
       "headbutt_group_a",
+      "swarm",
+      "rock_smash",
       "unknown_method",
     ]);
+  });
+
+  test("keeps Rock Smash above Headbutt when the source omits a Rock Smash divider", () => {
+    // Vermilion City's pinned table orders Surfing, Fishing, Swarm with no Rock Smash.
+    const charts = [
+      sourceChartMethod("surf"),
+      headbuttChartMethod("a", null, "kanto"),
+      headbuttChartMethod("b", null, "kanto"),
+      sourceChartMethod("rock_smash"),
+      sourceChartMethod("old_rod"),
+    ].map((method) => ({ method }));
+    expect(
+      orderChartsForLocation(charts, tableFormatFor(VERMILION_CITY)).map(({ method }) =>
+        methodKey(method),
+      ),
+    ).toEqual(["rock_smash", "headbutt_group_a", "headbutt_group_b", "surf", "old_rod"]);
   });
 });

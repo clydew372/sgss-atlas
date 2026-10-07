@@ -71,8 +71,8 @@ section paths; the underlying path remains unchanged.
 CSS uses resolved dark/medium/light/text colors for borders, frame, header,
 footer, and individual method dividers. Method divisions distinguish Surfing,
 Fishing, Rock Smash, Swarm, and Special Pokémon. Ground charts come first,
-followed by Headbutt, then the source-ordered non-water sections, Surfing,
-Fishing, and Special Pokémon. Missing source categories use deterministic order;
+followed by Rock Smash, then Headbutt, then the source-ordered non-water sections,
+Surfing, Fishing, and Special Pokémon. Missing source categories use deterministic order;
 intra-category chart order stays stable. Overlays remain separate method groups
 and their shares are unchanged.
 A source omitting

@@ -115,11 +115,13 @@ export function orderChartsForLocation<T extends { readonly method: ChartMethod 
     "fishing",
     "special",
   ];
+  // Ground, then Rock Smash, then Headbutt, then the remaining source-ordered sections.
   const rank = (method: ChartMethod): number => {
-    if (method.kind === "headbutt") return 0;
+    if (method.kind === "headbutt") return 2;
     const section = encounterMethod(method)?.section;
-    if (section === "ground") return -1;
-    return section === undefined ? sections.length + 1 : sections.indexOf(section) + 1;
+    if (section === "ground") return 0;
+    if (section === "rock_smash") return 1;
+    return section === undefined ? sections.length + 3 : sections.indexOf(section) + 3;
   };
   return [...charts].sort((left, right) => rank(left.method) - rank(right.method));
 }

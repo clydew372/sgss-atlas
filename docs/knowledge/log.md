@@ -4,6 +4,16 @@
 
 ## 2026-10-06
 
+* **Rock Smash above Headbutt:** `orderChartsForLocation` now ranks ground,
+  then Rock Smash, then Headbutt, then the remaining source-ordered sections.
+  Before, Headbutt always ranked directly after ground, ahead of Rock Smash;
+  Vermilion City's pinned format (Surfing, Fishing, Swarm, no Rock Smash
+  divider) rendered Headbutt first. Two ordering tests fail on the old ranking
+  and pass now; 129 Bun tests and format/lint/type checks passed. Browser check
+  on Vermilion City: Rock Smash, Headbutt Group A/B, Surfing, Fishing, Swarm.
+  Rule recorded in [Location Table Formatting](architecture/location-table-formatting.md).
+  Reference: *Don't Make Me Think* ch. 3 (visual hierarchy).
+
 * **Shared chart projection and Archives URL policy:** Extracted the common
   dataset/detail-to-chart input conversion and replaced five equivalent
   parsed Archives HTTPS/exact-host checks with one script utility. URL parsing,
