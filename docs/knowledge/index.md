@@ -13,6 +13,7 @@ directory index narrows discovery to individual concepts.
 * **Change service build identity** — [R-01](requirements/r01-version-endpoint.md) and its [version endpoint model](models/version-endpoint.md).
 * **Change imported or displayed area data** — [R-02](requirements/r02-area-encounters.md), the [area encounter model](models/area-encounters.md), and the [serving architecture](architecture/dataset-ingestion-and-area-serving.md).
 * **Change table presentation or source-style fallbacks** — [Location Table Formatting](architecture/location-table-formatting.md); encounter facts and service contracts stay in the [serving architecture](architecture/dataset-ingestion-and-area-serving.md).
+* **Use the overworld map** — [R-03](requirements/r03-overworld-map.md) and the [map architecture](architecture/overworld-map.md) describe region selection and asset generation.
 * **Read current performance evidence** — [performance budget](architecture/performance-budget.md) and its linked [attestations](computations/).
 * **Change a requirement, test, or project process** — use the [workflow index](workflow/) for triggers and completion evidence.
 * **Find how a project rule was derived** — [reference audit](audits/reference-audit.md).

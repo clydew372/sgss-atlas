@@ -269,7 +269,7 @@ No allocation claim is made for SQLx row decoding or Axum JSON serialization.
   directly observable without reset.
 * **Seams:** dataset parsing and attestation use the producer crate; PostgreSQL
   is a real disposable database for integration checks; browser requests use the
-  running Atlas API; ROM images are inputs only to the producer's local
-  runbook.
+  running Atlas API. ROM-to-dataset inputs come from the producer's local
+  runbook; the separate Atlas map builder reads ROMs only for offline assets.
 [^room-identities]: Producer-owned v9 room crosswalk and location audit in sibling
   `sgss-data`, at revisions `ea261a0` and `092268a`.

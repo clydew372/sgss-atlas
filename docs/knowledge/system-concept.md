@@ -30,31 +30,26 @@ sources:
 
 # Purpose
 
-Atlas presents the currently published Sacred Gold and Storm Silver datasets
-through one flat selector of eligible canonical pages and raw non-mapped
-slot-bearing zones. A selected page presents page-level entries in their own
-table and each visible floor or verified same-chart floor range in a separate
-table, with its floor/range heading above the table. Consecutive floors combine
-only when complete paired visible facts, dataset/source states, and formats
-match; B1F immediately precedes 1F. Sharing a floor-range table never pools
-source-zone slots, rates or provenance. Paired ordinary and Headbutt encounter
-tables keep differences distinct and make identical published facts comparable
-without adding rates. Producer provenance remains inspectable through each
-dataset's scoped API. Atlas consumes complete producer-attested datasets but
-persists and serves only the area/encounter and canonical-location projection.[^producer-contract]
+Atlas compares the currently published Sacred Gold and Storm Silver datasets
+through one flat Area selector and an overworld map. The selected location shows
+published ordinary and Headbutt encounter facts while retaining each dataset's
+provenance. The browser does not combine source-member facts or infer location
+identity. See [R-02](requirements/r02-area-encounters.md) for behavioral
+obligations, the [area encounter model](models/area-encounters.md) for state
+partitions, and [Location Table Formatting](architecture/location-table-formatting.md)
+for table presentation.
 
-The browser is an area, canonical-location, and encounter viewer with an
-overworld map for choosing outdoor locations; it is not a general game guide.
-It automatically uses each hack's publication; there are no version or region
-controls. The producer now supplies
-source-backed canonical identities for 484 of 540 ROM areas: 252 are linked to
-named article sections and 232 to article-level pages; 56 remain unresolved.
-The UI renders verified page titles and exact section heading paths, with raw
-ROM-name/Zone-ID fallbacks only for unresolved encounter-bearing areas. It does
-not infer names from ROM labels, guide aliases, or encounter similarity.
-[^room-identities] The displayed tables follow Bulbapedia styling, not its
-encounter values. Atlas does not claim that the shipped guide agrees with
-ROM-derived facts.[^hack-docs]
+The producer supplies source-backed canonical identities for 484 of 540 ROM
+areas: 252 link to named article sections, 232 to article pages, and 56 remain
+unresolved. The UI uses verified page titles and section paths, with raw
+ROM-name/Zone-ID fallbacks only for unresolved encounter-bearing areas. The
+[serving architecture](architecture/dataset-ingestion-and-area-serving.md)
+documents the import boundary and scoped API; Atlas consumes complete
+producer-attested datasets but persists and serves only its area/encounter and
+canonical-location projection.[^producer-contract]
+
+Bulbapedia supplies presentation style, not encounter facts. Atlas does not
+claim that the shipped guide agrees with ROM-derived values.[^hack-docs]
 
 # Users
 

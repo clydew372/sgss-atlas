@@ -3,6 +3,11 @@
 
 ## 2026-10-08
 
+* **Refactor documentation discovery:** corrected the Atlas ROM-reader boundary
+  in the README and data classification, clarified that the product includes an
+  overworld map, and shortened the system concept to link to the authoritative
+  encounter and presentation contracts. Added a direct root-index route for R-03.
+
 * **Overworld shoreline fix:** Sand-to-water edges rendered as a blue band
   inside a sand rim. Root cause: the shore is drawn by field texture
   animations (ground SRT `a/1/4/0`, VRAM transfer `a/1/3/9`; pokemon_gs

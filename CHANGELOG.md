@@ -2,6 +2,15 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-08 — Refine OKF documentation discovery
+
+* Corrected the documented ROM-reader boundary: `sgss-data` owns dataset
+  extraction, while Atlas's offline overworld-map builder also reads ROMs;
+  runtime and importer paths do not.
+* Updated the README to describe the map accurately, shortened the system
+  concept to link to encounter and presentation contracts, and added a direct
+  index route for R-03.
+
 ## 2026-10-08 — Fix the overworld map's shorelines
 
 * **Bugfix**: Sand met water through a solid blue band with a sand-coloured

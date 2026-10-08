@@ -17,7 +17,7 @@ owner, and a lifetime before the interface that carries it is written.
 
 | Datum | Class | Owner | Accessors | Lifetime |
 | --- | --- | --- | --- | --- |
-| ROM image bytes | Read-only | `sgss-data` process | Producer parse stages, by borrowed slice | Producer process lifetime; Atlas never reads them |
+| ROM image bytes | Read-only | Offline Atlas map builder; `sgss-data` for dataset extraction | Map builder reads the matrix, zone table, and map assets | Build only; no runtime/import reads |
 | Parsed area / encounter records | Exclusive, then read-only | Import command, then PostgreSQL | Producer parser builds typed values; one importer transaction publishes | One import; database rows persist |
 | Dataset, area, species/form, encounter, and provenance rows | Shared-for-write | PostgreSQL | Import command in one transaction; API handlers by pooled connection | Persistent per dataset identity |
 | Current publication pointer per hack | Shared-for-write | PostgreSQL | Import command updates inside its projection transaction; API reads explicitly requested published identities | Persistent per hack; historical datasets remain separate |
@@ -27,8 +27,9 @@ owner, and a lifetime before the interface that carries it is written.
 
 # Rules
 
-* ROM bytes and all extraction stages belong to the sibling `sgss-data`
-  process; Atlas never opens a ROM image.
+* `sgss-data` owns ROM-to-dataset extraction. Atlas's offline overworld-map
+  builder is the only other ROM reader; the API and importer never open ROM
+  images.
 * Atlas parses and attests producer output before opening the publication
   transaction. The transaction replaces one dataset identity's slice and its
   hack's publication pointer, then commits once; PostgreSQL is read-only between imports.
@@ -42,8 +43,9 @@ owner, and a lifetime before the interface that carries it is written.
 # Thread safety
 
 Thread safety is never retrofitted. A component is classified here before its
-interface exists. Pooled handles are `Send + Sync`; anything holding a borrowed
-slice of the ROM is neither, and stays inside the extraction process.
+interface exists. Pooled handles are `Send + Sync`; producer-parser borrowed ROM
+slices stay inside the extraction process, while the Atlas map builder reads ROMs
+only during its offline asset build.
 
 # Testability
 

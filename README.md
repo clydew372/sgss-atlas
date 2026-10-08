@@ -1,19 +1,18 @@
 # SGSS Atlas
 
-SGSS Atlas is a browser viewer for published area and wild-encounter data from
-the Pokémon Sacred Gold and Storm Silver ROM hacks. It compares both hacks in
-a flat Area selector. Page-level entries and each visible floor or floor range
-render in separate encounter tables. This is an area and encounter viewer, not
-a geographic map or general game guide.
+SGSS Atlas compares currently published Sacred Gold and Storm Silver area and
+wild-encounter data in one flat Area selector. An overworld map selects outdoor
+locations; it is not a general-purpose geographic map or game guide.
 
-The sibling [`sgss-data`](../sgss-data) project owns ROM extraction, schema,
-and attestation. Atlas imports its complete attested datasets, then stores and
-serves only the area/encounter and canonical-location projection. Atlas
+The sibling [`sgss-data`](../sgss-data) project owns ROM-to-dataset extraction,
+schema, and attestation. Atlas imports complete attested datasets, then stores
+and serves only its area/encounter and canonical-location projection. Atlas
 preserves producer values and provenance; it does not claim every source span
-semantically proves its derived value or that the shipped guide agrees with
-ROM data. See the [system concept](docs/knowledge/system-concept.md) for scope
-and the [ingestion contract](docs/knowledge/architecture/dataset-ingestion-and-area-serving.md)
-for the authoritative implementation details.
+semantically proves its derived value or that the shipped guide agrees with ROM
+data. The offline overworld-map builder is Atlas's only ROM reader; runtime and
+import paths do not read ROM images. See the [system concept](docs/knowledge/system-concept.md)
+for scope and the [ingestion contract](docs/knowledge/architecture/dataset-ingestion-and-area-serving.md)
+for implementation details.
 
 ## Run locally
 
@@ -37,7 +36,7 @@ Runtime environment variables and verification commands are in
 
 ## Import data
 
-Atlas does not read ROM images. Follow the producer's
+The Atlas importer does not read ROM images. Follow the producer's
 [local extraction and attestation runbook](../sgss-data/docs/knowledge/workflow/local-commands.md),
 then import the resulting dataset with `cargo run -p sgss-api --bin sgss-import -- /tmp/dataset.json`.
 The importer validates the whole producer document before atomically replacing
