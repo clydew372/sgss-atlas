@@ -1,6 +1,24 @@
 # SGSS Atlas — Update Log
 
 
+## 2026-10-08
+
+* **Overworld shoreline fix:** Sand-to-water edges rendered as a blue band
+  inside a sand rim. Root cause: the shore is drawn by field texture
+  animations (ground SRT `a/1/4/0`, VRAM transfer `a/1/3/9`; pokemon_gs
+  `ground_anime.c`, `field_anime.c`). The static render left them at the
+  identity (no SRT) texture offset, which the game never displays. The builder
+  now freezes both at frame 27. That frame is an aesthetic fit: in a sweep of
+  frames 0–87, its shoreline gave the lowest mean absolute error against
+  Bulbagarden's vanilla HGSS Cherrygrove City screenshot, 14.6 against 24.4
+  unanimated. Domain review found that the first version left sea filler
+  (`ro_sea`, land member 209) unanimated, putting new phase seams where filler
+  sea meets town water. The game animates every block except range-out members
+  208, 210, and 211 (`MPTL_IsNotGroundAnimeMap`), so the builder now does the
+  same. It also guards Maya texture-matrix mode and SRT binding by material
+  index. Verified visually against Cherrygrove and Cianwood references. Read
+  *Code Complete* ch. 23; the domain review read chs. 21, 23 and Beizer §1–2.
+
 ## 2026-10-07
 
 * **Overworld map (R-03, d21):** Six research agents compared Bulbagarden

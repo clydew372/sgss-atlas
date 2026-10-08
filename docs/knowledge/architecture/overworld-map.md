@@ -34,12 +34,24 @@ flowchart LR
 # Builder
 
 `tools/overworld-map/` is an offline, manually run tool. It reads both hack
-ROMs, refuses to continue unless the seven map archives and the ARM9 zone table
-are byte-identical between them, and renders once. Inputs per matrix-0 cell:
-the zone id, height byte, and land-data member from `a/0/4/1` member 0; the
-zone record's area-data id, matrix id, and map type from the ARM9 zone table;
-the map model and building list from `a/0/6/5`; texture packs through
-`a/0/4/2` into `a/0/4/4` and `a/0/7/0`; building models from `a/0/4/0`.
+ROMs, refuses to continue unless the nine map and field-animation archives and
+the ARM9 zone table are byte-identical between them, and renders once. Inputs
+per matrix-0 cell: the zone id, height byte, and land-data member from `a/0/4/1`
+member 0; the zone record's area-data id, matrix id, and map type from the ARM9
+zone table; the map model and building list from `a/0/6/5`; texture packs and
+ground animation through `a/0/4/2` into `a/0/4/4`, `a/0/7/0`, and `a/1/4/0`;
+building models from `a/0/4/0`.
+
+Water edges are drawn by the field's texture animations, not by static
+textures. The builder freezes both at one field frame: the ground texture-SRT
+scroll (`a/1/4/0`) becomes glTF texture offsets, and the VRAM texture transfer
+(`a/1/3/9`) overwrites the animated texels in each map texture pack. Without
+this, the wave strip sits at an offset the game never shows, and a blue band
+appears inside the sand. As in the game, one ground animation is bound to every
+cell. The exceptions are the range-out filler members the game leaves
+unanimated; animated sea filler stays in phase with town water. The frame
+(27) is an aesthetic fit to a reference screenshot, not a game constant.
+The manifest records the frame, its basis, and every resolved value.
 
 The camera is orthographic at the default field-camera pitch, 1 px per world
 unit (16 px per tile). Image coordinates are `x = X` and

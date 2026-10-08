@@ -2,6 +2,24 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-08 — Fix the overworld map's shorelines
+
+* **Bugfix**: Sand met water through a solid blue band with a sand-coloured
+  rim outside it. The game and Bulbagarden's screenshots show sand, then a
+  light foam fringe, then sea. Cause: the map render had dropped the field's
+  two texture animations. Without them, the `swave_p` wave strip sits at a
+  texture offset the game never shows. `tools/overworld-map/` now freezes both
+  at one field frame:
+  * The ground texture-SRT scroll (ROM `a/1/4/0`) becomes glTF texture offsets.
+    As in the game (`MPTL_IsNotGroundAnimeMap`), it applies to every cell,
+    including sea filler, except range-out members 208, 210, and 211.
+  * The VRAM texture transfer (`a/1/3/9`) overwrites the animated texels.
+
+  Frame 27 is an aesthetic fit to Bulbagarden's vanilla HGSS Cherrygrove City
+  screenshot, not a game constant. Classed Data. The frame, its basis, and every
+  resolved value are in `public/overworld/manifest.json`. 1,205 tiles changed;
+  region geometry is unchanged.
+
 ## 2026-10-07 — Add the overworld map
 
 * New pan-and-zoom Johto and Kanto overworld map above the encounter tables

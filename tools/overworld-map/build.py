@@ -95,16 +95,38 @@ def run(command: list[str]) -> None:
     subprocess.run(command, check=True)
 
 
+def apply_ground_animation(path: Path, offsets: dict[str, list[float]]) -> list[str]:
+    """Freeze a texture-SRT animation into glTF KHR_texture_transform offsets on the named materials."""
+    gltf = json.loads(path.read_text())
+    applied = []
+    for material in gltf.get("materials", []):
+        texture = material.get("pbrMetallicRoughness", {}).get("baseColorTexture")
+        if material.get("name") not in offsets or texture is None:
+            continue
+        texture.setdefault("extensions", {})["KHR_texture_transform"] = {"offset": offsets[material["name"]]}
+        applied.append(material["name"])
+    if applied:
+        used = gltf.setdefault("extensionsUsed", [])
+        if "KHR_texture_transform" not in used:
+            used.append("KHR_texture_transform")
+        path.write_text(json.dumps(gltf, indent=2) + "\n")
+    return applied
+
+
 def convert_assets(work: Path, apicula: str) -> None:
     scene_path = work / "scene.json"
     scene = json.loads(scene_path.read_text())
+    ground_animations = scene["fieldAnimation"]["groundAnimations"]
     converted = {"maps": {}, "buildings": {}}
-    for kind, pairs, source_dir, texture_dir in (
+    for kind, keys, source_dir, texture_dir in (
         ("maps", scene["conversions"]["maps"], "map-models", "map-textures"),
         ("buildings", scene["conversions"]["buildings"], "building-models", "building-textures"),
     ):
-        for model_id, texture_id in pairs:
-            output = work / "converted" / f"{kind}-{model_id}-{texture_id}"
+        for key in keys:
+            model_id, texture_id = key[0], key[1]
+            ground_animation = key[2] if kind == "maps" else None
+            suffix = "" if ground_animation is None else f"-anim{ground_animation}"
+            output = work / "converted" / f"{kind}-{model_id}-{texture_id}{suffix}"
             output.parent.mkdir(parents=True, exist_ok=True)
             model_path = work / "inputs" / source_dir / f"{model_id:04d}.nsbmd"
             texture_path = work / "inputs" / texture_dir / f"{texture_id:04d}.nsbtx"
@@ -114,9 +136,12 @@ def convert_assets(work: Path, apicula: str) -> None:
                 raise RuntimeError(f"expected one glTF for {kind} {model_id}/{texture_id}, got {gltf_files}")
             if strip_identity_skin(gltf_files[0]):
                 print(f"Removed identity skinning from static {kind} model {model_id}/{texture_id}")
-            converted[kind][f"{model_id}:{texture_id}"] = str(gltf_files[0])
+            if ground_animation is not None:
+                applied = apply_ground_animation(gltf_files[0], ground_animations[str(ground_animation)]["textureOffsets"])
+                print(f"Ground animation {ground_animation} texture offsets on map {model_id}/{texture_id}: {applied}")
+            converted[kind][":".join(str(part) for part in key)] = str(gltf_files[0])
     for cell in scene["cells"]:
-        cell["convertedMap"] = converted["maps"][f"{cell['mapMember']}:{u16_area_texture(work, cell['areaDataId'])}"]
+        cell["convertedMap"] = converted["maps"][f"{cell['mapMember']}:{u16_area_texture(work, cell['areaDataId'])}:{cell['groundAnimation']}"]
         for building in cell["buildings"]:
             building["convertedModel"] = converted["buildings"][f"{building['modelId']}:{building_texture_pack(work, cell['areaDataId'])}"]
     scene_path.write_text(json.dumps(scene, indent=2) + "\n")
@@ -202,7 +227,7 @@ def create_visualizations(image_path: Path, regions_path: Path) -> tuple[Path, P
     return overview_path, overlay_path
 
 
-def manifest(output: Path, regions: Path, roms: list[dict], apicula_commit: str, blender_version: str, packages: list[str], archive_parity: str, excluded_zones: list[dict], building_substitutions: list[dict]) -> tuple[int, int]:
+def manifest(output: Path, regions: Path, roms: list[dict], apicula_commit: str, blender_version: str, packages: list[str], archive_parity: str, excluded_zones: list[dict], building_substitutions: list[dict], field_animation: dict) -> tuple[int, int]:
     files = []
     total = 0
     for path in sorted(p for p in output.rglob("*") if p.is_file() and p.name != "manifest.json"):
@@ -212,7 +237,7 @@ def manifest(output: Path, regions: Path, roms: list[dict], apicula_commit: str,
         total += len(data)
     regions_bytes = regions.read_bytes()
     regions_entry = {"path": regions.relative_to(ROOT).as_posix(), "sha256": hashlib.sha256(regions_bytes).hexdigest(), "bytes": len(regions_bytes)}
-    payload = {"generator": {"name": "sgss-overworld-map", "apicula": apicula_commit, "blender": blender_version, "pythonDependencies": packages, "tileEncoding": {"format": "WebP", "quality": 95, "lossless": False, "method": 6}}, "roms": roms, "archiveParity": archive_parity, "excludedZones": excluded_zones, "buildingSubstitutions": building_substitutions, "renderExclusions": [{"modelId": 28, "modelName": "wind", "reason": "translucent horizontal wind-effect billboard; excluded from the static overworld render"}], "regions": regions_entry, "files": files}
+    payload = {"generator": {"name": "sgss-overworld-map", "apicula": apicula_commit, "blender": blender_version, "pythonDependencies": packages, "tileEncoding": {"format": "WebP", "quality": 95, "lossless": False, "method": 6}}, "roms": roms, "archiveParity": archive_parity, "excludedZones": excluded_zones, "buildingSubstitutions": building_substitutions, "fieldAnimation": field_animation, "renderExclusions": [{"modelId": 28, "modelName": "wind", "reason": "translucent horizontal wind-effect billboard; excluded from the static overworld render"}], "regions": regions_entry, "files": files}
     (output / "manifest.json").write_text(pretty_json(payload))
     return len(files) + 1, total + len(regions_bytes)
 
@@ -251,7 +276,8 @@ def main() -> None:
     blender_version = subprocess.check_output([args.blender, "--version"], text=True).splitlines()[0]
     excluded_zones = json.loads((args.work / "excluded-zones.json").read_text())
     building_substitutions = json.loads((args.work / "building-substitutions.json").read_text())
-    file_count, total_bytes = manifest(args.output, args.regions, rom_info, "3d4e91e14045392a49c89e86dab8cb936225588c", blender_version, ["ndspy==4.2.0", "Pillow==11.3.0", "numpy==2.5.3"], f"byte-identical across hacks; archive parity digest {archive_hash}", excluded_zones, building_substitutions)
+    field_animation = json.loads((args.work / "scene.json").read_text())["fieldAnimation"]
+    file_count, total_bytes = manifest(args.output, args.regions, rom_info, "3d4e91e14045392a49c89e86dab8cb936225588c", blender_version, ["ndspy==4.2.0", "Pillow==11.3.0", "numpy==2.5.3"], f"byte-identical across hacks; archive parity digest {archive_hash}", excluded_zones, building_substitutions, field_animation)
     print(f"Building model substitutions: {len(building_substitutions)}; details in manifest.json")
     tile_bytes = sum(path.stat().st_size for path in (args.output / "tiles").rglob("*.webp"))
     scene_cells = len(json.loads((args.work / "scene.json").read_text())["cells"])

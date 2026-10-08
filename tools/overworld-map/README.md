@@ -17,14 +17,32 @@ From the repository root, run this single command (edit the two ROM paths if nec
 uv run --project tools/overworld-map --locked python tools/overworld-map/build.py --sacred-gold "/mnt/data12/games/roms/Pokemon - Sacred Gold.nds" --storm-silver "/mnt/data12/games/roms/Pokemon - Storm Silver.nds" --apicula "$HOME/.cargo/bin/apicula" --blender /usr/bin/blender
 ```
 
-The command removes/recreates only `tools/overworld-map/build/` and generated `public/overworld/` outputs. It verifies byte equality for `a/0/4/1`, `a/0/6/5`, `a/0/4/2`, `a/0/4/3`, `a/0/4/4`, `a/0/4/0`, `a/0/7/0`, plus the decompressed ARM9 zone-table bytes. The shape-based locator requires one 540-record, 24-byte table whose wild-table id is `0xff` or below 142, area-data id is below 106, and matrix id is below the actual `a/0/4/1` member count. Map type is the flags word at record `+0x14`, bits 8–11; this agrees with `../sgss-data/crates/extract/src/areas.rs` (`MAPTYPE_SHIFT=8`, `MAPTYPE_MASK=0xF`) and DSPRE's `ROMFiles/MapHeader.cs` `HeaderHGSS` field order.
+The command removes/recreates only `tools/overworld-map/build/` and generated `public/overworld/` outputs. It verifies byte equality for `a/0/4/1`, `a/0/6/5`, `a/0/4/2`, `a/0/4/3`, `a/0/4/4`, `a/0/4/0`, `a/0/7/0`, `a/1/4/0`, `a/1/3/9`, plus the decompressed ARM9 zone-table bytes. The shape-based locator requires one 540-record, 24-byte table whose wild-table id is `0xff` or below 142, area-data id is below 106, and matrix id is below the actual `a/0/4/1` member count. Map type is the flags word at record `+0x14`, bits 8–11; this agrees with `../sgss-data/crates/extract/src/areas.rs` (`MAPTYPE_SHIFT=8`, `MAPTYPE_MASK=0xF`) and DSPRE's `ROMFiles/MapHeader.cs` `HeaderHGSS` field order.
 
 `src/field/worldmap.c` stores the matrix height byte; `src/field/div_map.c` applies it as `height_base * HARF_GRID_SIZE * FX32_ONE`, with `HARF_GRID_SIZE = ONE_GRID_SIZE / 2` and `ONE_GRID_SIZE = 16` in `worldmap_def.h`, hence 8 world units per height level. The matrix parser requires both zone/height flags to equal 1 and exact length `8 + 5 * width * height`; matrix cells with map member `0xffff` are empty, and are skipped.
+
+## Field texture animations
+
+The shoreline is not drawn by static textures. Each frame, `fieldmap.c` runs two texture animations that the map models rely on; the renderer freezes both at field frame 27 (`FIELD_ANIMATION_FRAME` in `extract.py`). The frame is an aesthetic fit, not a game constant. Over a sweep of frames 0–87, frame 27's shoreline best matched Bulbagarden's vanilla HGSS Cherrygrove City screenshot: mean absolute error 14.57, against 24.41 unanimated. The joint animation period is 1,080 frames, so the sweep did not cover every state. The manifest's `fieldAnimation.frameBasis` records the reference URL, revision, SHA-256, crops, and metric.
+
+- **Ground texture-SRT animation** (`ARC_GROUND_ANM`, ROM `a/1/4/0`, source `src/data/rsc/ground_anime/area00_ani.ita`).
+  - **Which member.** The u16 at offset 4 of an area's `a/0/4/2` resource parameter (`mapresource.c` `RESOURCE_PARAM.ground_anm`, `0xffff` = none) selects it.
+  - **What it scrolls.** Member 0 scrolls eight materials: `pond_on`, `swave_p`, `pond_edge`, `sea_line02`, `sea_un`, `sea_on`, `river`, `river_r`.
+  - **Why it matters.** Without the animation, the `swave_p` wave strip sits at the identity texture offset. The game never shows that offset, and it leaves a blue band inside the sand.
+  - **Which cells get it.** The game binds the loaded area's animation to every visible block. The exceptions are the range-out filler members that `MPTL_IsNotGroundAnimeMap` (`map_tool.c`, `div_map.c`) excludes: `ro_arc_idx_not_anm_list` = 208, 210, 211, at ARM9 `+0xfc5fc` out of `ro_arc_idx_list` = 208–211 at `+0xfc60c`. The extractor locates both arrays and requires each to be unique. Sea filler `ro_sea` (209) is therefore animated. The extractor also requires every matrix-0 area to share one ground animation and applies it to every cell except 208, 210, and 211, so filler sea and town sea stay in phase.
+  - **How it is applied.** The builder reads the member's translation at frame 27 and writes it as a glTF `KHR_texture_transform` offset. With the Maya texture matrix (NitroSystem `cgtool/maya.c`, scale 1, rotation 0), the glTF offset is `(-transS, +transT)`.
+  - **Guards.** `CSTM_NNS_G3dAnmObjInit` (`ground_anime.c`) binds SRT entry *i* to material *i*. The extractor therefore requires every animated map model to have Maya texture-matrix mode and SRT entry names as its leading materials. Animations that scale or rotate fail the build.
+- **VRAM texture transfer** (`ARC_FIELD_TRANS_ANIME`, ROM `a/1/3/9`, source `src/data/trans_anime/`, runtime `field_anime.c`).
+  - **Data.** Member 0 (`tanime.bin`) lists, for each animated texture name, a pattern/wait table that ends with `0xff`. Members 1–9 hold the frames.
+  - **How it is applied.** The builder replays `FieldAnimeMain`'s pattern stepping to frame 27. It then overwrites the same-named, same-size palette16 texels in each `a/0/4/4` map texture pack before conversion. As in the game, palettes are left unchanged.
+  - **What it shows.** The `swave_p` foam frame, the sea surface, the sea-rock edges, and the flowers.
+
+The frame and its basis, the resolved pattern per texture, the offsets per material, and the range-out binding are recorded under `fieldAnimation` in the manifest.
 
 ## Outputs and provenance
 
 - `public/overworld/tiles/{z}/{x}/{y}.webp`: WebP quality 95 (method 6), 256×256, XYZ addressing, levels 0 through 7; the source composite is padded at its right and bottom to keep every zoom level geometrically registered.
-Quality 95 (method 6) is retained from the prior complete-pyramid quality study. This corrected rebuild contains 52,684,788 tile bytes; the earlier lossless-size and PSNR measurements predate terrain-height projection, resource-list substitutions, and right/bottom padding, so they are not a direct comparison for these outputs.
+Quality 95 (method 6) is retained from the prior complete-pyramid quality study. The current rebuild contains 52,765,604 tile bytes; the earlier lossless-size and PSNR measurements predate terrain-height projection, resource-list substitutions, right/bottom padding, and field texture animation, so they are not a direct comparison for these outputs.
 
 - `src/overworld/regions.json`: image dimensions, camera and formula/y-offset, ROM SHA-1s, matrix and zone-table origins, sorted eligible town/road cells (including map member provenance, integer pixel-pair polygons, and per-cell `groundY`), and projected polygons.
 - `public/overworld/manifest.json`: generator versions, ROM hashes, parity statement, SHA-256/byte count for every committed tile, building model substitutions, every excluded-zone reason, and a `regions` entry hashing `src/overworld/regions.json`.

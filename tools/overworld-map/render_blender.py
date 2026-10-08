@@ -129,7 +129,8 @@ make_unlit()
 meshes = [obj for obj in scene.objects if obj.type == "MESH" and not obj.hide_render]
 if not meshes:
     raise RuntimeError("no map geometry was imported")
-# Disable motion/animation evaluation and use the game's unanimated map model pose.
+# Keep joint animations at rest. Field texture animations are frozen upstream:
+# extract.py patches transferred texels and build.py writes SRT texture offsets.
 for animation in bpy.data.actions:
     animation.use_cyclic = False
 scene.frame_set(0)
