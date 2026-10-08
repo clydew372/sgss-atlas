@@ -30,6 +30,7 @@ recorded reason is a review finding.
 | --- | --- | --- |
 | Whole-database in-memory caching | Serving from PostgreSQL as the single source of truth | Correctness and one source of truth outrank a cache the project cannot yet measure a need for |
 | Player-selected historical datasets in the browser | Automatically using the publication pointer per hack | User requests one current publication without version controls; history remains available through explicit scoped API identities |
+| Machine-independent overworld tile bytes | Rasterizing on the GPU ([d22](../decisions/d22-purpose-built-gl-renderer-vs-blender-eevee.md)) | The EEVEE renderer was already GPU-dependent; the manifest records GL renderer and driver, and one machine rebuilds byte-identically. A deterministic CPU rasterizer is possible but not needed for a 60 s budget |
 
 # Detection
 

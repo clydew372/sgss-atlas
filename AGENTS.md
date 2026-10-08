@@ -48,6 +48,7 @@ Run row for change type; full gate before every commit.
 |Area API performance|With a populated dataset and API running, set `SGSS_DATASET_ID`, `SGSS_HACK`, `SGSS_AREA_ID`; run `bun run bench:areas`|
 |Build identity|`cargo build -p sgss-api` then confirm `/api/version`'s `commit` equals `git rev-parse HEAD`; before a deploy, confirm it is not the `unknown` sentinel|
 |Overworld map assets|Rebuild per `tools/overworld-map/README.md`, then `bun run scripts/check-overworld-assets.ts`; exercise the map as in *Frontend behavior*|
+|Overworld builder Python|In `tools/overworld-map/`: `uv run --locked ruff format --check .` && `uv run --locked ruff check .` && `uv run --locked basedpyright` && `uv run --locked vulture` && `uv run --locked python -m unittest discover -s tests -t tests` (also in `scripts/verify.sh`)|
 
 Everything at once: `bun run gate && bun run attest:bench && cargo fmt --all --
 --check && cargo clippy --workspace --all-targets --all-features && cargo test

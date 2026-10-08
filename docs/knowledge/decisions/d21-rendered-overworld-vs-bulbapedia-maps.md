@@ -50,7 +50,9 @@ Evidence from the 2026-10-07 spikes:
   map view renders one map at a time with an editor camera and exports 512×512
   screenshots; it has no game-camera or batch mode. Its source remains the
   layout reference for land data, building records, and area-data texture
-  packs; rendering uses apicula (NSBMD/NSBTX to glTF) and headless Blender.
+  packs; rendering uses apicula (NSBMD/NSBTX to glTF) and, since
+  [d22](d22-purpose-built-gl-renderer-vs-blender-eevee.md), a purpose-built
+  OpenGL renderer in place of headless Blender.
 * **The perspective game camera** cannot be reproduced cell by cell:
   independently framed perspective views do not tile without seams. An
   orthographic camera at the same pitch keeps the in-game viewing angle and

@@ -24,6 +24,7 @@ Everything else is cold and is designed for clarity.
 | Area-list response encoding | Median encode time, 256 areas | <= 40 µs | Micro-benchmark, attested | Measured |
 | Area-detail query | p95 end-to-end HTTP latency, including JSON parsing | <= 150 ms | `bun run bench:areas`, nearest-rank p95 after 10 warmups over 200 requests | Producer-schema-v9 Sacred Gold zone 122: 8.48 ms; local development binary; producer-schema-v10/v11 and deployment unmeasured |
 | Canonical page detail | p95 end-to-end HTTP latency, full response parsed | 150 ms target; not repeatably attested | One-time local throwaway evaluation; no benchmark command or attester | Producer-schema-v9 Sacred Gold cave page 295251/revision 4554313: 42.20 ms, 212,896 bytes; producer-schema-v10/v11 and deployment unmeasured |
+| Overworld map rebuild (`tools/overworld-map/build.py`) | End-to-end wall time, both ROMs to manifest, workstation (i5-13600K, RTX 4070) | <= 60 s | End-to-end, `/usr/bin/time` around the documented rebuild plus the builder's printed stage receipt | 13.05 s with the GL renderer (2026-10-08; extract 0.8, convert 0.4, render 4.2, tiles and review images 7.3, manifest 0.1); baseline 551.6 s with Blender/EEVEE |
 
 # Rules
 

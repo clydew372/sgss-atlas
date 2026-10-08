@@ -31,3 +31,4 @@ When revisiting one, use its enforcement mechanism or record a superseding decis
 * [Real-surface verification over UI heuristics](d10-ui-heuristics-vs-real-surface.md) - inspect the rendered product for UI changes.
 * [Solo team, instructor-permitted](d20-solo-team-vs-course-requirement.md) - one human plus agent support is the approved project team.
 * [Rendered overworld map vs Bulbapedia map images](d21-rendered-overworld-vs-bulbapedia-maps.md) - the overworld base map is rendered offline from the game's map models at the field-camera pitch.
+* [Purpose-built GL renderer vs Blender EEVEE](d22-purpose-built-gl-renderer-vs-blender-eevee.md) - the overworld composite is rasterized by an OpenGL pass that reproduces EEVEE's output, replacing headless Blender.

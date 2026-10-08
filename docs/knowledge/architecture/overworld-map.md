@@ -20,7 +20,7 @@ sources:
 flowchart LR
   roms[Sacred Gold + Storm Silver ROMs] --> extract[tools/overworld-map extract.py]
   extract --> convert[apicula NSBMD/NSBTX to glTF]
-  convert --> render[Blender orthographic render]
+  convert --> render[GPU orthographic render, render_gl.py]
   render --> tiles[public/overworld/tiles]
   render --> regions[src/overworld/regions.json]
   tiles --> manifest[public/overworld/manifest.json]
@@ -69,9 +69,13 @@ and a model missing from the area's build list is drawn as model 0. The
 wind-effect billboard model is omitted. Substitutions and omissions are
 recorded in the manifest.
 
-Known residue: thin dark gaps of background show where neighbouring cells'
-models do not meet in the projection, mostly along border filler. They are not
-chunk seams; their geometric cause is not yet found.
+Rendering is a purpose-built OpenGL pass ([d22](../decisions/d22-purpose-built-gl-renderer-vs-blender-eevee.md)):
+`scene_geometry.py` computes the layout without a renderer, and `render_gl.py`
+rasterizes the scene with EEVEE's sampling, film filter, and save dither, so
+99.25% of pixels equal the last EEVEE render. The dark gaps previously listed
+as residue were EEVEE artifacts and are gone. Their cause was coplanar
+overhanging tree billboards of neighbouring cells: EEVEE drew an alpha-clipped
+texel of one cell as black over the other.
 
 Outputs are a WebP XYZ pyramid (256 px tiles, levels 0 to `maxNativeZoom`),
 `src/overworld/regions.json` (image size, camera, ROM SHA-1s, matrix and zone
@@ -105,11 +109,14 @@ rather than showing the whole, unreadably small, map.
 
 # Testability
 
-* **Builder:** deterministic for fixed ROMs and tool versions; the manifest
-  makes any regenerated difference visible, and
-  `bun run scripts/check-overworld-assets.ts` fails on missing, extra, or
-  changed files. Region provenance (zone-id byte offsets) is checkable against
-  the ROM.
+* **Builder:** deterministic for fixed ROMs, tool versions, GPU, and driver
+  (both recorded in the manifest); the manifest makes any regenerated
+  difference visible, and `bun run scripts/check-overworld-assets.ts` fails on
+  missing, extra, or changed files. Region provenance (zone-id byte offsets) is
+  checkable against the ROM. The `tools/overworld-map/tests` unit suite (run by
+  `scripts/verify.sh`, no ROM or GPU) pins outline merging, ground-height
+  voting, image extent, glTF axis and skinning placement, and the byte
+  conversions and film sample table that decide output pixels.
 * **Decoder and targets:** pure functions over JSON and the location index;
   `src/overworld/regions.test.ts` pins the rejection boundary (short rings,
   a zone offset that addresses another cell, a cell beyond the matrix) and

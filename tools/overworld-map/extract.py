@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Extract matrix-0 geometry inputs and auditable region provenance from SGSS ROMs."""
+
 from __future__ import annotations
 
 import argparse
@@ -35,7 +36,12 @@ FIELD_ANIMATION_FRAME = 27
 FIELD_ANIMATION_BASIS = {
     "kind": "aesthetic fit to a reference screenshot, not a game-derived constant",
     "method": "lowest mean absolute RGB error over two shoreline crops after per-channel gain matching",
-    "reference": {"title": "Cherrygrove City HGSS (vanilla HeartGold/SoulSilver, not SGSS)", "url": "https://archives.bulbagarden.net/media/upload/b/bb/Cherrygrove_City_HGSS.png", "revision": "2010-01-25T00:25 (oldid 670220)", "sha256": "e5444bcfe9ddfe3d874c2c69a1592a7a20ea65b116f10e3fb7aab3bf59d24115"},
+    "reference": {
+        "title": "Cherrygrove City HGSS (vanilla HeartGold/SoulSilver, not SGSS)",
+        "url": "https://archives.bulbagarden.net/media/upload/b/bb/Cherrygrove_City_HGSS.png",
+        "revision": "2010-01-25T00:25 (oldid 670220)",
+        "sha256": "e5444bcfe9ddfe3d874c2c69a1592a7a20ea65b116f10e3fb7aab3bf59d24115",
+    },
     "referenceCrops": [{"left": 180, "top": 250, "right": 300, "bottom": 310}, {"left": 370, "top": 95, "right": 480, "bottom": 285}],
     "sweep": {"frames": "0..87 step 3, plus 1, 13, 40, 70, 80", "jointPeriodFrames": 1080},
     "meanAbsoluteError": {"frame27": 14.57, "unanimated": 24.41},
@@ -99,7 +105,15 @@ def zone_records(arm9: bytes, offset: int) -> list[dict]:
     for area_id in range(ZONE_COUNT):
         base = offset + area_id * ZONE_RECORD_BYTES
         flags = u32(arm9, base + 20)
-        records.append({"areaId": area_id, "areaDataId": arm9[base + 1], "matrixId": u16(arm9, base + 4), "mapTypeId": (flags >> MAPTYPE_SHIFT) & MAPTYPE_MASK, "mapType": MAPTYPE_NAMES.get((flags >> MAPTYPE_SHIFT) & MAPTYPE_MASK, "unknown")})
+        records.append(
+            {
+                "areaId": area_id,
+                "areaDataId": arm9[base + 1],
+                "matrixId": u16(arm9, base + 4),
+                "mapTypeId": (flags >> MAPTYPE_SHIFT) & MAPTYPE_MASK,
+                "mapType": MAPTYPE_NAMES.get((flags >> MAPTYPE_SHIFT) & MAPTYPE_MASK, "unknown"),
+            }
+        )
     return records
 
 
@@ -150,10 +164,10 @@ def write_member(directory: Path, member_id: int, data: bytes, suffix: str) -> s
 def read_land(land: bytes) -> tuple[list[dict], bytes]:
     if len(land) < 16:
         raise ValueError("land-data member shorter than four length fields")
-    permissions_len, buildings_len, model_len, bdhc_len = struct.unpack_from("<4I", land, 0)
+    permissions_len, buildings_len, model_len, _bdhc_len = struct.unpack_from("<4I", land, 0)
     bgs_len = u16(land, 18) + 4 if len(land) >= 20 else 0
     model_at = 16 + bgs_len + permissions_len + buildings_len
-    model = land[model_at:model_at + model_len]
+    model = land[model_at : model_at + model_len]
     if len(model) != model_len:
         raise ValueError("land-data map model exceeds member bounds")
     building_at = 16 + bgs_len + permissions_len
@@ -161,7 +175,7 @@ def read_land(land: bytes) -> tuple[list[dict], bytes]:
     if buildings_len % 48 != 0:
         raise ValueError(f"building table length {buildings_len} is not a multiple of 48")
     for index in range(buildings_len // 48):
-        record = land[building_at + index * 48:building_at + (index + 1) * 48]
+        record = land[building_at + index * 48 : building_at + (index + 1) * 48]
         model_id = u32(record, 0)
         x = struct.unpack_from("<i", record, 4)[0] / 4096
         y = struct.unpack_from("<i", record, 8)[0] / 4096
@@ -194,7 +208,7 @@ def nitro_dict(data: bytes, base: int) -> list[tuple[str, int]]:
     entries = []
     for index in range(count):
         name_at = base + entry_offset + name_offset + index * 16
-        entries.append((data[name_at:name_at + 16].rstrip(b"\0").decode("ascii"), base + entry_offset + 4 + index * unit))
+        entries.append((data[name_at : name_at + 16].rstrip(b"\0").decode("ascii"), base + entry_offset + 4 + index * unit))
     return entries
 
 
@@ -203,7 +217,7 @@ def map_model_materials(nsbmd: bytes, label: str) -> tuple[int, list[str]]:
     if nsbmd[:4] != b"BMD0":
         raise ValueError(f"{label}: not a BMD0 file")
     block = u32(nsbmd, 16)
-    if nsbmd[block:block + 4] != b"MDL0":
+    if nsbmd[block : block + 4] != b"MDL0":
         raise ValueError(f"{label}: first block is not MDL0")
     models = nitro_dict(nsbmd, block + 8)
     if len(models) != 1:
@@ -217,7 +231,7 @@ def texture_entries(btx: bytes, label: str) -> dict[str, dict]:
     if btx[:4] != b"BTX0":
         raise ValueError(f"{label}: not a BTX0 file")
     block = u32(btx, 16)
-    if btx[block:block + 4] != b"TEX0":
+    if btx[block : block + 4] != b"TEX0":
         raise ValueError(f"{label}: first block is not TEX0")
     texel_base = block + u32(btx, block + 20)
     textures = {}
@@ -226,7 +240,13 @@ def texture_entries(btx: bytes, label: str) -> dict[str, dict]:
         texture_format = (image_param >> 26) & 7
         # 4x4-compressed texels live under tex4x4Info, not texInfo.ofsTex; no caller needs them.
         offset = None if texture_format == TEXTURE_FORMAT_4X4 else texel_base + ((image_param & 0xFFFF) << 3)
-        textures[name] = {"name": name, "offset": offset, "width": 8 << ((image_param >> 20) & 7), "height": 8 << ((image_param >> 23) & 7), "format": texture_format}
+        textures[name] = {
+            "name": name,
+            "offset": offset,
+            "width": 8 << ((image_param >> 20) & 7),
+            "height": 8 << ((image_param >> 23) & 7),
+            "format": texture_format,
+        }
     return textures
 
 
@@ -251,11 +271,13 @@ def texture_transfers(members: list[bytes], frame: int) -> list[dict]:
     table_bin = members[0]
     count = u32(table_bin, 0)
     if len(members) != count + 1:
-        raise ValueError(f"{TEXTURE_TRANSFER_PATH}: tanime.bin lists {count} animations but the archive has {len(members) - 1} texture members")
+        raise ValueError(
+            f"{TEXTURE_TRANSFER_PATH}: tanime.bin lists {count} animations but the archive has {len(members) - 1} texture members"
+        )
     transfers = []
     for index in range(count):
         record = 4 + index * TRANSFER_RECORD_BYTES
-        name = table_bin[record:record + TRANSFER_NAME_BYTES].rstrip(b"\0").decode("ascii")
+        name = table_bin[record : record + TRANSFER_NAME_BYTES].rstrip(b"\0").decode("ascii")
         table = []
         for step in range(TRANSFER_TABLE_ENTRIES):
             pattern, wait = table_bin[record + TRANSFER_NAME_BYTES + 2 * step], table_bin[record + TRANSFER_NAME_BYTES + 2 * step + 1]
@@ -264,7 +286,9 @@ def texture_transfers(members: list[bytes], frame: int) -> list[dict]:
             table.append((pattern, wait))
         # FieldAnimeMain wraps only on the end code; a table without one would make it read past AnmTbl.
         if not table or len(table) == TRANSFER_TABLE_ENTRIES:
-            raise ValueError(f"{TEXTURE_TRANSFER_PATH}: animation {name} needs 1 to {TRANSFER_TABLE_ENTRIES - 1} patterns before its 0xff end code")
+            raise ValueError(
+                f"{TEXTURE_TRANSFER_PATH}: animation {name} needs 1 to {TRANSFER_TABLE_ENTRIES - 1} patterns before its 0xff end code"
+            )
         pattern = transfer_pattern(table, frame)
         if pattern is None:
             continue
@@ -284,10 +308,15 @@ def apply_texture_transfers(pack: bytes, pack_id: int, members: list[bytes], tra
         if target is None:
             continue
         source = transfer["source"]
-        if (target["width"], target["height"], target["format"]) != (source["width"], source["height"], source["format"]) or target["format"] != TEXTURE_FORMAT_PALETTE16:
-            raise ValueError(f"a/0/4/4 member {pack_id}: {transfer['texture']} does not match transfer texture {source['name']} as a same-size palette16 texture")
+        if (target["width"], target["height"], target["format"]) != (source["width"], source["height"], source["format"]) or target[
+            "format"
+        ] != TEXTURE_FORMAT_PALETTE16:
+            raise ValueError(
+                f"a/0/4/4 member {pack_id}: {transfer['texture']} does not match transfer texture {source['name']} "
+                "as a same-size palette16 texture"
+            )
         size = target["width"] * target["height"] // 2
-        patched[target["offset"]:target["offset"] + size] = members[transfer["member"]][source["offset"]:source["offset"] + size]
+        patched[target["offset"] : target["offset"] + size] = members[transfer["member"]][source["offset"] : source["offset"] + size]
     return bytes(patched)
 
 
@@ -313,19 +342,21 @@ def ground_animation_offsets(nsbta: bytes, member_id: int, frame: int) -> dict[s
     if nsbta[:4] != b"BTA0":
         raise ValueError(f"{label}: not a BTA0 file")
     block = u32(nsbta, 16)
-    if nsbta[block:block + 4] != b"SRT0":
+    if nsbta[block : block + 4] != b"SRT0":
         raise ValueError(f"{label}: first block is not SRT0")
     animations = nitro_dict(nsbta, block + 8)
     if len(animations) != 1:
         raise ValueError(f"{label}: expected one texture-SRT animation, found {len(animations)}")
     animation = block + u32(nsbta, animations[0][1])
     frames = u16(nsbta, animation + 4)
-    if nsbta[animation:animation + 4] != b"M\0AT" or nsbta[animation + 7] != TEXTURE_MATRIX_MODE_MAYA:
+    if nsbta[animation : animation + 4] != b"M\0AT" or nsbta[animation + 7] != TEXTURE_MATRIX_MODE_MAYA:
         raise ValueError(f"{label}: expected a Maya-mode texture-SRT animation")
     sample = frame % frames
     offsets = {}
     for material, entry in nitro_dict(nsbta, animation + 8):
-        scale_s, scale_t, rotation, translate_s, translate_t = (srt_value(nsbta, animation, entry + 8 * index, sample, f"{label} {material}") for index in range(5))
+        scale_s, scale_t, rotation, translate_s, translate_t = (
+            srt_value(nsbta, animation, entry + 8 * index, sample, f"{label} {material}") for index in range(5)
+        )
         if scale_s != FX_ONE or scale_t != FX_ONE or rotation != FX_ONE << 16:
             raise ValueError(f"{label} {material}: only translation SRT animation is supported")
         offsets[material] = [-translate_s / FX_ONE, translate_t / FX_ONE]
@@ -337,7 +368,9 @@ def placed_zone_ids(zones: list[int], map_members: list[int]) -> set[int]:
     return {zones[index] for index, member_id in enumerate(map_members) if member_id != EMPTY_MAP_MEMBER}
 
 
-def classify_regions(scene_cells: list[dict], records: list[dict], placed_zones: set[int], width: int) -> tuple[dict[int, dict], dict[int, str]]:
+def classify_regions(
+    scene_cells: list[dict], records: list[dict], placed_zones: set[int], width: int
+) -> tuple[dict[int, dict], dict[int, str]]:
     """Split matrix-0 zones into TOWN/ROAD region cells and excluded-zone reasons."""
     regions: dict[int, dict] = {}
     excluded: dict[int, str] = {}
@@ -345,10 +378,20 @@ def classify_regions(scene_cells: list[dict], records: list[dict], placed_zones:
         zone_id = cell["zoneId"]
         zone = records[zone_id]
         if zone_id == ZONE_ID_EVERYWHERE:
-            excluded[zone_id] = "zone 0 is ZONE_ID_EVERYWHERE (pokemon_gs zone_id.h), the placeholder zone of border filler cells, not a location"
+            excluded[zone_id] = (
+                "zone 0 is ZONE_ID_EVERYWHERE (pokemon_gs zone_id.h), the placeholder zone of border filler cells, not a location"
+            )
         elif zone["matrixId"] == 0 and zone["mapType"] in ("town", "road"):
             region = regions.setdefault(zone_id, {"areaId": zone_id, "mapType": zone["mapType"], "cells": []})
-            region["cells"].append({"x": cell["x"], "z": cell["z"], "height": cell["height"], "mapMember": cell["mapMember"], "zoneOffset": 8 + (cell["z"] * width + cell["x"]) * 2})
+            region["cells"].append(
+                {
+                    "x": cell["x"],
+                    "z": cell["z"],
+                    "height": cell["height"],
+                    "mapMember": cell["mapMember"],
+                    "zoneOffset": 8 + (cell["z"] * width + cell["x"]) * 2,
+                }
+            )
         elif zone["matrixId"] != 0:
             excluded[zone_id] = f"zone table matrix id is {zone['matrixId']}, not 0"
         else:
@@ -359,7 +402,9 @@ def classify_regions(scene_cells: list[dict], records: list[dict], placed_zones:
     return regions, excluded
 
 
-def main() -> None:
+# One linear pass over both ROMs; its outputs are pinned only by the full rebuild (regions.json, manifest),
+# so it is not split until extraction has unit coverage of its own.
+def main() -> None:  # noqa: PLR0912, PLR0915
     parser = argparse.ArgumentParser()
     parser.add_argument("--sacred-gold", type=Path, required=True)
     parser.add_argument("--storm-silver", type=Path, required=True)
@@ -382,7 +427,7 @@ def main() -> None:
     if zone_offsets[0] != zone_offsets[1]:
         raise ValueError(f"zone table offset differs between ROMs: {zone_offsets}")
     table_size = ZONE_COUNT * ZONE_RECORD_BYTES
-    if arm9s[0][zone_offsets[0]:zone_offsets[0] + table_size] != arm9s[1][zone_offsets[1]:zone_offsets[1] + table_size]:
+    if arm9s[0][zone_offsets[0] : zone_offsets[0] + table_size] != arm9s[1][zone_offsets[1] : zone_offsets[1] + table_size]:
         raise ValueError("SGSS zone-table bytes differ")
     records = zone_records(arm9s[0], zone_offsets[0])
     matrix_members = archives[MATRIX_PATH]
@@ -390,11 +435,17 @@ def main() -> None:
         raise ValueError("matrix archive has no member 0")
     width, height, zones, heights, map_members = parse_matrix(matrix_members[0])
     placed_zones = placed_zone_ids(zones, map_members)
-    print(f"Zone table: arm9+0x{zone_offsets[0]:x}, {ZONE_COUNT} records x {ZONE_RECORD_BYTES} bytes; map type flags word +0x14 bits 8..11 (sgss-data/crates/extract/src/areas.rs:87-103; DSPRE ROMFiles/MapHeader.cs HeaderHGSS)")
+    print(
+        f"Zone table: arm9+0x{zone_offsets[0]:x}, {ZONE_COUNT} records x {ZONE_RECORD_BYTES} bytes; map type flags word +0x14 bits 8..11 "
+        "(sgss-data/crates/extract/src/areas.rs:87-103; DSPRE ROMFiles/MapHeader.cs HeaderHGSS)"
+    )
     empty_zone_values = sorted({zones[index] for index, member_id in enumerate(map_members) if member_id == EMPTY_MAP_MEMBER})
     print(f"Matrix 0: {width}x{height}; empty map-member encoding is 0xffff; empty-cell zone values are {empty_zone_values}")
     nonzero_heights = sorted(set(value for value in heights if value != 0))
-    print(f"Matrix heights: {len(nonzero_heights)} distinct non-zero values {nonzero_heights}; worldmap.c stores one byte per cell and div_map.c applies height * HARF_GRID_SIZE where ONE_GRID_SIZE=16, so height levels are 8 world units each")
+    print(
+        f"Matrix heights: {len(nonzero_heights)} distinct non-zero values {nonzero_heights}; worldmap.c stores one byte per cell "
+        "and div_map.c applies height * HARF_GRID_SIZE where ONE_GRID_SIZE=16, so height levels are 8 world units each"
+    )
 
     area_members = archives["a/0/4/2"]
     area_build_members = archives[AREA_BUILD_PATH]
@@ -411,7 +462,11 @@ def main() -> None:
         ground_animation = u16(area_record, 4)
         if ground_animation != NO_GROUND_ANIMATION and ground_animation >= len(ground_members):
             raise ValueError(f"area data {area_data_id}: ground animation {ground_animation} is out of range")
-        texture_packs[str(area_data_id)] = {"building": u16(area_record, 0), "map": u16(area_record, 2), "groundAnimation": None if ground_animation == NO_GROUND_ANIMATION else ground_animation}
+        texture_packs[str(area_data_id)] = {
+            "building": u16(area_record, 0),
+            "map": u16(area_record, 2),
+            "groundAnimation": None if ground_animation == NO_GROUND_ANIMATION else ground_animation,
+        }
     (args.work / "area-textures.json").write_text(json.dumps(texture_packs, indent=2) + "\n")
     range_out_offsets = [locate_u16_array(arm9, RANGE_OUT_MEMBERS, "ro_arc_idx_list") for arm9 in arm9s]
     not_animated_offsets = [locate_u16_array(arm9, RANGE_OUT_NOT_ANIMATED_MEMBERS, "ro_arc_idx_not_anm_list") for arm9 in arm9s]
@@ -426,13 +481,20 @@ def main() -> None:
     if len(matrix_ground_animations) != 1:
         raise ValueError(f"matrix-0 areas must share exactly one ground animation; found {sorted(matrix_ground_animations)}")
     render_ground_animation = matrix_ground_animations.pop()
-    ground_animations = {render_ground_animation: ground_animation_offsets(ground_members[render_ground_animation], render_ground_animation, FIELD_ANIMATION_FRAME)}
+    ground_animations = {
+        render_ground_animation: ground_animation_offsets(
+            ground_members[render_ground_animation], render_ground_animation, FIELD_ANIMATION_FRAME
+        )
+    }
     srt_materials = list(ground_animations[render_ground_animation])
-    print(f"Range-out land members: arm9+0x{range_out_offsets[0]:x} {list(RANGE_OUT_MEMBERS)}; not ground-animated: arm9+0x{not_animated_offsets[0]:x} {list(RANGE_OUT_NOT_ANIMATED_MEMBERS)}; render ground animation: {GROUND_ANIMATION_PATH} member {render_ground_animation}")
-    parity_lines = []
-    for archive_path in ARCHIVE_PATHS:
-        parity_lines.append(f"{archive_path} sha256={hashlib.sha256(loaded[0][2].getFileByName(archive_path)).hexdigest()}")
-    parity_lines.append(f"arm9-zone-table offset=0x{zone_offsets[0]:x} sha256={hashlib.sha256(arm9s[0][zone_offsets[0]:zone_offsets[0] + table_size]).hexdigest()}")
+    print(
+        f"Range-out land members: arm9+0x{range_out_offsets[0]:x} {list(RANGE_OUT_MEMBERS)}; "
+        f"not ground-animated: arm9+0x{not_animated_offsets[0]:x} {list(RANGE_OUT_NOT_ANIMATED_MEMBERS)}; "
+        f"render ground animation: {GROUND_ANIMATION_PATH} member {render_ground_animation}"
+    )
+    parity_lines = [f"{path} sha256={hashlib.sha256(loaded[0][2].getFileByName(path)).hexdigest()}" for path in ARCHIVE_PATHS]
+    zone_table_digest = hashlib.sha256(arm9s[0][zone_offsets[0] : zone_offsets[0] + table_size]).hexdigest()
+    parity_lines.append(f"arm9-zone-table offset=0x{zone_offsets[0]:x} sha256={zone_table_digest}")
     (args.work / "archive-parity.txt").write_text("\n".join(parity_lines) + "\n")
     extracted = args.work / "inputs"
     scene_cells = []
@@ -462,15 +524,19 @@ def main() -> None:
                 raise ValueError(f"zone {zone_id}: texture pack id out of range")
             ground_animation = None if member_id in RANGE_OUT_NOT_ANIMATED_MEMBERS else render_ground_animation
             conversion_keys.add((member_id, map_pack_id, ground_animation))
-            map_path = write_member(extracted / "maps", member_id, land_members[member_id], ".land")
             buildings, map_model = read_land(land_members[member_id])
             if ground_animation is not None:
                 matrix_mode, materials = map_model_materials(map_model, f"a/0/6/5 member {member_id} map model")
                 if matrix_mode != TEXTURE_MATRIX_MODE_MAYA:
-                    raise ValueError(f"a/0/6/5 member {member_id}: model texMtxMode {matrix_mode} is not Maya; the SRT offset mapping assumes Maya")
+                    raise ValueError(
+                        f"a/0/6/5 member {member_id}: model texMtxMode {matrix_mode} is not Maya; the SRT offset mapping assumes Maya"
+                    )
                 # CSTM_NNS_G3dAnmObjInit (ground_anime.c) binds SRT entry i to material i, not by name.
-                if materials[:len(srt_materials)] != srt_materials:
-                    raise ValueError(f"a/0/6/5 member {member_id}: materials {materials[:len(srt_materials)]} do not start with the SRT entries {srt_materials}")
+                if materials[: len(srt_materials)] != srt_materials:
+                    raise ValueError(
+                        f"a/0/6/5 member {member_id}: materials {materials[: len(srt_materials)]} "
+                        f"do not start with the SRT entries {srt_materials}"
+                    )
             model_path = write_member(extracted / "map-models", member_id, map_model, ".nsbmd")
             if map_pack_id not in animated_packs:
                 animated_packs[map_pack_id] = apply_texture_transfers(map_textures[map_pack_id], map_pack_id, transfer_members, transfers)
@@ -482,15 +548,47 @@ def main() -> None:
                     continue
                 model_id = source_model_id if source_model_id in allowed_models else 0
                 if model_id != source_model_id:
-                    substitutions.append({"zoneId": zone_id, "x": x, "z": z, "areaDataId": area_data_id, "modelSet": model_set, "sourceModelId": source_model_id, "renderedModelId": model_id})
+                    substitutions.append(
+                        {
+                            "zoneId": zone_id,
+                            "x": x,
+                            "z": z,
+                            "areaDataId": area_data_id,
+                            "modelSet": model_set,
+                            "sourceModelId": source_model_id,
+                            "renderedModelId": model_id,
+                        }
+                    )
                 if model_id >= len(archives["a/0/4/0"]):
                     raise ValueError(f"land member {member_id}: invalid building model {model_id}")
                 building_model = archives["a/0/4/0"][model_id]
                 building_model_path = write_member(extracted / "building-models", model_id, building_model, ".nsbmd")
-                building_texture_path = write_member(extracted / "building-textures", building_pack_id, building_textures[building_pack_id], ".nsbtx")
+                building_texture_path = write_member(
+                    extracted / "building-textures", building_pack_id, building_textures[building_pack_id], ".nsbtx"
+                )
                 building_pairs.add((model_id, building_pack_id))
-                building_specs.append({**building, "modelId": model_id, "sourceModelId": source_model_id, "modelPath": building_model_path, "texturePath": building_texture_path})
-            cell = {"x": x, "z": z, "zoneId": zone_id, "height": heights[i], "mapMember": member_id, "areaDataId": area_data_id, "groundAnimation": ground_animation, "mapType": zone["mapType"], "mapModelPath": model_path, "mapTexturePath": texture_path, "buildings": building_specs}
+                building_specs.append(
+                    {
+                        **building,
+                        "modelId": model_id,
+                        "sourceModelId": source_model_id,
+                        "modelPath": building_model_path,
+                        "texturePath": building_texture_path,
+                    }
+                )
+            cell = {
+                "x": x,
+                "z": z,
+                "zoneId": zone_id,
+                "height": heights[i],
+                "mapMember": member_id,
+                "areaDataId": area_data_id,
+                "groundAnimation": ground_animation,
+                "mapType": zone["mapType"],
+                "mapModelPath": model_path,
+                "mapTexturePath": texture_path,
+                "buildings": building_specs,
+            }
             scene_cells.append(cell)
     regions, excluded = classify_regions(scene_cells, records, placed_zones, width)
     for area_id, reason in sorted(excluded.items()):
@@ -504,25 +602,85 @@ def main() -> None:
     field_animation = {
         "frame": FIELD_ANIMATION_FRAME,
         "frameBasis": FIELD_ANIMATION_BASIS,
-        "textureTransfers": [{"archive": TEXTURE_TRANSFER_PATH, "member": transfer["member"], "texture": transfer["texture"], "pattern": transfer["pattern"], "sourceTexture": transfer["source"]["name"]} for transfer in transfers],
-        "groundAnimations": {str(member_id): {"archive": GROUND_ANIMATION_PATH, "member": member_id, "textureOffsets": offsets} for member_id, offsets in sorted(ground_animations.items())},
-        "groundAnimationBinding": {"rule": "every cell gets the matrix areas' single ground animation except range-out members MPTL_IsNotGroundAnimeMap excludes (pokemon_gs div_map.c, map_tool.c)", "rangeOutMembers": {"arm9Offset": range_out_offsets[0], "values": list(RANGE_OUT_MEMBERS)}, "notAnimatedRangeOutMembers": {"arm9Offset": not_animated_offsets[0], "values": list(RANGE_OUT_NOT_ANIMATED_MEMBERS)}},
+        "textureTransfers": [
+            {
+                "archive": TEXTURE_TRANSFER_PATH,
+                "member": transfer["member"],
+                "texture": transfer["texture"],
+                "pattern": transfer["pattern"],
+                "sourceTexture": transfer["source"]["name"],
+            }
+            for transfer in transfers
+        ],
+        "groundAnimations": {
+            str(member_id): {"archive": GROUND_ANIMATION_PATH, "member": member_id, "textureOffsets": offsets}
+            for member_id, offsets in sorted(ground_animations.items())
+        },
+        "groundAnimationBinding": {
+            "rule": "every cell gets the matrix areas' single ground animation except range-out members "
+            "MPTL_IsNotGroundAnimeMap excludes (pokemon_gs div_map.c, map_tool.c)",
+            "rangeOutMembers": {"arm9Offset": range_out_offsets[0], "values": list(RANGE_OUT_MEMBERS)},
+            "notAnimatedRangeOutMembers": {"arm9Offset": not_animated_offsets[0], "values": list(RANGE_OUT_NOT_ANIMATED_MEMBERS)},
+        },
     }
     for transfer in field_animation["textureTransfers"]:
-        print(f"Texture transfer at field frame {FIELD_ANIMATION_FRAME}: {transfer['texture']} <- {transfer['sourceTexture']} ({transfer['archive']} member {transfer['member']})")
+        print(
+            f"Texture transfer at field frame {FIELD_ANIMATION_FRAME}: {transfer['texture']} <- {transfer['sourceTexture']} "
+            f"({transfer['archive']} member {transfer['member']})"
+        )
     for member_id, offsets in sorted(ground_animations.items()):
         print(f"Ground SRT animation {GROUND_ANIMATION_PATH} member {member_id} at field frame {FIELD_ANIMATION_FRAME}: {offsets}")
-    (args.work / "scene.json").write_text(json.dumps({"matrix": {"width": width, "height": height}, "cells": scene_cells, "fieldAnimation": field_animation, "conversions": {"maps": [list(key) for key in conversion_order], "buildings": [list(p) for p in sorted(building_pairs)]}}, indent=2) + "\n")
+    (args.work / "scene.json").write_text(
+        json.dumps(
+            {
+                "matrix": {"width": width, "height": height},
+                "cells": scene_cells,
+                "fieldAnimation": field_animation,
+                "conversions": {"maps": [list(key) for key in conversion_order], "buildings": [list(p) for p in sorted(building_pairs)]},
+            },
+            indent=2,
+        )
+        + "\n"
+    )
     regions_out = []
     for area_id in sorted(regions):
         region = regions[area_id]
         region["cells"].sort(key=lambda cell: (cell["z"], cell["x"]))
         regions_out.append(region)
-    (args.work / "excluded-zones.json").write_text(json.dumps([{"areaId": area_id, "reason": reason} for area_id, reason in sorted(excluded.items())], indent=2) + "\n")
+    (args.work / "excluded-zones.json").write_text(
+        json.dumps([{"areaId": area_id, "reason": reason} for area_id, reason in sorted(excluded.items())], indent=2) + "\n"
+    )
     (args.work / "building-substitutions.json").write_text(json.dumps(substitutions, indent=2) + "\n")
     args.regions.parent.mkdir(parents=True, exist_ok=True)
-    source = {"roms": [{"hack": hack, "sha1": sha1_file(path)} for hack, path, _ in loaded], "matrix": {"path": MATRIX_PATH, "member": 0, "width": width, "height": height}, "zoneTable": {"path": "arm9", "offset": zone_offsets[0], "recordBytes": ZONE_RECORD_BYTES}}
-    args.regions.write_text(json.dumps({"version": 1, "image": {"width": 0, "height": 0, "tileSize": 256, "maxNativeZoom": args.max_native_zoom, "pixelsPerTile": 16, "background": "#1f2328"}, "camera": {"projection": "orthographic", "pitchDegrees": 0x229e * 360 / 65536, "source": "ROM overlay 1 +0x20B78 (angle -0x229e); pokemon_gs src/field/field_camera.dat preset 0"}, "source": source, "regions": regions_out}, indent=2) + "\n")
+    source = {
+        "roms": [{"hack": hack, "sha1": sha1_file(path)} for hack, path, _ in loaded],
+        "matrix": {"path": MATRIX_PATH, "member": 0, "width": width, "height": height},
+        "zoneTable": {"path": "arm9", "offset": zone_offsets[0], "recordBytes": ZONE_RECORD_BYTES},
+    }
+    args.regions.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "image": {
+                    "width": 0,
+                    "height": 0,
+                    "tileSize": 256,
+                    "maxNativeZoom": args.max_native_zoom,
+                    "pixelsPerTile": 16,
+                    "background": "#1f2328",
+                },
+                "camera": {
+                    "projection": "orthographic",
+                    "pitchDegrees": 0x229E * 360 / 65536,
+                    "source": "ROM overlay 1 +0x20B78 (angle -0x229e); pokemon_gs src/field/field_camera.dat preset 0",
+                },
+                "source": source,
+                "regions": regions_out,
+            },
+            indent=2,
+        )
+        + "\n"
+    )
     print(f"Scene cells: {len(scene_cells)}; regions: {len(regions_out)}; excluded zones: {len(excluded)}")
 
 

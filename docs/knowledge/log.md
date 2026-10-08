@@ -3,6 +3,22 @@
 
 ## 2026-10-08
 
+* **Overworld rebuild 551.6 s → 13.05 s.** The work is to rasterize 361,126 triangles into 159 M pixels. A profile put 466 s inside Blender:
+  * **Imports, 131.7 s.** The glTF importer's operator calls refresh the whole view layer, so import cost grew with scene size.
+  * **Chunk renders.** Identical chunk pixels took 6 to 48 s, CPU-bound, with the GPU at 25–60% load.
+
+  The new build has three parts ([d22](decisions/d22-purpose-built-gl-renderer-vs-blender-eevee.md)):
+  * `scene_geometry.py` reproduces `regions.json` byte for byte without a renderer.
+  * `render_gl.py` reproduces EEVEE's sampling, film filter, blending, and save dither on OpenGL, citing Blender v5.0.1 source.
+  * apicula conversions and WebP tiles run in parallel.
+
+  Against the preserved EEVEE composite, 99.25% of pixels are identical and 99.91% are within one level. The rest are EEVEE defects that are no longer reproduced:
+  * coplanar alpha-clip black seams, the previously unexplained "thin dark gaps";
+  * skinned-building parts deformed by an un-retargeted armature;
+  * importer bone-shape spheres.
+
+  The Python is now gated by ruff, basedpyright, vulture, and a 20-test unit suite in `scripts/verify.sh`, with relief recorded in [Python lint suppressions](suppressions/python-lints.md). Read Pikus *The Art of Writing Efficient Programs* chs. 1–12, *Code Complete* chs. 25–26, *Working Effectively with Legacy Code* chs. 1–4, 6, 8, 11, 13–16, 19, 22, 23, 25, and the *Simple Code, High Performance* notes.
+
 * **Refactor documentation discovery:** corrected the Atlas ROM-reader boundary
   in the README and data classification, clarified that the product includes an
   overworld map, and shortened the system concept to link to the authoritative

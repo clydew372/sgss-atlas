@@ -10,3 +10,7 @@ reviewable.
 # TypeScript
 
 * [TypeScript Lint Suppressions](typescript-lints.md) - ESLint scope overrides and their reasons.
+
+# Python
+
+* [Python Lint Suppressions](python-lints.md) - ruff, basedpyright, and vulture relief in the overworld map builder.

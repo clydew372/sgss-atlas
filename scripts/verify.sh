@@ -20,4 +20,14 @@ bun run gate
 step "benchmark attestation"
 bun run attest:bench
 
+step "python: overworld map builder (format, lint, types, dead code, tests)"
+(
+  cd tools/overworld-map
+  uv run --locked ruff format --check .
+  uv run --locked ruff check .
+  uv run --locked basedpyright
+  uv run --locked vulture
+  uv run --locked python -m unittest discover -s tests -t tests
+)
+
 printf '\ngate passed\n'
