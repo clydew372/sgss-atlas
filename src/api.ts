@@ -529,32 +529,31 @@ function decodeAreaSummary(value: unknown, label: string): AreaSummary {
 
 type HeadbuttSlotSpecies = Pick<SlotSpecies, "id" | "name" | "provenance">;
 
-function decodeSlotSpecies(species: Record<string, unknown>, label: string): HeadbuttSlotSpecies;
-function decodeSlotSpecies(
+/** Read the published species name and its provenance, carried by every slot species. */
+function decodeSpeciesName(
   species: Record<string, unknown>,
   label: string,
-  includeForm: true,
-): SlotSpecies;
-function decodeSlotSpecies(
-  species: Record<string, unknown>,
-  label: string,
-  includeForm = false,
-): HeadbuttSlotSpecies | SlotSpecies {
-  const id = readInteger(species["id"], `${label}.id`, RANGES.speciesId);
-  if (!includeForm) {
-    return {
-      id,
-      name: readString(species["name"], `${label}.name`),
-      provenance: readOrigins(species["provenance"], `${label}.provenance`),
-    };
-  }
-  const form = readInteger(species["form"], `${label}.form`, RANGES.formId);
+): Pick<SlotSpecies, "name" | "provenance"> {
   return {
-    id,
-    form,
     name: readString(species["name"], `${label}.name`),
     provenance: readOrigins(species["provenance"], `${label}.provenance`),
   };
+}
+
+/** Read an ordinary encounter slot's species, including its validated form. */
+function decodeSourceSlotSpecies(species: Record<string, unknown>, label: string): SlotSpecies {
+  const id = readInteger(species["id"], `${label}.id`, RANGES.speciesId);
+  const form = readInteger(species["form"], `${label}.form`, RANGES.formId);
+  return { id, form, ...decodeSpeciesName(species, label) };
+}
+
+/** Read a Headbutt slot's species; the producer publishes no form for Headbutt slots. */
+function decodeHeadbuttSlotSpecies(
+  species: Record<string, unknown>,
+  label: string,
+): HeadbuttSlotSpecies {
+  const id = readInteger(species["id"], `${label}.id`, RANGES.speciesId);
+  return { id, ...decodeSpeciesName(species, label) };
 }
 
 function decodeSlot(value: unknown, label: string): EncounterSlot {
@@ -565,7 +564,7 @@ function decodeSlot(value: unknown, label: string): EncounterSlot {
   const rateBp = readInteger(slot["rate_bp"], `${label}.rate_bp`, RANGES.rateBp);
   const speciesLabel = `${label}.species`;
   const speciesValue = readObject(slot["species"], speciesLabel);
-  const species = decodeSlotSpecies(speciesValue, speciesLabel, true);
+  const species = decodeSourceSlotSpecies(speciesValue, speciesLabel);
   const minLevel = readInteger(slot["min_level"], `${label}.min_level`, RANGES.level);
   const maxLevel = readInteger(slot["max_level"], `${label}.max_level`, RANGES.level);
   return {
@@ -616,7 +615,10 @@ function decodeHeadbuttSlot(value: unknown, label: string): HeadbuttSlot {
   const slotIndex = readInteger(slot["slot"], `${label}.slot`, RANGES.headbuttSlotIndex);
   const rateBp = readInteger(slot["rate_bp"], `${label}.rate_bp`, RANGES.rateBp);
   const speciesLabel = `${label}.species`;
-  const species = decodeSlotSpecies(readObject(slot["species"], speciesLabel), speciesLabel);
+  const species = decodeHeadbuttSlotSpecies(
+    readObject(slot["species"], speciesLabel),
+    speciesLabel,
+  );
   const minLevel = readInteger(slot["min_level"], `${label}.min_level`, RANGES.level);
   const maxLevel = readInteger(slot["max_level"], `${label}.max_level`, RANGES.level);
   return {
