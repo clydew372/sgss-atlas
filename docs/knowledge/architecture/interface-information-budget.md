@@ -77,6 +77,14 @@ A richer affordance is added only when both factors are named:
    update the decoder together. Publication storage remains an independent,
    constrained migration.
 
+Frontend-only typed inputs are compile-time contracts, not HTTP affordances.
+`DatasetIndex` and `DatasetAreaDetail` name the existing inputs to location
+grouping. Their bottleneck likelihood is low: they add no request, runtime
+decoding, or response field. Their blast radius is bounded to TypeScript
+consumers of the grouping helpers; structural assignments expose drift at
+compile time. Keep these types at the shared location-page boundary rather
+than promising additional server data.
+
 Neither response promises ordering outside stored producer ordinals, a count,
 positive-rate availability, or encounter completeness.
 

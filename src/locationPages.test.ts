@@ -12,7 +12,7 @@ import type {
 import { ApiError } from "./api";
 import { buildLocationChoices, buildRegionTargets, groupLocationDetails } from "./locationPages";
 
-const dataset = (hack: "sacred_gold" | "storm_silver", id = hack): DatasetIdentity => ({
+const dataset = (hack: "sacred_gold" | "storm_silver", id: string = hack): DatasetIdentity => ({
   id,
   schema_version: "9.0.0",
   producer: { name: "test", version: "1" },
@@ -164,6 +164,46 @@ describe("canonical location projection", () => {
     expect(choices.map((choice) => choice.datasets.map(({ game }) => game.hack))).toEqual([
       ["sacred_gold", "storm_silver"],
     ]);
+  });
+  test("deduplicates choice owners by dataset ID but rejects duplicate page-detail hacks", () => {
+    const sharedPage = page({ area_ids: [1] });
+    const sharedArea = area(1);
+    const duplicateIndex = {
+      dataset: sg,
+      index: index([sharedPage], [sharedArea]),
+    };
+    const choices = buildLocationChoices([duplicateIndex, duplicateIndex]);
+    const pageChoice = choices.find((choice) => choice.kind === "page");
+    expect(pageChoice?.datasets.map(({ id }) => id)).toEqual([sg.id]);
+
+    const otherGold = dataset("sacred_gold", "sacred-gold-second");
+    const sameHackChoices = buildLocationChoices([
+      duplicateIndex,
+      { dataset: otherGold, index: index([sharedPage], [sharedArea]) },
+    ]);
+    expect(sameHackChoices[0]?.datasets.map(({ id }) => id)).toEqual([sg.id, otherGold.id]);
+
+    const sharedRawZone = area(20, {
+      identity: { status: "unresolved", reason: "unmapped" },
+    });
+    const rawChoices = buildLocationChoices([
+      { dataset: sg, index: index([], [sharedRawZone]) },
+      { dataset: sg, index: index([], [sharedRawZone]) },
+    ]);
+    expect(rawChoices[0]?.datasets.map(({ id }) => id)).toEqual([sg.id]);
+    const sameHackRawChoices = buildLocationChoices([
+      { dataset: sg, index: index([], [sharedRawZone]) },
+      { dataset: otherGold, index: index([], [sharedRawZone]) },
+    ]);
+    expect(sameHackRawChoices[0]?.datasets.map(({ id }) => id)).toEqual([sg.id, otherGold.id]);
+
+    const pageDetailValue = pageDetail([sharedArea], []);
+    expect(() =>
+      groupLocationDetails([
+        { dataset: sg, detail: pageDetailValue },
+        { dataset: otherGold, detail: pageDetailValue },
+      ]),
+    ).toThrow("Duplicate page detail for sacred_gold");
   });
 
   test("includes mapped slot-bearing pages despite unresolved page coverage and preserves exact title", () => {

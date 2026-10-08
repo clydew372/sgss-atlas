@@ -100,6 +100,64 @@ describe("floor encounter table presentation groups", () => {
     );
     expect(charts[0]?.rows[0]?.cells["morning"]?.rateBp).toBe(1000);
   });
+
+  test("Group C notes and tree regions remain part of visible floor equality", () => {
+    const withGroupC = (floor: string, note: string, region: "johto" | "kanto"): SectionGroup => {
+      const group = section(floor);
+      const member = group.members[0];
+      if (member === undefined) throw new Error("Missing floor member fixture");
+      const entry = member.entries[0];
+      if (entry === undefined) throw new Error("Missing floor detail fixture");
+      return {
+        ...group,
+        members: [
+          {
+            ...member,
+            entries: [
+              {
+                ...entry,
+                detail: {
+                  ...entry.detail,
+                  area: { ...entry.detail.area, region },
+                  headbutt_encounters: {
+                    normal_tree_count: 0,
+                    special_tree_count: 1,
+                    special_tree_location: note,
+                    provenance: [],
+                    groups: [
+                      {
+                        group: "c",
+                        slots: [
+                          {
+                            slot: 0,
+                            rate_bp: 5000,
+                            species: { id: 102, name: "Exeggcute", provenance: [] },
+                            min_level: 18,
+                            max_level: 20,
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                },
+              },
+            ],
+          },
+        ],
+      };
+    };
+    const lower = withGroupC("2F", "The hill trees.", "johto");
+    const upper = withGroupC("3F", "The hill trees.", "johto");
+
+    expect(labels(groupFloorTables([lower, upper], page))).toEqual(["2F–3F"]);
+    expect(
+      labels(groupFloorTables([lower, withGroupC("3F", "The fountain trees.", "johto")], page)),
+    ).toEqual(["2F", "3F"]);
+    expect(
+      labels(groupFloorTables([lower, withGroupC("3F", "The hill trees.", "kanto")], page)),
+    ).toEqual(["2F", "3F"]);
+  });
+
   test("combines B1F with 1F at the basement-to-ground boundary", () => {
     expect(labels(groupFloorTables([section("B1F"), section("1F")], page))).toEqual(["B1F–1F"]);
   });

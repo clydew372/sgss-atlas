@@ -29,7 +29,7 @@ export function headbuttChartMethod(
 
 /** A chart method's source spelling; Headbutt groups use their generated group code. */
 export function methodCode(method: ChartMethod): string {
-  return method.kind === "source" ? method.code : `headbutt_group_${method.group}`;
+  return dispatchMethod(method, "code", undefined);
 }
 
 /**
@@ -37,10 +37,7 @@ export function methodCode(method: ChartMethod): string {
  * never share a chart. Region affects the local icon only.
  */
 export function methodKey(method: ChartMethod): string {
-  const code = methodCode(method);
-  return method.kind === "source" || method.treeLocation === null
-    ? code
-    : JSON.stringify([code, method.treeLocation]);
+  return dispatchMethod(method, "key", undefined);
 }
 
 /** A Catch/div row's heading and Locationcolor divider type. */
@@ -227,88 +224,143 @@ const METHOD_RANKS = new Map(
   ENCOUNTER_METHODS.map((method, rank) => [method.code, { method, rank }] as const),
 );
 
-function encounterMethod(method: ChartMethod): EncounterMethod | undefined {
-  return method.kind === "source" ? METHOD_RANKS.get(method.code)?.method : undefined;
+type DividerFormat = Pick<TableFormat, "divs" | "theme">;
+type MethodResults = {
+  code: string;
+  key: string;
+  rank: number;
+  section: SectionKind | "ground" | "headbutt" | undefined;
+  location: MethodLocation;
+  divider: MethodDivider | null;
+  category: EncounterCategory;
+  overlay: boolean;
+};
+type MethodArguments = {
+  [K in keyof MethodResults]: K extends "divider" ? DividerFormat : undefined;
+};
+type MethodStrategy<M extends ChartMethod> = {
+  [K in keyof MethodResults]: (method: M, argument: MethodArguments[K]) => MethodResults[K];
+};
+type MethodStrategies = {
+  [K in ChartMethod["kind"]]: MethodStrategy<Extract<ChartMethod, { readonly kind: K }>>;
+};
+
+const METHOD_STRATEGIES: MethodStrategies = {
+  source: {
+    code: (method) => method.code,
+    key: (method) => method.code,
+    rank: (method) => METHOD_RANKS.get(method.code)?.rank ?? Number.MAX_SAFE_INTEGER,
+    section: (method) => METHOD_RANKS.get(method.code)?.method.section,
+    location: (method) => {
+      const registered = METHOD_RANKS.get(method.code)?.method;
+      return registered === undefined
+        ? {
+            label: method.code,
+            qualifier: null,
+            article: null,
+            ground: false,
+            icon: method.code,
+          }
+        : {
+            label: registered.locationLabel,
+            qualifier: registered.qualifier,
+            article: registered.article,
+            ground: registered.section === "ground",
+            icon: method.code,
+          };
+    },
+    divider: (method, format) => {
+      const registered = METHOD_RANKS.get(method.code)?.method;
+      if (registered === undefined) {
+        return {
+          label: method.code,
+          subheading: null,
+          note: null,
+          type: format.theme,
+        };
+      }
+      if (registered.divider === null) return null;
+      const { label, kind, fallback } = registered.divider;
+      return {
+        label,
+        subheading: null,
+        note: null,
+        type: format.divs[kind] ?? (fallback === "water" ? "water" : format.theme),
+      };
+    },
+    category: (method) => METHOD_RANKS.get(method.code)?.method.category ?? "normal",
+    overlay: (method) => METHOD_RANKS.get(method.code)?.method.overlay ?? false,
+  },
+  headbutt: {
+    code: (method) => `headbutt_group_${method.group}`,
+    key: (method) => {
+      const code = `headbutt_group_${method.group}`;
+      return method.treeLocation === null ? code : JSON.stringify([code, method.treeLocation]);
+    },
+    rank: () => Number.MAX_SAFE_INTEGER,
+    section: () => "headbutt",
+    location: (method) => ({
+      label: "Headbutt",
+      qualifier: null,
+      article: null,
+      ground: false,
+      icon: method.treeRegion === null ? null : `headbutt_${method.treeRegion}`,
+    }),
+    divider: (method, format) => ({
+      label: "Headbutt",
+      subheading: method.group === "c" ? null : `Group ${method.group.toUpperCase()}`,
+      note: method.treeLocation,
+      type: format.theme,
+    }),
+    category: () => "normal",
+    overlay: () => false,
+  },
+};
+
+function dispatchMethod<K extends keyof MethodResults>(
+  method: ChartMethod,
+  operation: K,
+  argument: MethodArguments[K],
+): MethodResults[K] {
+  switch (method.kind) {
+    case "source":
+      return METHOD_STRATEGIES.source[operation](method, argument);
+    case "headbutt":
+      return METHOD_STRATEGIES.headbutt[operation](method, argument);
+    default: {
+      const exhaustive: never = method;
+      return exhaustive;
+    }
+  }
 }
 
 export function methodRank(method: ChartMethod): number {
-  return method.kind === "source"
-    ? (METHOD_RANKS.get(method.code)?.rank ?? Number.MAX_SAFE_INTEGER)
-    : Number.MAX_SAFE_INTEGER;
+  return dispatchMethod(method, "rank", undefined);
 }
 
 /** The section used to order a chart; undefined for an unregistered source code. */
 export function methodSection(
   method: ChartMethod,
 ): SectionKind | "ground" | "headbutt" | undefined {
-  return method.kind === "headbutt" ? "headbutt" : encounterMethod(method)?.section;
+  return dispatchMethod(method, "section", undefined);
 }
 
 /** Unregistered source codes present as themselves; every Headbutt group shares one location label. */
 export function methodLocation(method: ChartMethod): MethodLocation {
-  if (method.kind === "headbutt") {
-    return {
-      label: "Headbutt",
-      qualifier: null,
-      article: null,
-      ground: false,
-      icon: method.treeRegion === null ? null : `headbutt_${method.treeRegion}`,
-    };
-  }
-  const registered = encounterMethod(method);
-  return registered === undefined
-    ? {
-        label: method.code,
-        qualifier: null,
-        article: null,
-        ground: false,
-        icon: method.code,
-      }
-    : {
-        label: registered.locationLabel,
-        qualifier: registered.qualifier,
-        article: registered.article,
-        ground: registered.section === "ground",
-        icon: method.code,
-      };
+  return dispatchMethod(method, "location", undefined);
 }
 
 export function methodDivider(
   method: ChartMethod,
   format: Pick<TableFormat, "divs" | "theme">,
 ): MethodDivider | null {
-  if (method.kind === "headbutt") {
-    return {
-      label: "Headbutt",
-      subheading: method.group === "c" ? null : `Group ${method.group.toUpperCase()}`,
-      note: method.treeLocation,
-      type: format.theme,
-    };
-  }
-
-  const registered = encounterMethod(method);
-  if (registered === undefined) {
-    return {
-      label: method.code,
-      subheading: null,
-      note: null,
-      type: format.theme,
-    };
-  }
-  if (registered.divider === null) return null;
-  const { label, kind, fallback } = registered.divider;
-  return {
-    label,
-    subheading: null,
-    note: null,
-    type: format.divs[kind] ?? (fallback === "water" ? "water" : format.theme),
-  };
+  return dispatchMethod(method, "divider", format);
 }
 
 export function methodCategory(method: ChartMethod): EncounterCategory {
-  return encounterMethod(method)?.category ?? "normal";
+  return dispatchMethod(method, "category", undefined);
 }
 
 export function isOverlayMethod(method: ChartMethod): boolean {
-  return encounterMethod(method)?.overlay ?? false;
+  return dispatchMethod(method, "overlay", undefined);
 }

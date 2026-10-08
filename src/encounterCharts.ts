@@ -1,4 +1,5 @@
-import type { AreaDetail, DatasetIdentity, EncounterSlot, Hack, SlotSpecies } from "./api";
+import type { AreaDetail, EncounterSlot, Hack, SlotSpecies } from "./api";
+import type { DatasetAreaDetail } from "./locationPages";
 import {
   headbuttChartMethod,
   methodCode,
@@ -49,13 +50,10 @@ export function areaChartSlots(
   ];
 }
 
-export function areaChartEntry({
-  dataset,
-  detail,
-}: {
-  readonly dataset: DatasetIdentity;
-  readonly detail: AreaDetail;
-}): { readonly hack: Hack; readonly slots: readonly ChartSlot[] } {
+export function areaChartEntry({ dataset, detail }: DatasetAreaDetail): {
+  readonly hack: Hack;
+  readonly slots: readonly ChartSlot[];
+} {
   return {
     hack: dataset.game.hack,
     slots: areaChartSlots(

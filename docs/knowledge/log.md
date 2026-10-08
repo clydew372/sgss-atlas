@@ -3,6 +3,32 @@
 
 ## 2026-10-08
 
+* **Top-three priority refactors:** Replaced encounter-method behavior branches
+  with one typed strategy registry; named the dataset index/detail input
+  records and centralized dataset-owner deduplication; decomposed the
+  overworld extractor into ordered input, animation, cell, reporting, and
+  output phases. Added independent binary/phase fixtures, including explicit
+  final-zone-record/trailing-byte parity boundaries and orchestrator output
+  order on writer failure. No HTTP, producer schema, or extracted/rendered
+  data changed. The frontend gates passed (141 Bun tests, lint, typecheck,
+  format, build); fixture-backed browser interactions exercised paired owners,
+  method groups, map selection, and missing-publication feedback, without a
+  live database. Python formatting, lint, basedpyright, vulture, and all 39
+  tests passed. Before/after ROM extraction matched all 470 files, stdout, and
+  regions; the full renderer matched all 3,290 published files and both review
+  images (only root-dependent scene paths and `manifest.regions.path`
+  normalized). Domain review found no production regression; its two test-
+  evidence gaps were closed by boundary and writer-failure fixtures. UI review
+  found no concrete screenshot regression but could not independently exercise
+  the interaction; direct fixture-backed browser checks were run in-session.
+  Updated the interface information budget to distinguish compile-time
+  TypeScript types from wire promises and record their bottleneck and blast-
+  radius rationale. Read Fowler *Refactoring* 2nd ed. chs. 3, 6, and 10;
+  McConnell *Code Complete* 2nd ed. chs. 7–8; Beizer *Software Testing
+  Techniques* 2nd ed. chs. 3, 5–6, 10; Richards/Ford *Fundamentals of
+  Software Architecture* 2nd ed. chs. 3 and 12; the location-table,
+  overworld-map, and interface-information-budget contracts.
+
 * **Progressive-discovery documentation:** Reworked the bundle root into task-based routes to the authoritative contracts, shortened the System Concept to product scope and ownership, and removed its unused v9 room-crosswalk citation. Preserved README/AGENTS as the entry points for setup and operational gates. Checked the current importer, scoped API, browser, and map boundaries against their requirements and architecture concepts. Read OKF v0.2 §§3–4, 6, 8–9, 11; *Code Complete* ch. 32; Fowler *Refactoring* 2nd ed. chs. 2–3.
 
 

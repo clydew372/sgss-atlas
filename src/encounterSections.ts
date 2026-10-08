@@ -6,15 +6,12 @@ import {
   groupFloorTables,
 } from "./floorTables";
 import { HACKS, hackName } from "./hacks";
-import { type LocationPageGroups, type ZoneGroup } from "./locationPages";
+import { type DatasetAreaDetail, type LocationPageGroups, type ZoneGroup } from "./locationPages";
 import { tableFormatFor, type TableFormat } from "./tableFormats";
 
 export interface EncounterSection {
   readonly label: string;
-  readonly entries: readonly {
-    readonly dataset: DatasetIdentity;
-    readonly detail: AreaDetail;
-  }[];
+  readonly entries: readonly DatasetAreaDetail[];
   readonly format: TableFormat;
   readonly heading?: string;
   readonly feedback?: readonly string[];

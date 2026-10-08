@@ -6,6 +6,8 @@ import {
   samePageMetadata,
   zoneIdentity,
   groupLocationDetails,
+  type DatasetAreaDetail,
+  type DatasetIndex,
   type LocationChoice,
   type LocationPageGroups,
   type RegionTarget,
@@ -41,10 +43,13 @@ export function loadLocationChoices(
 ): Promise<LoadedLocations> {
   return Promise.all(
     datasets.map((dataset) =>
-      withHackFailurePrefix(dataset, async () => ({
+      withHackFailurePrefix<DatasetIndex>(
         dataset,
-        index: await fetchLocations(dataset),
-      })),
+        async (): Promise<DatasetIndex> => ({
+          dataset,
+          index: await fetchLocations(dataset),
+        }),
+      ),
     ),
   ).then((lists) => {
     const choices = buildLocationChoices(lists);
@@ -78,7 +83,7 @@ async function loadZoneDetail(
 ): Promise<PairedDetail> {
   const entries = await Promise.all(
     choice.datasets.map((dataset) =>
-      withHackFailurePrefix(dataset, async () => {
+      withHackFailurePrefix<DatasetAreaDetail>(dataset, async (): Promise<DatasetAreaDetail> => {
         const detail = await fetchArea(choice.area.id, dataset);
         if (zoneIdentity(detail.area) !== zoneIdentity(choice.area)) {
           throw new ApiError("The returned zone does not match the selected zone.");

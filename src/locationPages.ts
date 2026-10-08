@@ -26,9 +26,14 @@ export type LocationChoice =
       readonly datasets: readonly DatasetIdentity[];
     };
 
+export interface DatasetAreaDetail {
+  readonly dataset: DatasetIdentity;
+  readonly detail: AreaDetail;
+}
+
 export interface ZoneGroup {
   readonly key: string;
-  readonly entries: readonly { readonly dataset: DatasetIdentity; readonly detail: AreaDetail }[];
+  readonly entries: readonly DatasetAreaDetail[];
 }
 
 export interface SectionGroup {
@@ -43,7 +48,7 @@ export interface LocationPageGroups {
   readonly sections: readonly SectionGroup[];
 }
 
-interface DatasetIndex {
+export interface DatasetIndex {
   readonly dataset: DatasetIdentity;
   readonly index: LocationIndex;
 }
@@ -69,7 +74,7 @@ export interface RegionTarget {
 }
 
 export function buildRegionTargets(
-  lists: readonly { readonly dataset: DatasetIdentity; readonly index: LocationIndex }[],
+  lists: readonly DatasetIndex[],
   choices: readonly LocationChoice[],
 ): readonly RegionTarget[] {
   const pageChoices = new Map(
@@ -274,6 +279,10 @@ function indexMemberDetails(
   return detailsById;
 }
 
+function appendDatasetIfIdAbsent(owners: DatasetIdentity[], dataset: DatasetIdentity): void {
+  if (!owners.some((owner) => owner.id === dataset.id)) owners.push(dataset);
+}
+
 function groupChoices(lists: readonly DatasetIndex[]): LocationChoice[] {
   const pages = new Map<
     string,
@@ -288,8 +297,7 @@ function groupChoices(lists: readonly DatasetIndex[]): LocationChoice[] {
       const existing = pages.get(key);
       if (existing) {
         assertSamePageMetadata(existing.page, page);
-        if (!existing.datasets.some((owner) => owner.id === dataset.id))
-          existing.datasets.push(dataset);
+        appendDatasetIfIdAbsent(existing.datasets, dataset);
       } else {
         pages.set(key, { page, datasets: [dataset], eligible: false });
       }
@@ -316,8 +324,7 @@ function groupChoices(lists: readonly DatasetIndex[]): LocationChoice[] {
         const key = zoneIdentity(area);
         const existing = rawZones.get(key);
         if (existing) {
-          if (!existing.datasets.some((owner) => owner.id === dataset.id))
-            existing.datasets.push(dataset);
+          appendDatasetIfIdAbsent(existing.datasets, dataset);
         } else {
           rawZones.set(key, { area, datasets: [dataset] });
         }
@@ -341,18 +348,14 @@ function groupChoices(lists: readonly DatasetIndex[]): LocationChoice[] {
   });
 }
 
-export function buildLocationChoices(
-  lists: readonly { readonly dataset: DatasetIdentity; readonly index: LocationIndex }[],
-): readonly LocationChoice[] {
+export function buildLocationChoices(lists: readonly DatasetIndex[]): readonly LocationChoice[] {
   return groupChoices(lists);
 }
 
-function groupZones(
-  entries: readonly { readonly dataset: DatasetIdentity; readonly detail: AreaDetail }[],
-): readonly ZoneGroup[] {
+function groupZones(entries: readonly DatasetAreaDetail[]): readonly ZoneGroup[] {
   const grouped = new Map<
     string,
-    { entries: { dataset: DatasetIdentity; detail: AreaDetail }[]; variants: Map<string, string> }
+    { entries: DatasetAreaDetail[]; variants: Map<string, string> }
   >();
   for (const { dataset, detail } of ordered(entries)) {
     const exactKey = memberIdentity(detail.area);
@@ -388,13 +391,13 @@ export function groupLocationDetails(
     {
       page: LocationSummary;
       owners: Map<string, DatasetIdentity>;
-      pageAreas: { dataset: DatasetIdentity; detail: AreaDetail }[];
+      pageAreas: DatasetAreaDetail[];
       sections: Map<
         string,
         {
           section: LocationSectionDetail;
           owners: Map<string, DatasetIdentity>;
-          members: { dataset: DatasetIdentity; detail: AreaDetail }[];
+          members: DatasetAreaDetail[];
         }
       >;
     }

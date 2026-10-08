@@ -149,6 +149,35 @@ describe("wild encounter chart categories", () => {
       "<small><strong>A colored background means that the Pokémon can be found in this location in the specified game. A white background with a colored letter means that the Pokémon cannot be found here.</strong></small>",
     );
   });
+  test("renders an unregistered prototype-like method without catalogue treatment", () => {
+    const unknownDetail: AreaDetail = {
+      ...swarmDetail,
+      encounters: {
+        provenance: [],
+        slots: [{ ...swarmSlot, method: "__proto__" }],
+      },
+      headbutt_encounters: null,
+    };
+    const markup = renderToStaticMarkup(
+      <PageCharts
+        groups={{
+          pageLevel: [
+            {
+              key: "unknown",
+              entries: [{ dataset: dataset("sacred_gold"), detail: unknownDetail }],
+            },
+          ],
+          sections: [],
+        }}
+        page={page}
+        datasets={[dataset("sacred_gold")]}
+      />,
+    );
+
+    expect(markup).toContain(">__proto__</th>");
+    expect(markup).toContain(">__proto__</td>");
+    expect(markup).not.toContain("Partial replacement slot shares");
+  });
 
   test("renders Headbutt Group A and B labels but not the Group C label", () => {
     const markup = renderToStaticMarkup(
