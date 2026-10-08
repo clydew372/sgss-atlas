@@ -19,6 +19,8 @@ MATRIX_PATH = "a/0/4/1"
 AREA_BUILD_PATH = "a/0/4/3"
 # Zone of the matrix's border filler cells (mountains, forest, sea edges).
 ZONE_ID_EVERYWHERE = 0
+# Matrix map-member value of an empty cell; such cells are skipped (README "Rebuild").
+EMPTY_MAP_MEMBER = 0xFFFF
 # Ground SRT animations (ARC_GROUND_ANM, area_ground_anime/ground_anm.narc) and
 # VRAM-transfer texture animations (ARC_FIELD_TRANS_ANIME, data/fldtanime.narc).
 GROUND_ANIMATION_PATH = "a/1/4/0"
@@ -330,6 +332,33 @@ def ground_animation_offsets(nsbta: bytes, member_id: int, frame: int) -> dict[s
     return offsets
 
 
+def placed_zone_ids(zones: list[int], map_members: list[int]) -> set[int]:
+    """Zone ids of every non-empty matrix cell."""
+    return {zones[index] for index, member_id in enumerate(map_members) if member_id != EMPTY_MAP_MEMBER}
+
+
+def classify_regions(scene_cells: list[dict], records: list[dict], placed_zones: set[int], width: int) -> tuple[dict[int, dict], dict[int, str]]:
+    """Split matrix-0 zones into TOWN/ROAD region cells and excluded-zone reasons."""
+    regions: dict[int, dict] = {}
+    excluded: dict[int, str] = {}
+    for cell in scene_cells:
+        zone_id = cell["zoneId"]
+        zone = records[zone_id]
+        if zone_id == ZONE_ID_EVERYWHERE:
+            excluded[zone_id] = "zone 0 is ZONE_ID_EVERYWHERE (pokemon_gs zone_id.h), the placeholder zone of border filler cells, not a location"
+        elif zone["matrixId"] == 0 and zone["mapType"] in ("town", "road"):
+            region = regions.setdefault(zone_id, {"areaId": zone_id, "mapType": zone["mapType"], "cells": []})
+            region["cells"].append({"x": cell["x"], "z": cell["z"], "height": cell["height"], "mapMember": cell["mapMember"], "zoneOffset": 8 + (cell["z"] * width + cell["x"]) * 2})
+        elif zone["matrixId"] != 0:
+            excluded[zone_id] = f"zone table matrix id is {zone['matrixId']}, not 0"
+        else:
+            excluded[zone_id] = f"zone table map type is {zone['mapType']} ({zone['mapTypeId']}), not TOWN/ROAD"
+    for zone in records:
+        if zone["matrixId"] == 0 and zone["areaId"] not in placed_zones:
+            excluded[zone["areaId"]] = "no cells in matrix 0"
+    return regions, excluded
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--sacred-gold", type=Path, required=True)
@@ -360,8 +389,9 @@ def main() -> None:
     if not matrix_members:
         raise ValueError("matrix archive has no member 0")
     width, height, zones, heights, map_members = parse_matrix(matrix_members[0])
+    placed_zones = placed_zone_ids(zones, map_members)
     print(f"Zone table: arm9+0x{zone_offsets[0]:x}, {ZONE_COUNT} records x {ZONE_RECORD_BYTES} bytes; map type flags word +0x14 bits 8..11 (sgss-data/crates/extract/src/areas.rs:87-103; DSPRE ROMFiles/MapHeader.cs HeaderHGSS)")
-    empty_zone_values = sorted({zones[index] for index, member_id in enumerate(map_members) if member_id == 0xFFFF})
+    empty_zone_values = sorted({zones[index] for index, member_id in enumerate(map_members) if member_id == EMPTY_MAP_MEMBER})
     print(f"Matrix 0: {width}x{height}; empty map-member encoding is 0xffff; empty-cell zone values are {empty_zone_values}")
     nonzero_heights = sorted(set(value for value in heights if value != 0))
     print(f"Matrix heights: {len(nonzero_heights)} distinct non-zero values {nonzero_heights}; worldmap.c stores one byte per cell and div_map.c applies height * HARF_GRID_SIZE where ONE_GRID_SIZE=16, so height levels are 8 world units each")
@@ -387,12 +417,12 @@ def main() -> None:
     not_animated_offsets = [locate_u16_array(arm9, RANGE_OUT_NOT_ANIMATED_MEMBERS, "ro_arc_idx_not_anm_list") for arm9 in arm9s]
     if len(set(range_out_offsets)) != 1 or len(set(not_animated_offsets)) != 1:
         raise ValueError(f"range-out list offsets differ between ROMs: {range_out_offsets}, {not_animated_offsets}")
-    for zone_id in {zones[index] for index, member_id in enumerate(map_members) if member_id != 0xFFFF}:
+    for zone_id in placed_zones:
         if zone_id >= len(records):
             raise ValueError(f"matrix 0 places invalid zone id {zone_id}")
     # The game binds one ground animation, the loaded area's, to every visible block except the
     # non-animated range-out members (div_map.c, MPTL_IsNotGroundAnimeMap). One render needs one.
-    matrix_ground_animations = {texture_packs[str(records[zones[index]]["areaDataId"])]["groundAnimation"] for index, member_id in enumerate(map_members) if member_id != 0xFFFF} - {None}
+    matrix_ground_animations = {texture_packs[str(records[zone_id]["areaDataId"])]["groundAnimation"] for zone_id in placed_zones} - {None}
     if len(matrix_ground_animations) != 1:
         raise ValueError(f"matrix-0 areas must share exactly one ground animation; found {sorted(matrix_ground_animations)}")
     render_ground_animation = matrix_ground_animations.pop()
@@ -402,12 +432,10 @@ def main() -> None:
     parity_lines = []
     for archive_path in ARCHIVE_PATHS:
         parity_lines.append(f"{archive_path} sha256={hashlib.sha256(loaded[0][2].getFileByName(archive_path)).hexdigest()}")
-    parity_lines.append(f"arm9-zone-table offset=0x{zone_offsets[0]:x} sha256={hashlib.sha256(arm9s[0][zone_offsets[0]:zone_offsets[0] + ZONE_COUNT * ZONE_RECORD_BYTES]).hexdigest()}")
+    parity_lines.append(f"arm9-zone-table offset=0x{zone_offsets[0]:x} sha256={hashlib.sha256(arm9s[0][zone_offsets[0]:zone_offsets[0] + table_size]).hexdigest()}")
     (args.work / "archive-parity.txt").write_text("\n".join(parity_lines) + "\n")
     extracted = args.work / "inputs"
     scene_cells = []
-    regions: dict[int, dict] = {}
-    excluded: dict[int, str] = {}
     building_pairs: set[tuple[int, int]] = set()
     conversion_keys: set[tuple[int, int, int | None]] = set()
     substitutions = []
@@ -418,7 +446,7 @@ def main() -> None:
             i = z * width + x
             zone_id = zones[i]
             member_id = map_members[i]
-            if member_id == 0xFFFF:
+            if member_id == EMPTY_MAP_MEMBER:
                 continue
             zone = records[zone_id]
             area_data_id = zone["areaDataId"]
@@ -435,7 +463,7 @@ def main() -> None:
             ground_animation = None if member_id in RANGE_OUT_NOT_ANIMATED_MEMBERS else render_ground_animation
             conversion_keys.add((member_id, map_pack_id, ground_animation))
             map_path = write_member(extracted / "maps", member_id, land_members[member_id], ".land")
-            _, map_model = read_land(land_members[member_id])
+            buildings, map_model = read_land(land_members[member_id])
             if ground_animation is not None:
                 matrix_mode, materials = map_model_materials(map_model, f"a/0/6/5 member {member_id} map model")
                 if matrix_mode != TEXTURE_MATRIX_MODE_MAYA:
@@ -447,7 +475,6 @@ def main() -> None:
             if map_pack_id not in animated_packs:
                 animated_packs[map_pack_id] = apply_texture_transfers(map_textures[map_pack_id], map_pack_id, transfer_members, transfers)
             texture_path = write_member(extracted / "map-textures", map_pack_id, animated_packs[map_pack_id], ".nsbtx")
-            buildings, _ = read_land(land_members[member_id])
             building_specs = []
             for building in buildings:
                 source_model_id = building["modelId"]
@@ -465,21 +492,7 @@ def main() -> None:
                 building_specs.append({**building, "modelId": model_id, "sourceModelId": source_model_id, "modelPath": building_model_path, "texturePath": building_texture_path})
             cell = {"x": x, "z": z, "zoneId": zone_id, "height": heights[i], "mapMember": member_id, "areaDataId": area_data_id, "groundAnimation": ground_animation, "mapType": zone["mapType"], "mapModelPath": model_path, "mapTexturePath": texture_path, "buildings": building_specs}
             scene_cells.append(cell)
-            if zone_id == ZONE_ID_EVERYWHERE:
-                excluded[zone_id] = "zone 0 is ZONE_ID_EVERYWHERE (pokemon_gs zone_id.h), the placeholder zone of border filler cells, not a location"
-            elif zone["matrixId"] == 0 and zone["mapType"] in ("town", "road"):
-                region = regions.setdefault(zone_id, {"areaId": zone_id, "mapType": zone["mapType"], "cells": []})
-                region["cells"].append({"x": x, "z": z, "height": heights[i], "mapMember": member_id, "zoneOffset": 8 + i * 2})
-            else:
-                if zone["matrixId"] != 0:
-                    reason = f"zone table matrix id is {zone['matrixId']}, not 0"
-                else:
-                    reason = f"zone table map type is {zone['mapType']} ({zone['mapTypeId']}), not TOWN/ROAD"
-                excluded[zone_id] = reason
-    placed_zones = set(zones[index] for index, member_id in enumerate(map_members) if member_id != 0xFFFF)
-    for zone in records:
-        if zone["matrixId"] == 0 and zone["areaId"] not in placed_zones:
-            excluded[zone["areaId"]] = "no cells in matrix 0"
+    regions, excluded = classify_regions(scene_cells, records, placed_zones, width)
     for area_id, reason in sorted(excluded.items()):
         print(f"Excluded matrix-0 zone {area_id}: {reason}")
 
