@@ -3,6 +3,9 @@
 
 ## 2026-10-08
 
+* **Progressive-discovery documentation:** Reworked the bundle root into task-based routes to the authoritative contracts, shortened the System Concept to product scope and ownership, and removed its unused v9 room-crosswalk citation. Preserved README/AGENTS as the entry points for setup and operational gates. Checked the current importer, scoped API, browser, and map boundaries against their requirements and architecture concepts. Read OKF v0.2 §§3–4, 6, 8–9, 11; *Code Complete* ch. 32; Fowler *Refactoring* 2nd ed. chs. 2–3.
+
+
 * **Overworld rebuild 551.6 s → 13.05 s.** The work is to rasterize 361,126 triangles into 159 M pixels. A profile put 466 s inside Blender:
   * **Imports, 131.7 s.** The glTF importer's operator calls refresh the whole view layer, so import cost grew with scene size.
   * **Chunk renders.** Identical chunk pixels took 6 to 48 s, CPU-bound, with the GPU at 25–60% load.

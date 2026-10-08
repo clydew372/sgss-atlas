@@ -22,107 +22,83 @@ sources:
     resource: "scope: producer-supported model and conformance attester in the sibling sgss-data repository"
     title: Producer-owned dataset schema and attestation boundary
     author: human:clydew372
-  - id: producer-room-identities
-    resource: "scope: sibling sgss-data v9 room crosswalk; mapping commit ea261a0 and current receipt 092268a"
-    title: "Pinned Bulbapedia room labels correlated to HGSS map resources and ROM zones"
-    author: human:clydew372
 ---
 
 # Purpose
 
-Atlas compares the currently published Sacred Gold and Storm Silver datasets
-through one flat Area selector and an overworld map. The selected location shows
-published ordinary and Headbutt encounter facts while retaining each dataset's
-provenance. The browser does not combine source-member facts or infer location
-identity. See [R-02](requirements/r02-area-encounters.md) for behavioral
-obligations, the [area encounter model](models/area-encounters.md) for state
-partitions, and [Location Table Formatting](architecture/location-table-formatting.md)
-for table presentation.
+Atlas is a browser viewer for published Sacred Gold and Storm Silver area and
+wild-encounter data. Players select an area from one flat selector or the
+overworld map, then compare the two published datasets. See [R-02](requirements/r02-area-encounters.md)
+for encounter behavior and [R-03](requirements/r03-overworld-map.md) for map
+behavior.
 
-The producer supplies source-backed canonical identities for 484 of 540 ROM
-areas: 252 link to named article sections, 232 to article pages, and 56 remain
-unresolved. The UI uses verified page titles and section paths, with raw
-ROM-name/Zone-ID fallbacks only for unresolved encounter-bearing areas. The
-[serving architecture](architecture/dataset-ingestion-and-area-serving.md)
-documents the import boundary and scoped API; Atlas consumes complete
-producer-attested datasets but persists and serves only its area/encounter and
-canonical-location projection.[^producer-contract]
-
-Bulbapedia supplies presentation style, not encounter facts. Atlas does not
-claim that the shipped guide agrees with ROM-derived values.[^hack-docs]
-
-# Users
-
-* **Primary** — players of Sacred Gold or Storm Silver during a playthrough, on desktop or mobile browsers.
-* **Secondary** — the CSCE 3420 instructor, evaluating against the course rubric, including deployment, input validation, error handling, testing evidence, git history, a final report, and a demo video.[^course-spec]
+The browser preserves producer values, dataset/member provenance, and separate
+source facts; matching rows for display does not merge source records. The
+[area encounter model](models/area-encounters.md) defines those distinctions.
+The [location formatting contract](architecture/location-table-formatting.md)
+covers labels, fallbacks, and table layout.
 
 # Product boundary
 
-The importer applies the producer's version-aware parser and full-document
-conformance attester before writing the area/encounter projection and dataset
-publication in one PostgreSQL transaction. Historical dataset identities remain
-available through scoped API routes. The browser reads each publication and
-encounter-presence metadata, then composes the paired display; it does not join
-hack facts in the backend. Operational status and source provenance remain API
-resources, not panels on the encounter page.
+The sibling `sgss-data` project owns ROM extraction, schema, and attestation.
+Atlas validates complete producer documents, then atomically stores and
+publishes an area/encounter and canonical-location projection. Scoped API routes
+retain access to historical dataset identities; the browser uses the current
+publication pair. [Dataset Ingestion and Area Serving](architecture/dataset-ingestion-and-area-serving.md)
+is authoritative for persistence and API behavior.[^producer-contract]
 
-The sibling `sgss-data` project owns ROM parsing, extraction, schema, and
-attestation. Atlas does not reimplement producer schema or extract dataset
-facts. Its only ROM reader is the offline overworld map builder, which renders
-map rasters and region outlines keyed by producer area ids
-([d21](decisions/d21-rendered-overworld-vs-bulbapedia-maps.md)).
-Read [R-02](requirements/r02-area-encounters.md) and
-[R-03](requirements/r03-overworld-map.md) for the behavioral obligations
-and [Dataset Ingestion and Area Serving](architecture/dataset-ingestion-and-area-serving.md)
-for the API and persistence contract.
+Atlas's only ROM reader is the offline overworld-map asset builder. Runtime and
+dataset import do not open ROM images. The builder renders the map and producer-
+keyed region outlines ([d21](decisions/d21-rendered-overworld-vs-bulbapedia-maps.md)).
 
-1. **Data fidelity.** Preserve producer facts and origins; disclose known
-   semantic-origin limitations instead of repairing them. Cross-hack display
-   matching does not change producer data.
-2. **Usability and accessibility.** Keep the single area control, visible
-   publication context, and paired table operable across viewport sizes.
-3. **Testability.** Make import, persistence, HTTP, and browser outcomes
-   externally verifiable.
-4. **Maintainability.** Keep schema ownership explicit and paired composition
-   in the browser.
-5. **Responsiveness.** Meet recorded local API budgets; deployment latency and
-   paired-fetch performance remain unverified.
-6. **Security.** Validate external input and return deliberate errors. The
-   product has no user accounts or password/session surface.
+Bulbapedia supplies table presentation references, not encounter facts. The
+shipped hack guide is not an oracle for Atlas values.[^hack-docs]
 
-# Risks
+# Users
 
-* **Producer-source correctness:** conformance verifies schema and invariants,
-  not whether each cited span semantically substantiates its derived value.
-  Known semantic-origin findings come from historical schema-v4 artifacts and
-  are not claims about current schema-v11 retail artifacts; see the ingestion
-  architecture.
-* **Scope:** the shipped slice is narrower than the original concept and course
-  breadth.
-* **Intellectual property:** ROM images and raw ROM models, textures, and
-  sprites are not redistributed. The overworld map serves rasters rendered
-  offline from the game's map data
-  ([d21](decisions/d21-rendered-overworld-vs-bulbapedia-maps.md)); canonical
-  Pokémon, method, and time icons from Bulbagarden Archives are presentation
-  assets. Both carry source and checksum manifests.
+* **Primary:** Sacred Gold and Storm Silver players browsing on desktop or mobile.
+* **Secondary:** the CSCE 3420 instructor evaluating the course project.[^course-spec]
+
+# Product qualities
+
+* Preserve producer values and disclose known provenance limitations; do not
+  repair or infer source facts.
+* Keep paired comparison and map selection accessible and usable across viewport
+  sizes.
+* Make import, persistence, HTTP, and browser behavior externally verifiable.
+* Preserve explicit producer ownership and database-backed publication.
+* Meet documented local API targets. Deployment latency and paired-fetch
+  performance remain unverified.
+* Validate external input and return deliberate errors. Atlas has no account,
+  password, or session surface.
+
+# Risks and scope
+
+Producer conformance checks schema and invariants, not whether every cited span
+semantically proves its derived value. Known origin findings concern historical
+schema-v4 artifacts; they are not claims about current schema-v11 retail data.
+See the ingestion architecture for evidence and limits.
+
+The current served slice is area and encounter data, including Headbutt. Items,
+events, evolutions, trainers, tutors, and breeding are not served; the map adds
+no item, trainer, NPC, or entrance markers. See [R-02](requirements/r02-area-encounters.md)
+and [R-03](requirements/r03-overworld-map.md).
+
+ROM images and raw ROM models, textures, and sprites are not redistributed.
+Rendered map tiles and separately downloaded canonical Bulbagarden icons are
+presentation assets with source/checksum manifests.
 
 # Deliverables
 
-* Browser application, HTTP API, and PostgreSQL schema for the area/encounter
-  slice. ROM-to-dataset extraction and attestation are owned and delivered by
-  sibling `sgss-data`, not by Atlas.
-* Test and verification evidence, course reports and demo, and incremental git
-  history.[^course-spec]
+Atlas provides the browser, HTTP API, and PostgreSQL projection. ROM extraction
+and attestation belong to `sgss-data`. Verification evidence, course reports,
+and the demo are project deliverables.[^course-spec]
 
 # Non-goals
 
-* ROM patching, editing, or redistribution; emulator integration or live save-file reading.
-* Serving raw ROM sprites, models, or textures. Rendered overworld map tiles and the separately downloaded canonical Bulbagarden chart icons are part of the browser surface.
-* RNG, competitive, battle-facility, or walkthrough tooling.
-* Items, events, evolutions, trainers, tutors, or breeding in the current Atlas serving/UI slice, including item, trainer, or entrance markers on the map; see [R-02](requirements/r02-area-encounters.md) and [R-03](requirements/r03-overworld-map.md).
+* ROM patching or redistribution, emulator integration, or live save-file reads.
+* RNG, competitive, battle-facility, or walkthrough tools.
 
 [^hack-docs]: Sacred Gold & Storm Silver Pokémon Locations.
 [^course-spec]: CSCE 3420 Team Project specification and grading rubrics.
 [^producer-contract]: Version-aware dataset parsing and full-document attestation.
-[^room-identities]: Producer-owned v9 room crosswalk and location audit in sibling
-  `sgss-data`, at revisions `ea261a0` and `092268a`.
