@@ -171,6 +171,13 @@ export function App(): React.JSX.Element {
       </a>
       <div className="map-navigation map-overlay">
         <header className="site-header">
+          <div className="site-brand">
+            <span className="atlas-emblem" aria-hidden="true" />
+            <div>
+              <p className="site-name">SGSS Atlas</p>
+              <h1>Interactive map</h1>
+            </div>
+          </div>
           <button
             ref={browseButtonRef}
             type="button"
@@ -180,12 +187,8 @@ export function App(): React.JSX.Element {
               setControlsOpen((open) => !open);
             }}
           >
-            <span aria-hidden="true">☰</span> Areas &amp; time
+            Areas &amp; time <span aria-hidden="true">{controlsOpen ? "▴" : "▾"}</span>
           </button>
-          <div>
-            <p className="site-name">SGSS Atlas</p>
-            <h1>Interactive map</h1>
-          </div>
         </header>
         <p className="active-time">
           Johto &amp; Kanto · {TIME_VIEWS.find((view) => view.value === timeView)?.label}
@@ -323,6 +326,9 @@ export function App(): React.JSX.Element {
             else showDetail();
           }}
         >
+          <span className="menu-pointer" aria-hidden="true">
+            {detailOpen ? "▾" : "▸"}
+          </span>{" "}
           {detailOpen ? "Close wild Pokémon" : "Wild Pokémon"}
         </button>
         <div

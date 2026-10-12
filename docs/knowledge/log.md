@@ -2,6 +2,50 @@
 
 ## 2026-10-12
 
+* **Game-inspired map exploration:** Added CSS-drawn ivory/blue dialogue frames,
+  a decorative ball emblem, locally served SIL-OFL VT323 identity/headings,
+  bevelled controls and interaction-triggered pressed feedback. Native controls,
+  status and source-formatted encounter tables retain system type. Datatips now
+  name the place and its action/publication qualifier using text DOM nodes.
+  Find selected area frames every matching ring without changing selection,
+  time or detail state and without requesting API data; interiors and unavailable
+  indexes disable it. No original ROM font/window assets, sound, event markers,
+  tile recoloring, producer, API, schema or encounter-table format changes.
+  Recorded each visual/interaction choice and alternatives in the
+  [map architecture](architecture/overworld-map.md#game-inspired-exploration-chrome);
+  R-03 AC-10–AC-12 supply the observable criteria.
+  Built and served the real frontend through Axum with existing paired
+  publications. Desktop 1440×900 smoke proved Night and closed-detail retention
+  across overview/recovery with zero API requests. Kanto Route 10's two selected
+  rings both fit beside open detail. Keyboard Space selected Route 30; Escape
+  returned focus to the detail toggle; unpublished-region activation was
+  independently checked. Local VT323 reported loaded. Controlled delayed,
+  503 and empty publication responses retained feedback/map and disabled Find;
+  restoring real requests restored regions.
+  Independent desktop/mobile UI reviews exposed covered zoom controls, keyboard
+  regions behind detail, 200% text collapsing grid windows, enlarged-region
+  occlusion, and a short drawer initially hiding all rows. Fixed grid-flow
+  navigation/toolbar at every width, overlay-aware keyboard reveal, max-content
+  grid rows, fixed narrow map canvas, minimum map-space row and compact mobile
+  detail headings. Reviewer rechecks confirmed every reported finding resolved.
+  At 320×568 the first Pidgey row is visible on opening; trusted touch activation
+  opened detail. At 320×568 and 320×800 with 200% text, local chrome scrolling
+  keeps intact controls/state reachable and recovery exposes a tappable region
+  between toolbar and detail; the document remains 320 px wide. No claim of
+  representative-user enjoyment gains or complete assistive-technology testing.
+  Design chapters read: Tidwell *Designing Interfaces* 4 (hierarchy/Center Stage),
+  5 (color/type/readability/cultural references), 9 (focus plus context/Datatips);
+  Norman *The Design of Everyday Things* 3; Krug *Don't Make Me Think* 3 and 6.
+  Engineering chapters read: Wiegers/Beatty *Software Requirements* 11,
+  McConnell *Code Complete* 5, Beizer *Software Testing Techniques* 11 and
+  Fowler *Refactoring* 3. Scoped drift audit retained native build/work triggers,
+  producer ownership, performance scope and suppressions; updated superseded
+  light-panel/positioning documentation. No unrelated refactor, new suppression,
+  permanent test, commit, import or deployment. Production build passed with
+  Vite's existing large-chunk warning.
+  Final frontend gate passed formatting, lint, typecheck, 143 tests and OKF
+  validation of 64 files.
+
 * **Full-window map UI:** Replaced the document header and bounded map/table
   columns with a viewport-sized map and compact light overlays styled from
   `pkmnmap4`'s `public/main.css` and `index.html`. Area/time controls disclose

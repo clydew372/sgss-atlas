@@ -54,6 +54,21 @@ sources:
   - id: krug-navigation
     resource: "scope: /mnt/data12/library/books/design/dont-make-me-think/chapters/chapter-06.md lines 144-190,246-286"
     title: Don't Make Me Think — persistent identity, page names and you-are-here
+  - id: tidwell-style
+    resource: "scope: /mnt/data12/library/books/design/designing-interfaces/chapters/chapter-05.md sections Color, Typography, Readability, Evoking a Feeling"
+    title: Designing Interfaces — readability-first visual style and cultural references
+  - id: tidwell-exploration
+    resource: "scope: /mnt/data12/library/books/design/designing-interfaces/chapters/chapter-09.md sections Navigation and Browsing, Datatips"
+    title: Designing Interfaces — focus plus context and lightweight discovery
+  - id: retro-font
+    resource: https://github.com/google/fonts/tree/main/ofl/vt323
+    title: VT323 by Peter Hull, distributed under SIL Open Font License 1.1
+  - id: font-license
+    resource: ../../../public/fonts/OFL.txt
+    title: Locally distributed VT323 copyright and license
+  - id: font-binary
+    resource: https://fonts.gstatic.com/s/vt323/v18/pxiKyp0ihIEF2hsY.ttf
+    title: Unmodified VT323 binary served locally as public/fonts/VT323-Regular.ttf
 ---
 
 # Boundary
@@ -140,7 +155,8 @@ selected-region detail, and shared time state indexing time-dependent rates and
 levels. Its time functions do not reload tiles or change region eligibility.
 Atlas retains its producer-bound paired hacks and floor tables instead of
 adopting that reference's vanilla facts, item/entrance layers, or icon-only
-time controls. The full-window layout now adopts its light floating panels.
+time controls. The full-window layout retains its floating-control arrangement,
+with game-inspired presentation as described below.
 
 | Option | Useful task | Cost and performance disposition |
 | --- | --- | --- |
@@ -158,20 +174,25 @@ the detail, including loading/failure states. It persists across area changes
 and retries. The map's geography, viewport and publication-based availability
 do not depend on time.
 
-The map occupies `100dvh` and the full window width. Supporting UI overlays it,
-using the reference's compact, lightly bordered white panels, 5 px corners and
-subtle shadows rather than a document header consuming map space. The upper-left
-panel retains site identity, page name and the active time outside its disclosure.
-Area and all four time choices remain native labelled controls inside it.
-Zoom/reset, a native-tile-scale percentage (100% is native resolution), and a
-text/line-style legend remain visible on the map. Wheel zoom is immediately
-available because there is no outer document to scroll past.
+The map occupies `100dvh` and the full window width. Supporting windows use the
+game-inspired visual framework below rather than a document header consuming
+map space. The upper-left panel retains site identity, page name and the active
+time outside its disclosure. Area and all four time choices remain native
+labelled controls inside it. Zoom/reset, a native-tile-scale percentage (100% is
+native resolution), and a text/line-style legend remain visible on the map.
+Wheel zoom is immediately available.
 
 Eligible region activation or Area selection opens the encounter panel; its
 explicit toggle, Escape and the skip link support opening/closing and focus
 return. The right-side desktop panel scrolls independently. At widths below
 70 rem, it stacks above the legend/status at the bottom of the same full-window
-map, with local horizontal table scrolling and a bounded 32dvh detail height.
+map. Navigation and zoom controls participate in grid flow at all widths, so
+opening the browse window never covers the toolbar. On narrow screens the
+detail height is bounded by 28dvh with a compact heading; tables scroll locally.
+Short screens and enlarged text can scroll intact chrome locally over a fixed
+viewport map canvas instead of overlapping controls. The document remains
+viewport-sized, and the grid reserves a minimum map-space row between controls
+and detail.
 Closing panels changes visibility only; the map remains mounted, preserving
 pan/zoom, selected area and encounter-time view. Selection framing reserves the
 detail's expanded height before async tables arrive and leaves pan-bound space
@@ -199,6 +220,33 @@ These are source-grounded design heuristics, not observed usability gains.
 Day-first favors time-specific lookup at a discovery cost. If representative
 users primarily decide when to visit or overlook other-period species, Compare
 is the better initial view; this session did not conduct such a user study.
+
+## Game-inspired exploration chrome
+
+The visual framework is a tactical, reversible presentation choice, not an
+authentic reproduction of the ROM UI. The map remains the task's **Center Stage**
+(Tidwell ch. 4); no decorative event sprites, sound, autonomous animation or
+tile recoloring are added. Alternatives were an exact ROM-window/font extraction
+(new extraction/asset obligations and tiny-text legibility costs), or keeping
+generic browser panels (clear but no requested game-like character). Use
+CSS-drawn dialogue-like frames and a licensed retro heading font: no new package,
+serving interface, encounter data or ROM dependency.
+
+| Choice | Reference rationale and constraint |
+| --- | --- |
+| Ivory panels with blue double frames and a small CSS ball emblem | Tidwell ch. 5 **Cultural references** supports a familiar game's emotional register; **Color/Readability** keeps text dark on a plain light surface. Muted chrome stays subordinate to the map; the emblem is decorative, not a map marker. |
+| Locally served VT323 for site identity and section headings only | Tidwell ch. 5 **Typography/Readability** permits distinctive identity but warns against display faces in controls and dense text. System type remains on controls, status and source-styled encounter tables. The unmodified font and its SIL OFL license ship together; this is not the original game font. |
+| Bevelled buttons, pressed feedback, disclosure arrows and native radio selection | Tidwell ch. 5 **Visual hierarchy** identifies dimensional buttons as action cues; Krug ch. 3 **Make clickability obvious/Conventions** favors native behavior. Focus and selected state remain explicit, not color-only. Transitions are 120 ms and enabled only without reduced-motion preference. |
+| Find selected area beside selected-location status, plus Whole map beside zoom | Tidwell ch. 9 **Focus plus context** makes focus and overview reversible; Norman ch. 3 puts the target in the world instead of memory. Reframing uses all selected rings and actual overlay bounds; off-map selections disable the action rather than guessing geometry. |
+| Framed datatips with location name and an action/publication qualifier | Tidwell ch. 9 **Datatips** supports small, immediate glimpses without permanent labels everywhere. Hover and keyboard focus expose them; touch activation still selects directly. Labels use text DOM nodes, not HTML interpolation. |
+| Grid-flow chrome and compact narrow detail headings, local scrolling for short screens/enlarged text | Tidwell ch. 4 **Alignment/Center Stage** and Krug ch. 3 **Clearly defined areas** ground grouping without overlapping actionable surfaces. Native controls, conventional Area navigation and dismissible detail preserve capability rather than removing it for style. Full-height grid rows prevent unreadable clipped windows; compact headings expose encounter rows without changing the table format. |
+
+R-03 AC-10–AC-12 own the observable checks. The framing state partition is
+visible-region selection versus no visible region (interior, loading, empty or
+failed index). Whole map and Find change only the viewport; time/detail/selection
+remain invariant. Check the overview → focus pair, disabled partition, region
+pointer/keyboard/touch actions and bounded layout at desktop, 320 px and enlarged
+text. No measured performance or representative-user enjoyment gain is claimed.
 
 ## Consequences and invariants
 

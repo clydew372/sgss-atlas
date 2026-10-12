@@ -24,10 +24,13 @@ sources:
     title: pkmnmap4 selected-region encounter panel and shared mapTime
   - id: design-references
     resource: "scope: workstation design corpus at /mnt/data12/library/books/design"
-    title: Tidwell chapters 4, 7 and 9; Norman chapter 3; Krug chapters 3 and 6
+    title: Tidwell chapters 4, 5 and 9; Norman chapter 3; Krug chapters 3 and 6
   - id: full-window-request
     resource: "scope: human request in the 2026-10-12 Atlas session; no durable source artifact"
     title: Full-window interactive map styled like the local pkmnmap4 reference
+  - id: playful-map-request
+    resource: "scope: human request in the 2026-10-12 Atlas session; no durable source artifact"
+    title: A more playful interactive map with game-like font and windows, grounded in design references
 ---
 
 # Requirement
@@ -71,6 +74,24 @@ This is a presentation filter, not an encounter-model or game-clock change.
 It MUST NOT recolor map tiles, change region eligibility, infer in-game
 unavailability, pool rates, or regroup floors using a partial time projection.
 
+The map's supporting windows MUST evoke the game's dialogue/menu presentation
+without replacing native controls or altering encounter-table source formatting.
+Retro typography MUST be limited to identity and headings; controls, status and
+data MUST retain readable system type. A **Find selected area** action MUST frame
+all matching visible region rings without changing area, encounter time, detail
+visibility or fetching data. It MUST be disabled when the selection has no
+visible region. Region datatips MUST identify the location and distinguish
+opening published encounters from an area without published encounters.
+Motion MUST be interaction-triggered and respect reduced-motion preferences.
+On short screens or with enlarged text, chrome MUST remain reachable through
+bounded local scrolling without overlapping controls; the map canvas and outer
+document MUST retain viewport bounds.
+
+This is for players exploring places and checking wild Pokémon, not a game
+simulation. Original ROM fonts/window assets, sound, decorative event markers,
+tile recoloring, persistent progress and new data/API contracts are out of scope.
+No new performance claim applies: selection framing uses existing geometry.
+
 # Oracle
 
 Use distinct evidence for the offline artifact and browser behavior:
@@ -100,3 +121,6 @@ Use distinct evidence for the offline artifact and browser behavior:
 | AC-7 | The map's bounds match the browser viewport, with no page-level horizontal overflow at desktop and 320 px. Floating Area/time controls and a dismissible detail panel retain non-overworld selection, local table scrolling, visible selection/time/legend and keyboard opening/closing; selecting an eligible area opens its detail without remounting the map. | Running browser at desktop and 320 px; route/cave/tower selection, time changes, panel toggles, Escape and skip-target focus. |
 | AC-8 | A labelled keyboard-operable selector starts at Day; Morning/Night immediately update the detail, Compare all times restores three-period comparison, and an area change or retry retains the chosen view without resetting the map or fetching for a time-only change. | Running browser: Day → Morning → Night → area change → Compare; inspect active choice, detail period, viewport and requests. |
 | AC-9 | A selected period displays exact published levels, shares and hack labels, excluding nonselected-only rows but retaining published zero and all-day rows; unknown time literals remain qualified, and no matching rows gives publication-scoped feedback. Floor grouping and missing/empty/source states remain based on the complete source. | Compare scoped API values with the browser; paired-hack, level-change, zero, unknown-time and filtered-empty renderer regressions derived from the [area encounter model](../models/area-encounters.md). |
+| AC-10 | Dialogue-like frames and retro identity/headings coexist with native labelled controls and system-font tables/status; site, section, selection, time, zoom and legend remain available without overlapping controls, using local scrolling when short screens or enlarged text cannot fit the chrome. | Running browser typography, focus, contrast and hierarchy inspection at desktop, 320 px and enlarged text. |
+| AC-11 | Whole map → Find selected area frames every selected ring without changing selection/time/detail or fetching; interior/loading/empty/failed selections disable Find selected area. | Running browser transition checks against the served location index and network log. |
+| AC-12 | Hover/focus datatips identify a region and its available action; touch/Enter/Space still selects or reports no publication; new visual feedback has no autonomous animation and reduced motion disables animated framing. | Running browser pointer, keyboard, touch and reduced-motion inspection. |

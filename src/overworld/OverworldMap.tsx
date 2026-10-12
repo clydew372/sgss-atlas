@@ -59,6 +59,10 @@ function selectionPadding(map: L.Map, detailOpen: boolean): L.FitBoundsOptions {
   const { x: width, y: height } = map.getSize();
   const wide = window.matchMedia("(min-width: 70rem)").matches;
   const atlas = map.getContainer().closest(".map-atlas");
+  const mapTop = map.getContainer().getBoundingClientRect().top;
+  const controlsBottom = atlas
+    ?.querySelector(".overworld-map-controls")
+    ?.getBoundingClientRect().bottom;
   const drawerTop = atlas?.querySelector(".encounter-drawer-shell")?.getBoundingClientRect().top;
   const drawer = atlas?.querySelector<HTMLElement>(".encounter-drawer");
   // Reserve the expanded height before an area's async tables arrive.
@@ -67,12 +71,30 @@ function selectionPadding(map: L.Map, detailOpen: boolean): L.FitBoundsOptions {
       ? Math.max(0, Number.parseFloat(getComputedStyle(drawer).maxHeight) - drawer.offsetHeight)
       : 0;
   return {
-    paddingTopLeft: L.point(24, wide ? 120 : 176),
+    paddingTopLeft: L.point(
+      24,
+      controlsBottom === undefined ? 120 : controlsBottom - mapTop + (wide ? 48 : 16),
+    ),
     paddingBottomRight: L.point(
       detailOpen && wide ? Math.min(544, width * 0.42) + 40 : 24,
-      !wide && drawerTop !== undefined ? height - drawerTop + growth + 24 : 100,
+      !wide && drawerTop !== undefined ? height - (drawerTop - mapTop) + growth + 16 : 100,
     ),
   };
+}
+
+function fitsVisibleMap(map: L.Map, bounds: L.LatLngBounds, padding: L.FitBoundsOptions): boolean {
+  const northEast = map.latLngToContainerPoint(bounds.getNorthEast());
+  const southWest = map.latLngToContainerPoint(bounds.getSouthWest());
+  const size = map.getSize();
+  const topLeft = L.point(padding.paddingTopLeft ?? [0, 0]);
+  const bottomRight = L.point(padding.paddingBottomRight ?? [0, 0]);
+  return (
+    northEast.x <= size.x - bottomRight.x &&
+    southWest.x >= topLeft.x &&
+    northEast.y >= topLeft.y &&
+    southWest.y <= size.y - bottomRight.y &&
+    northEast.x - southWest.x >= MIN_REGION_PX
+  );
 }
 
 export function OverworldMap({
@@ -228,11 +250,12 @@ export function OverworldMap({
         styleRegion(layer, "rest");
         for (const polygon of polygons) polygon.closeTooltip();
       };
-      // Keyboard focus on a region outside the view brings it into view.
+      // Keyboard focus also reveals regions hidden behind the supporting windows.
       const reveal = (): void => {
-        if (map.getBounds().contains(regionBounds)) return;
+        const padding = selectionPadding(map, detailOpenRef.current);
+        if (fitsVisibleMap(map, regionBounds, padding)) return;
         map.fitBounds(regionBounds, {
-          ...selectionPadding(map, detailOpenRef.current),
+          ...padding,
           maxZoom: map.getZoom(),
           animate: animate(),
         });
@@ -242,10 +265,20 @@ export function OverworldMap({
       // rings respond to the pointer the same way.
       for (const [index, polygon] of polygons.entries()) {
         if (index === 0) {
-          polygon.bindTooltip(
-            noEncounters ? `${target.label} — No wild encounters published` : target.label,
-            { direction: "center", className: "overworld-tooltip", opacity: 1 },
-          );
+          const tip = document.createElement("div");
+          const label = document.createElement("strong");
+          label.textContent = target.label;
+          const action = document.createElement("span");
+          action.className = "overworld-tooltip-action";
+          action.textContent = noEncounters
+            ? "No wild encounters published"
+            : "View wild Pokémon ▸";
+          tip.append(label, action);
+          polygon.bindTooltip(tip, {
+            direction: "top",
+            className: "overworld-tooltip",
+            opacity: 1,
+          });
         }
         polygon.on("mouseover", highlight);
         polygon.on("mouseout", rest);
@@ -310,18 +343,7 @@ export function OverworldMap({
     if (previous === null || previous === selectedKey || selected.length === 0) return;
     const selectedBounds = L.featureGroup(selected).getBounds();
     const padding = selectionPadding(map, detailOpenRef.current);
-    const northEast = map.latLngToContainerPoint(selectedBounds.getNorthEast());
-    const southWest = map.latLngToContainerPoint(selectedBounds.getSouthWest());
-    const size = map.getSize();
-    const topLeft = L.point(padding.paddingTopLeft ?? [0, 0]);
-    const bottomRight = L.point(padding.paddingBottomRight ?? [0, 0]);
-    if (
-      northEast.x > size.x - bottomRight.x ||
-      southWest.x < topLeft.x ||
-      northEast.y < topLeft.y ||
-      southWest.y > size.y - bottomRight.y ||
-      northEast.x - southWest.x < MIN_REGION_PX
-    ) {
+    if (!fitsVisibleMap(map, selectedBounds, padding)) {
       map.fitBounds(selectedBounds, {
         ...padding,
         maxZoom: OVERWORLD_REGIONS.image.maxNativeZoom,
@@ -336,6 +358,18 @@ export function OverworldMap({
       (layer) => layer.target.choiceKey !== null && layer.target.choiceKey === selectedKey,
     )?.target ?? null;
   const empty = emptySelection?.whileSelected === selectedKey ? emptySelection : null;
+  const findSelectedArea = (): void => {
+    const map = mapRef.current;
+    if (!map || selectedTarget === null) return;
+    const polygons = layers
+      .filter((layer) => layer.target.choiceKey === selectedKey)
+      .flatMap((layer) => layer.polygons);
+    map.fitBounds(L.featureGroup(polygons).getBounds(), {
+      ...selectionPadding(map, detailOpen),
+      maxZoom: OVERWORLD_REGIONS.image.maxNativeZoom,
+      animate: animate(),
+    });
+  };
   const showing = selectedLabel === null ? "" : `; still showing ${selectedLabel}`;
   const status =
     regionStatus === "loading"
@@ -379,7 +413,7 @@ export function OverworldMap({
         >
           <span aria-hidden="true">−</span>
         </button>
-        <button type="button" onClick={showWholeMap}>
+        <button type="button" className="whole-map-button" onClick={showWholeMap}>
           Whole map
         </button>
         <span
@@ -418,6 +452,14 @@ export function OverworldMap({
             </>
           )}
         </p>
+        <button
+          type="button"
+          className="find-area-button"
+          disabled={selectedTarget === null}
+          onClick={findSelectedArea}
+        >
+          Find selected area
+        </button>
       </div>
     </div>
   );
