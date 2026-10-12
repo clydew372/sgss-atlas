@@ -4,20 +4,22 @@ okf_version: "0.2"
 
 # SGSS Atlas — Knowledge Bundle
 
-Start with the route matching the work. Open the linked requirement for the
-observable contract; follow its links for model partitions and implementation
-detail.
+Choose a task below, then open only the linked contract or runbook. Category
+indexes preview their direct concepts; implementation links and source
+provenance live in the concepts, not in this directory listing.
 
-# Start here
+# By task
 
-* **Understand product scope** — [System Concept](system-concept.md).
-* **Import data or change area/encounter APIs** — [R-02](requirements/r02-area-encounters.md), [ingestion and serving architecture](architecture/dataset-ingestion-and-area-serving.md), and the [area encounter model](models/area-encounters.md).
-* **Change encounter tables or location fallbacks** — [R-02](requirements/r02-area-encounters.md) and [Location Table Formatting](architecture/location-table-formatting.md); source facts and serving behavior are in the [serving architecture](architecture/dataset-ingestion-and-area-serving.md).
-* **Change the overworld map or its assets** — [R-03](requirements/r03-overworld-map.md) and [Overworld Map](architecture/overworld-map.md).
-* **Change build identity** — [R-01](requirements/r01-version-endpoint.md) and its [version endpoint model](models/version-endpoint.md).
-* **Review performance evidence** — [Performance Budget](architecture/performance-budget.md) and the linked [attestations](computations/).
-* **Change project process, tests, or requirements** — [Workflow](workflow/).
-* **Find the rationale for a project rule** — [Reference Corpus Audit](audits/reference-audit.md) and [Decisions](decisions/).
+* [Run locally or import data](workflow/local-development.md) — startup, environment, publication, and troubleshooting.
+* [Understand product scope](system-concept.md) — shipped capabilities, producer ownership, users, and non-goals.
+* [Change area and encounter behavior](requirements/r02-area-encounters.md) — observable import, API, and paired-browser obligations; links to the model and serving architecture.
+* [Change table presentation](architecture/location-table-formatting.md) — source-pinned layout, presentation assets, and fallbacks, separate from encounter facts.
+* [Change map interaction](requirements/r03-overworld-map.md) — outdoor region selection and viewport behavior.
+* [Rebuild map assets](workflow/overworld-map-assets.md) — offline builder prerequisites, commands, and validation.
+* [Change build identity](requirements/r01-version-endpoint.md) — running binary identity and its verification oracle.
+* [Review performance evidence](architecture/performance-budget.md) — metrics, thresholds, measured scope, and attestation links.
+* [Work on the project or maintain this bundle](workflow/) — work triggers, completion evidence, reference reading, and OKF policy.
+* [Find a rule's rationale](decisions/) — binding trade-offs; the [reference audit](audits/reference-audit.md) maps adopted claims to their mechanisms.
 
 # Browse the bundle
 
@@ -31,5 +33,18 @@ detail.
 * [Suppressions](suppressions/) — scoped lint relief and its justification.
 * [Audits](audits/) — external reference claims and their adopted or omitted mechanisms.
 
-[README.md](/README.md) covers local startup and data import. [AGENTS.md](/AGENTS.md)
-lists repository commands and verification gates.
+# Reading the record
+
+Requirements own observable obligations; models own partitions and transitions;
+architecture owns implementation contracts; runbooks own operational steps.
+Follow their links instead of duplicating those records.
+
+Concept `status` is a knowledge-review lifecycle, not a feature delivery flag.
+Read `sources`, `generated`, and any `verified` entries before treating a claim
+as confirmed; [Bundle Policy](workflow/okf-policy.md) defines the project rules.
+The [update log](log.md) preserves historical work and measurements, not the
+current operating contract.
+
+[README.md](../../README.md) is the repository introduction. [AGENTS.md](../../AGENTS.md)
+owns harness instructions and verification commands; those native artifacts
+remain outside the OKF bundle.

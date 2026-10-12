@@ -4,16 +4,15 @@ title: Dataset Ingestion and Area Serving
 description: The Atlas boundary to the producer-supported sgss-data schema, PostgreSQL publication, and the explicit area/encounter HTTP contract.
 tags: [architecture, dataset, database, api, provenance]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-04T23:10:25Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
 sources:
   - id: producer-schema
     resource: "scope: current schema model and attester in the sibling sgss-data repository"
     title: Producer-supported dataset schema and version-aware parsing
     author: human:clydew372
-  - id: producer-origin-audit
-    resource: "scope: v4 extraction source and producer domain model in the sibling sgss-data repository"
-    title: Field-origin semantics for postgame regions and item gates
-    author: human:clydew372
+  - id: producer-limits
+    resource: producer-provenance-limits.md
+    title: Conformance scope and historical schema-v4 source-origin findings
   - id: interface-budget
     resource: ../architecture/interface-information-budget.md
     title: Interface Information Budget
@@ -36,15 +35,30 @@ sources:
   - id: table-formats
     resource: "scope: pinned 143-article Bulbapedia inventory at ~/.cache/sgss-data/references/bulbapedia/articles/inventory.tsv; derived catalog src/bulbapediaTableFormats.json"
     title: Location-specific HeartGold/SoulSilver Catch table formats
+  - id: importer
+    resource: ../../../crates/api/src/importer.rs
+    title: Dataset validation and transactional publication
+  - id: http-routes
+    resource: ../../../crates/api/src/main.rs
+    title: Serving routes and operational handlers
+  - id: dependency
+    resource: ../../../crates/api/Cargo.toml
+    title: Sibling producer path dependency
+  - id: ci
+    resource: ../../../.github/workflows/ci.yml
+    title: Current CI checkout and verification steps
 ---
 
 # Context
 
-Atlas needs a first vertical slice without becoming a second ROM parser or schema
-owner. The producer exposes the typed `Dataset::parse` entry point, which probes
-the schema major before deserializing, and `conformance::attest`, which verifies
-provenance coverage and cross-record invariants. Atlas consumes those APIs before
-opening its publication transaction. See R-02 for observable acceptance checks.
+Atlas imports and serves producer-owned data without becoming a second
+ROM-to-dataset parser or schema owner. The producer exposes `Dataset::parse`
+and `conformance::attest`; Atlas invokes both before opening its publication
+transaction. [R-02](../requirements/r02-area-encounters.md) owns observable
+acceptance checks.
+
+For operational steps, use [Local development and dataset import](../workflow/local-development.md).
+For source-verification limits and historical findings, use [Producer provenance limits](producer-provenance-limits.md).
 
 # Designs considered
 
@@ -55,19 +69,20 @@ opening its publication transaction. See R-02 for observable acceptance checks.
 
 # Decision
 
+## Producer boundary and publication
+
 Use normalized PostgreSQL rows for the area/encounter serving slice. Preserve
 `schema_version`, producer name/version, hack, hack version, ROM title, and game
 code in a dataset identity row. Scope every area, species/form, encounter table,
 and slot row by its dataset id. Keep the producer's field provenance as JSONB
 without transforming or discarding its tagged origin shape.
 
-The current Cargo manifest resolves `sgss-data` from the sibling checkout. Atlas
-does not invoke its own extraction code or deserialize fields into a second
-schema. The producer crate is `publish = false`, no producer Git remote is
-configured in the available checkout, and the GitHub workflow checks out Atlas
-alone. A clean runner therefore lacks an authoritative source and immutable
-revision; CI readiness requires the human to provide the producer distribution
-or access strategy and revision. Local verification uses the sibling checkout.
+The [API Cargo manifest](../../../crates/api/Cargo.toml) resolves `sgss-data`
+from the sibling checkout. Atlas does not invoke dataset extraction or maintain
+a second schema. The [CI workflow](../../../.github/workflows/ci.yml) checks out
+Atlas alone and does not provision that sibling dependency. A clean runner
+therefore needs a compatible producer distribution and immutable revision;
+choosing and provisioning them remains a human-owned build prerequisite.
 
 Atlas parses the complete producer-supported input (schema v11) with
 `Dataset::parse`, then calls `conformance::attest`, which validates every
@@ -90,6 +105,8 @@ import becomes published, and rejection or rollback leaves the old pointer
 intact. A forward migration initializes hacks with exactly one stored identity;
 multiple historical identities do not establish recency and require a successful
 re-import to select publication. No histories or producer facts are deleted.
+
+## Data HTTP contract
 
 The dataset and area data routes are:
 
@@ -130,11 +147,15 @@ transaction and no more than three set-based data SELECTs; exact-area detail is
 one joined query. No database access occurs inside page, section, area, or slot
 loops, and slots are never joined through section membership.
 
+## Operational HTTP contract
+
 Operational routes are `GET /api/health` (process liveness), `GET /api/version`
 (build identity; see [R-01](../requirements/r01-version-endpoint.md)), and
 `GET /api/ready` (database readiness). Readiness returns 503 when PostgreSQL
 is unconfigured or unreachable. These operational API routes remain available;
 the player-facing page does not render a service-status panel or fetch them.
+
+## Browser consumer boundary
 
 The browser selects the published dataset pair through one flat Area selector.
 Mapped pages use source-backed page/section identities; unresolved
@@ -149,15 +170,8 @@ Headbutt facts remain a separate producer family, with group shares scoped to
 their source tables. The shipped `Pokemon Locations` guide excludes Headbutt
 and is not a factual cross-check. Published Group C location text participates
 in chart identity; see the model for rendering and pairing behavior.
-### Location-specific table formatting
 
-The frontend resolves table palettes, headers, method dividers, floor ranges,
-and walking labels from the pinned article revision. This catalog changes
-presentation only; producer-owned encounter facts and provenance remain
-unchanged. Lookup, fallback, and rendering details live in
-[Location Table Formatting](location-table-formatting.md).
-
-### Navigation boundary choice
+## Navigation boundary choice
 
 Considered client-side first-identity/version sorting and detail-fetch filtering,
 versus a database publication pointer and requested slot-existence metadata.
@@ -171,36 +185,18 @@ but the browser deliberately gives up player-selected history browsing.
 See [data ownership](data-classification.md) and
 [interface entitlement](interface-information-budget.md).
 
-Table artwork and badge palettes are local, documented presentation assets, not
-producer facts. Headbutt Location cells use region-matched Johto/Kanto tree
-sprites; all source URLs and checksums stay in the local asset manifest.
-Provenance stays in the API. Producer limitations below are historical observations,
-not newly attested counts.
+## Source-verification boundary
 
-The producer's V1.05 `places` cross-check reports ROM/document disagreements
-for both retail datasets. Atlas preserves the producer's ROM-derived values and
-their provenance; it does not rewrite rates to make the shipped guide agree.
-The browser makes no claim that the guide and image agree.
+Table artwork and palettes are presentation assets, not producer encounter
+facts. Their source and maintenance contracts live in [Location Table
+Formatting](location-table-formatting.md).
 
-A domain review of historical schema-v4 artifacts found two producer-owned source
-limitations. Full-document attestation checks provenance coverage; it does not
-independently prove that every cited span yields the final derived value:
-
-* Each retail artifact has 13 `postgame` areas whose region is normalized from
-  the shipped document's accessibility order, while `areas.region` provenance
-  names only the ARM9 map-header record. Route 28, area 32, is one example:
-  region `postgame` cites ARM9 member 0, offset 1,011,424, length 24.
-* `item_acquisitions` is outside Atlas's stored projection. Its `gate`
-  provenance cites an ARM9 area header even though the unknown gate's raw flag
-  comes from an event-file appearance flag. Each retail artifact has 272
-  affected acquisitions; `item:6:4:140` reports raw flag 16,338 at event
-  archive `a/0/3/2`, member 4, offset 140 (flag byte at +8), but cites ARM9
-  member 0, offset 1,010,800, length 24.
-
-Atlas passes these origins through without repair. Producer-source corrections
-and regenerated artifacts are required before treating those fields as
-semantically source-verified; successful attestation and consumer equality do
-not provide that proof.
+Atlas preserves producer values and provenance; it does not rewrite rates to
+make the shipped `Pokemon Locations` guide agree. Conformance and consumer
+equality do not independently prove each field's source semantics.
+[Producer provenance limits](producer-provenance-limits.md) owns the retained
+schema-v4 origin findings and explicitly separates them from current-schema
+claims.
 
 # Entitlement
 

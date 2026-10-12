@@ -5,7 +5,7 @@ description: Every ESLint scope override and TypeScript compiler exception, with
 tags: [suppression, typescript, lint]
 status: draft
 reason: One file-scoped rule override for CLI tooling, plus two rule configurations that are tightened rather than relaxed. No rule is disabled globally and no compiler flag is loosened.
-generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-22T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
 ---
 
 # Rule overrides
@@ -39,5 +39,7 @@ any application code existed, so no grandfather clause is needed.
 # Testability
 
 `bun run lint` runs ESLint with `--max-warnings 0` and `bun run typecheck` runs
-`tsc -b --force`; both are in the gate, so a suppression without a row here
-fails the build rather than passing unnoticed.
+`tsc -b --force`; both are in the gate. They enforce the configured TypeScript
+rules, not correspondence between suppressions and this ledger. The
+no-suppression rule provides edit-time guidance; reviewers compare changes with
+this record.

@@ -1,8 +1,8 @@
 # Prototypes
 
-Prototype results document measurements that resolved design choices; use the
-linked attestation for current repeatable evidence.
+Use these historical experiments to understand why a design was chosen; the
+linked attestation, not prototype timing, supplies current repeatable evidence.
 
-# Response construction
+# Response encoding
 
-* [Response Encoding](response-encoding.md) - measured comparison of area-payload encoding strategies.
+* [Response Encoding](response-encoding.md) - measured synthetic-payload comparison that motivated the reusable-buffer benchmark strategy.

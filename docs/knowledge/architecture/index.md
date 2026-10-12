@@ -1,25 +1,24 @@
 # Architecture
 
-The [ingestion and serving architecture](dataset-ingestion-and-area-serving.md)
-is the authoritative contract for the shipped area/encounter path. Other
-concepts explain ownership, interface design, testability, and measured limits.
+Choose an implementation boundary below. [Requirements](../requirements/) own
+observable obligations; [models](../models/) own input partitions and state
+transitions; [workflow runbooks](../workflow/) own operational commands.
 
-# Foundations
+# Data and API work
 
-* [Data Classification](data-classification.md) - datum ownership, sharing class, accessors, and lifetime.
-* [Testability Provisions](testability-provisions.md) - controllability, observability, reset, and seam obligations for architecture concepts.
-* [Foreclosure List](foreclosure-list.md) - optimizations retained or surrendered by the current design, with detection mechanisms.
+* [Dataset Ingestion and Area Serving](dataset-ingestion-and-area-serving.md) - the producer-supported schema boundary, PostgreSQL publication, and explicit area/encounter HTTP contract.
+* [Data Classification](data-classification.md) - ownership, access, and lifetime classes for the data this system moves.
+* [Interface Information Budget](interface-information-budget.md) - entitlement and information constraints for public interfaces.
+* [Producer provenance limits](producer-provenance-limits.md) - distinguish conformance from factual verification and scope historical schema-v4 origin findings.
 
-# Service contracts
+# Presentation work
 
-* [Interface Information Budget](interface-information-budget.md) - how serving and requesting sides constrain a public interface.
-* [Dataset Ingestion and Area Serving](dataset-ingestion-and-area-serving.md) - the producer boundary, transactional publication, and area/encounter HTTP contract.
+* [Location Table Formatting](location-table-formatting.md) - how pinned Bulbapedia source structure determines presentation without supplying encounter facts.
+* [Overworld Map](overworld-map.md) - offline ROM-derived assets joined to the served location index and browser Area selection.
 
-# Presentation
+# Design review
 
-* [Location Table Formatting](location-table-formatting.md) - revision-pinned table palettes, method dividers, floor grouping, and fallbacks; encounter facts remain producer data.
-* [Overworld Map](overworld-map.md) - offline render of the matrix-0 overworld into a tile pyramid and region outlines, and the browser map that turns a region into an Area selection.
+* [Testability Provisions](testability-provisions.md) - what architecture concepts must state to keep relevant inputs controllable and outcomes observable.
+* [Foreclosure List](foreclosure-list.md) - optimizations preserved or surrendered by the design, and the mechanisms that detect those choices.
 
-# Constraints
-
-* [Performance Budget](performance-budget.md) - hot-path metrics, thresholds, measurement status, and enforcement.
+* [Performance Budget](performance-budget.md) - metrics, thresholds, and evidence status for each measured hot path; synthetic benchmarks are not production guarantees.

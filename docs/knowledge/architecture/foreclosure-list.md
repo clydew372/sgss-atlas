@@ -4,7 +4,7 @@ title: Foreclosure List
 description: What the chosen design gives up, and the mechanism that detects the foreclosure.
 tags: [architecture, performance, review]
 status: draft
-generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-22T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
 ---
 
 # Why this exists
@@ -18,8 +18,7 @@ recorded reason is a review finding.
 
 | Optimization | What preserves it |
 | --- | --- |
-| Bulk query instead of per-row | The repository layer takes a query description, not a per-row call; handlers never loop over the database |
-| Single-pass response encoding | The encoder writes into a caller-owned buffer, so a streaming writer can replace it without changing callers |
+| Bulk query instead of per-row | Area and page detail use joined/set-based queries; handlers do not query inside slot/member loops |
 | Index-only scans | Endpoints ask for what they need; no endpoint publishes a row count or a total ordering that clients could come to depend on |
 | Batch import writes | The importer uses bounded `QueryBuilder` batches inside one transaction; the hot-path rule forbids a database call in a record loop |
 | Serving precomputed geometry | Overworld region outlines and map tiles are generated offline (`tools/overworld-map/`) and served as static files; no request computes geometry |
@@ -34,14 +33,15 @@ recorded reason is a review finding.
 
 # Detection
 
-Each "kept available" row has a detector: the repository-layer rule fires on a
-database call inside a loop (`.omp/rules/rust-hot-path.md`), the encoder's
-allocation count is attested, and the "given up" rows are re-examined at each
+Each kept optimization has an appropriate evidence path: repository-layer
+constraints prohibit a database call inside record loops, and the
+[encoding attestation](../computations/bench-encode-attestation.md) checks
+benchmark-local buffer allocations. The latter measures the benchmark harness,
+not the production HTTP serializer. Given-up choices are re-examined at each
 drift audit.
 
 # Testability
 
-The foreclosures are checkable rather than remembered: the rule engine
-interrupts the shapes that would close a kept-available optimization, and the
-attested allocation count fails when the single-pass encoder is replaced by a
-per-call allocation. Both run in the gate.
+The kept query and geometry paths can be reviewed in code; the encoding
+allocation invariant is automatically checked by the benchmark attester. These
+checks do not establish end-to-end HTTP response allocation behavior.

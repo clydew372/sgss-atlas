@@ -4,7 +4,7 @@ title: R-01 Service Identity Endpoint
 description: The service reports its version and the git commit it was built from, and reports an explicit sentinel when that metadata is absent.
 tags: [requirement, observability]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-04T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
 sources:
   - id: model
     resource: /models/version-endpoint.md
@@ -30,8 +30,7 @@ vertical slice is specified in [R-02](r02-area-encounters.md).
 
 Correctness is recognized without reading the implementation:
 
-* **Interior point** — with build metadata `4f3a…` (40 lowercase hex), the
-  response body's `commit` equals that string.
+* **Interior point** — with build metadata `0123456789abcdef0123456789abcdef01234567` (40 lowercase hex), the response body's `commit` equals that string.
 * **Absent** — with no build metadata, `commit` equals `"unknown"`.
 * **Boundary, off-point** — with 39 or 41 characters, `commit` equals
   `"unknown"`.

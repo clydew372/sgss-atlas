@@ -1,12 +1,12 @@
 # Models
 
-Models make domain partitions, identities, and state transitions explicit
-before checks are selected.
+Use these behavior models to derive boundary, transition, and equivalence
+checks; acceptance obligations remain in the linked requirements.
 
-# Domain and lifecycle
+# Import, serving, and browsing
 
-* [Area Encounters](area-encounters.md) - partitions R-02 import, API, publication, paired-row, and browser-state behavior.
+* [Area Encounters](area-encounters.md) - partitions import/publication, scoped API responses, page/zone pairing, and browser loading states for R-02.
 
-# Service identity
+# Build identity
 
-* [Version Endpoint](version-endpoint.md) - decision table and obligations for `GET /api/version`.
+* [Version Endpoint](version-endpoint.md) - commit-format decision table and response obligations for R-01.

@@ -4,7 +4,7 @@ title: SGSS Atlas
 description: A browser-based data viewer for Sacred Gold and Storm Silver area and encounter facts, consuming the sibling producer's attested datasets.
 tags: [system, scope, concept]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-03T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
 sources:
   - id: system-concept-block
     resource: "scope: original project brief on the authoring workstation; outside this repository at /home/clydew372/projects/prompt.txt"
@@ -22,6 +22,15 @@ sources:
     resource: "scope: producer-supported model and conformance attester in the sibling sgss-data repository"
     title: Producer-owned dataset schema and attestation boundary
     author: human:clydew372
+  - id: runtime
+    resource: ../../crates/api/src/main.rs
+    title: HTTP routes and runtime dependency boundary
+  - id: import-projection
+    resource: ../../crates/api/src/importer.rs
+    title: Atlas projection and transactional publication
+  - id: browser
+    resource: ../../src/App.tsx
+    title: Published dataset comparison and location selection
 ---
 
 # Purpose
@@ -31,6 +40,10 @@ wild-encounter data. Players select an area from one flat selector or the
 overworld map, then compare the two published datasets. See [R-02](requirements/r02-area-encounters.md)
 for encounter behavior and [R-03](requirements/r03-overworld-map.md) for map
 behavior.
+
+For setup rather than product behavior, use [Local development and dataset
+import](workflow/local-development.md). [Definition of Done](workflow/definition-of-done.md)
+defines project completion; this concept is not a release-readiness report.
 
 The browser preserves producer values, dataset/member provenance, and separate
 source facts; matching rows for display does not merge source records. The
@@ -45,7 +58,7 @@ Atlas validates complete producer documents, then atomically stores and
 publishes an area/encounter and canonical-location projection. Scoped API routes
 retain access to historical dataset identities; the browser uses the current
 publication pair. [Dataset Ingestion and Area Serving](architecture/dataset-ingestion-and-area-serving.md)
-is authoritative for persistence and API behavior.[^producer-contract]
+owns persistence and API behavior; the importer implements the Atlas projection.[^producer-contract][^import-projection]
 
 Atlas's only ROM reader is the offline overworld-map asset builder. Runtime and
 dataset import do not open ROM images. The builder renders the map and producer-
@@ -61,6 +74,10 @@ shipped hack guide is not an oracle for Atlas values.[^hack-docs]
 
 # Product qualities
 
+The following are design goals. Their concrete obligations and evidence belong
+to the linked requirements, architecture, and [performance budget](architecture/performance-budget.md);
+the list is not a claim that every goal has been independently verified.
+
 * Preserve producer values and disclose known provenance limitations; do not
   repair or infer source facts.
 * Keep paired comparison and map selection accessible and usable across viewport
@@ -75,9 +92,9 @@ shipped hack guide is not an oracle for Atlas values.[^hack-docs]
 # Risks and scope
 
 Producer conformance checks schema and invariants, not whether every cited span
-semantically proves its derived value. Known origin findings concern historical
-schema-v4 artifacts; they are not claims about current schema-v11 retail data.
-See the ingestion architecture for evidence and limits.
+semantically proves its derived value. [Producer provenance limits](architecture/producer-provenance-limits.md)
+owns the historical schema-v4 origin findings; they are not claims about
+current schema-v11 retail data.
 
 The current served slice is area and encounter data, including Headbutt. Items,
 events, evolutions, trainers, tutors, and breeding are not served; the map adds
@@ -102,3 +119,4 @@ and the demo are project deliverables.[^course-spec]
 [^hack-docs]: Sacred Gold & Storm Silver Pokémon Locations.
 [^course-spec]: CSCE 3420 Team Project specification and grading rubrics.
 [^producer-contract]: Version-aware dataset parsing and full-document attestation.
+[^import-projection]: Atlas importer projection and publication implementation.

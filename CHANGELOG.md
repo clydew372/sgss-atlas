@@ -2,6 +2,17 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-12 — Refactor documentation discovery
+
+* Made README and OKF indexes task-oriented while preserving concept paths and
+  requirement IDs.
+* Consolidated local startup/import, map rebuilding, and presentation-asset
+  maintenance into focused OKF runbooks; shortened the map tool README.
+* Corrected implementation drift in performance, map visibility, table headers,
+  and workflow enforcement. Separated historical producer-origin findings from
+  current contracts; clarified OKF path, status, provenance, and maintenance rules.
+* Application behavior, data, and attested computation contracts are unchanged.
+
 ## 2026-10-08 — Refine OKF documentation discovery
 
 * Corrected the documented ROM-reader boundary: `sgss-data` owns dataset

@@ -5,7 +5,7 @@ description: Every allowance in the Rust lint configuration and in source, with 
 tags: [suppression, rust, lint]
 status: draft
 reason: Each entry below suppresses exactly one lint in exactly one place, because the alternative is either unfixable or worse than the lint it silences. No rule family is disabled project-wide.
-generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-22T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
 ---
 
 # Lint-table allowances
@@ -41,6 +41,7 @@ newly enabled lint, and may only shrink.
 
 # Testability
 
-The workspace lint table is the enforcement, and `cargo clippy --workspace
---all-targets --all-features` fails the gate when a new suppression appears
-without a matching row here.
+Workspace lints compile under `cargo clippy --workspace --all-targets
+--all-features`. The suppression rule is edit-time guidance, not a gate that
+parses this ledger or proves every suppression has a matching row; reviewers
+compare changed suppressions with this record.

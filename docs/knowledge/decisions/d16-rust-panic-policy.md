@@ -1,19 +1,19 @@
 ---
 type: Workflow Decision
 title: Unrepresentable invalid states over panics
-description: The clippy deny set stands; invalid states are made unrepresentable with newtypes and Result, so a request can never abort the process.
+description: Rust lint policy forbids explicit panic, unwrap, and expect paths; it reduces request-wide failure risk but cannot guarantee that every request or dependency is panic-free.
 tags: [workflow, decision]
 status: draft
-generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-22T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
 ---
 
 ## Winner
 
-The deny set wins: `clippy::panic`, `clippy::unwrap_used`, and `clippy::expect_used` are denied outright, because this is a long-running server and a single malformed request must never abort the process. Invalid states are prevented by type — parsed into newtypes at the boundary — and recoverable failures are returned as `Result`.
+The deny set wins: `clippy::panic`, `clippy::unwrap_used`, and `clippy::expect_used` are denied, with `unwrap_in_result` also denied. This prevents those explicit source patterns from becoming ordinary error handling. It does not prove that all code paths or dependencies are panic-free; request-boundary failures should be represented with types and `Result`.
 
 ## How the loser's purpose survives
 
-M-PANIC-ON-BUG's purpose (never continuing in a corrupt state) survives structurally: corruption is made unrepresentable by construction rather than detected at runtime, and an uncaught bug surfaces as a logged error response for that request, which is observable and recoverable instead of fatal for every connection.
+The intended benefit is limiting failures to a request rather than accepting abort-prone code as a normal path. Since the release profile uses `panic = "abort"`, an actual panic can still abort the process; lint policy and review reduce that risk but do not make it impossible.
 
 ## Enforced where
 

@@ -1,72 +1,79 @@
 ---
 type: Workflow
 title: Definition of Done
-description: The per-class completion bar. Every item is machine-checkable or an attached artifact.
+description: Completion evidence by change class; use the project gate and release contract rather than duplicating command lists.
 tags: [workflow, done, verification]
 status: draft
-generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-22T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
 ---
 
-# Classes
+# Completion by change class
 
-A work item is one acceptance-criteria-complete change and one logical commit.
-Pick the class, apply its list. There is no universal bar beyond the harness
-core (end-to-end behavior, every named criterion, evidence, never advance on
-red).
+A work item ends when its acceptance criteria are met and its obligations are
+shown with evidence. Apply the relevant class below; behavior changes use the
+model-derived obligations from the [test-design skill](../../../.omp/skills/test-design/SKILL.md).
 
 ## Spike / investigation
 
 * The question is answered, and the raw output is attached as evidence.
 * Knowledge is promoted into this bundle or explicitly discarded; no
   production code is left behind.
-* No tests required.
+* Tests are not required unless the investigation changes behavior.
 
 ## Bugfix
 
-* A reproduction fails before the fix and passes after it, in the same session.
+* A reproduction fails before the fix and passes after it, in the same work
+  item.
 * The root cause is named in the commit body.
-* A regression check is kept only when a plausible bug could recur; otherwise
-  the reproduction is discarded.
+* Keep a regression check when a plausible recurrence matters; otherwise the
+  reproduction may be discarded.
 
 ## Feature / behavior change
 
-* Every acceptance criterion has an oracle-backed check that fails when that
-  criterion breaks.
-* Obligations of changed code are covered and shown sensitized.
-* The touched hot path's budget holds, or the waiver and its reason are
-  recorded in [Performance Budget](../architecture/performance-budget.md).
-* Existing tests are updated to the changed contract.
-* `scripts/okf-validate.ts` passes and the bundle index and log are current.
+* Every acceptance criterion has an oracle-backed check that would fail when
+  that criterion breaks.
+* Changed-code obligations are covered with sensitized checks; state what
+  outcome the check makes observable.
+* Existing checks are updated to the changed contract.
+* For a touched measured hot path, the budget holds or its waiver and reason
+  are recorded in [Performance Budget](../architecture/performance-budget.md).
 
 ## Refactor-only
 
-* Observable behavior is unchanged, proven by a same-turn check plus the
-  existing suite.
+* Observable behavior is unchanged, shown by the existing checks and
+  verification appropriate to the change.
 * No behavior is smuggled in; the commit message says so.
-* No new permanent tests required.
+* Add no permanent tests solely to preserve implementation structure.
 
 ## Knowledge / docs only
 
-* `scripts/okf-validate.ts` passes.
-* `index.md` and `log.md` are current; links and `resource` targets resolve.
+* The knowledge bundle validation command in [AGENTS.md](../../../AGENTS.md)
+  passes before commit.
+* The directory index lists each direct concept; update `log.md` for a logged
+  work item. The validator checks index links, direct-concept coverage, and log
+  heading order; reviewers check whether summaries, routes, and entries are
+  accurate and current.
 
 ## Release
 
-* CI is green at HEAD.
+* CI is green at the released HEAD.
 * No concept the release depends on is `draft`.
 * Residual risk is accepted by the human, in writing, in the release log entry.
 
-# Universal
+# Commit gate and evidence
 
-* The Rust gate (`cargo fmt --check`, `cargo clippy --workspace --all-targets
-  --all-features`, `cargo test --workspace`) and the TypeScript gate
-  (`bun run format:check`, `bun run lint`, `bun run typecheck`, `bun test`)
-  both exit zero.
-* No new suppression or baseline entry without a recorded reason.
-* No stubs, placeholders, no-ops, or `TODO: implement`.
-* The commit follows the commit contract and the human has approved the gate.
+Before committing, run the full project gate and obtain the human approval
+required by [AGENTS.md](../../../AGENTS.md). The command list and actual script
+are maintained in the [gate command](../../../.omp/commands/gate.md); do not treat
+this concept as a substitute for that executable contract. A green command
+result is evidence only for the checks it actually runs. The UI review, review
+findings, evidence about user-facing behavior, and human judgments remain
+review tasks, not validator or gate guarantees.
 
-# Explicitly not a completion signal
+No new suppression or baseline entry without a recorded reason. No stubs,
+placeholders, no-ops, or `TODO: implement`.
+
+# Not completion signals
 
 Test count, coverage percentage, and defect count never justify completion. A
-work item ends when its criteria pass and its obligations are met.
+work item ends when its criteria pass and its relevant obligations are met.

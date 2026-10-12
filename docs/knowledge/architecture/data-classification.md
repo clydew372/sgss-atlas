@@ -4,7 +4,7 @@ title: Data Classification
 description: Ownership, access, and lifetime classes for the data this system moves, decided before any interface is written.
 tags: [architecture, performance, concurrency, ownership]
 status: draft
-generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-22T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
 ---
 
 # Why this exists
@@ -22,8 +22,11 @@ owner, and a lifetime before the interface that carries it is written.
 | Dataset, area, species/form, encounter, and provenance rows | Shared-for-write | PostgreSQL | Import command in one transaction; API handlers by pooled connection | Persistent per dataset identity |
 | Current publication pointer per hack | Shared-for-write | PostgreSQL | Import command updates inside its projection transaction; API reads explicitly requested published identities | Persistent per hack; historical datasets remain separate |
 | Connection pool | Shared-for-write | The API process | Every handler, by clone of the pool handle | Process lifetime |
-| HTTP response body buffer | Exclusive | One request at a time | The owning request only | Request lifetime; reused, never shared |
 | Static frontend assets | Read-only | The API process | Every request, by path | Deploy lifetime |
+
+The area-encoding buffer in the benchmark crate is benchmark-local state, not
+the HTTP response buffer or a production API ownership guarantee; see the
+[prototype](../prototypes/response-encoding.md).
 
 # Rules
 
@@ -36,9 +39,8 @@ owner, and a lifetime before the interface that carries it is written.
 * Shared-for-write is confined to PostgreSQL and the connection pool. No
   in-process mutable global state is added; a new one requires an entry here
   first.
-* The response buffer is exclusive to one request. It is reused across requests
-  only when the runtime guarantees no two requests hold it at once; otherwise
-  each worker keeps its own.
+* The encoding benchmark owns and reuses its local buffer across measured calls;
+  this does not describe a production HTTP response buffer.
 
 # Thread safety
 
@@ -49,8 +51,7 @@ only during its offline asset build.
 
 # Testability
 
-Each class is observable: the read-only classes are immutable by type, the
-exclusive response buffer is verifiable by its allocation count
-([attestation](../computations/bench-encode-attestation.md)), and
-shared-for-write is exercised through one transaction per request so a test can
-assert valid-to-valid transitions.
+Read-only data is observed through its API results; database writes are
+transactional during import, while location reads use read-only repeatable-read
+transactions. The encoding-buffer allocation invariant belongs to the
+benchmark attestation, not the serving API.

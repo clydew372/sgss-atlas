@@ -4,7 +4,7 @@ title: Response Encoding
 description: Measured comparison of three ways to assemble the area-list payload; the result informed the response hot-path design.
 tags: [prototype, performance, encoding]
 status: draft
-generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-24T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
 sources:
   - id: harness
     resource: ../../../crates/bench/benches/encode.rs
@@ -25,8 +25,9 @@ How should the API assemble the JSON body for a list of areas? Three candidates:
 * **C — per record:** serialize each area separately and concatenate, the shape
   a per-record loop produces when written without thinking about allocation.
 
-The decision is expensive to reverse because the encoder sits behind every
-endpoint and its signature determines whether callers can stream.
+The benchmark is a standalone prototype in `crates/bench`; it is not wired to
+the API handler. Its interface therefore documents a benchmark choice, not the
+production response-encoding path.
 
 # Numbers
 
@@ -41,17 +42,17 @@ endpoint and its signature determines whether callers can stream.
 
 # Conclusion
 
-* **C is rejected on measurement.** It is reproducibly ~28% slower across every
-  run and allocates 257 times per response. The effect is real, not noise.
-* **A and B are a wash on time** (ratio 1.008, inside the ~10% band where
-  differences are decided on other grounds). The first measurement suggested A
-  was twice as slow; that was a cold-process artefact, and the harness now warms
-  every strategy before timing any of them.
-* **B is chosen on the other ground:** allocations are bounded and reusable.
-  Under concurrency A holds one full response string per in-flight request,
-  while B holds one buffer per worker. B also makes the allocation count an
-  exact, machine-independent invariant the gate can enforce, which A cannot
-  offer.
+* **C is rejected within this benchmark.** In its measured synthetic setup it
+  is about 28% slower and allocates 257 times per response. These figures
+  describe this harness and payload only.
+* **A and B are a wash on measured time** (ratio 1.008, inside the ~10% band
+  where differences are decided on other grounds). The first measurement
+  suggested A was twice as slow; that was a cold-process artefact, and the
+  harness now warms every strategy before timing any of them.
+* **B is selected for the benchmark's allocation property:** the caller-owned
+  buffer has zero measured allocations after warm-up, an exact invariant the
+  attester can enforce. This does not establish that the HTTP route uses B or
+  has zero response-encoding allocations.
 
 # Limits
 
@@ -65,8 +66,7 @@ endpoint and its signature determines whether callers can stream.
 
 # Testability
 
-The chosen strategy's invariant is enforced by
-the encoding attestation: a deliberate one-allocation-per-call regression was
-introduced during the initial prototype validation and the attester failed,
-reporting `200 allocations exceeds baseline 0`, while the timing column reported
-the regression as `ok`.
+The attestation reads one JSON receipt and checks benchmark output against its
+baseline. It demonstrates that the measured buffer strategy violates the
+allocation threshold if an allocation-per-call regression is introduced; it
+does not attest the production HTTP serializer.

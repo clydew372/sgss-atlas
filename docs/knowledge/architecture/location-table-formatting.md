@@ -4,7 +4,7 @@ title: Location Table Formatting
 description: How pinned Bulbapedia source structure determines location-table presentation without supplying encounter facts.
 tags: [architecture, ui, locations, provenance]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-04T23:14:22Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
 sources:
   - id: serving-contract
     resource: dataset-ingestion-and-area-serving.md
@@ -24,6 +24,15 @@ sources:
   - id: encounter-icon-manifest
     resource: ../../../public/encounter-icons/bulbagarden/manifest.json
     title: Bulbagarden table-artwork sources and checksums
+  - id: presentation-assets
+    resource: ../../../src/bulbapediaPresentation.json
+    title: Local Bulbagarden image and palette presentation metadata
+  - id: asset-generator
+    resource: ../../../scripts/download-bulbapedia-table-assets.ts
+    title: Image provenance and local asset verifier
+  - id: maintenance-runbook
+    resource: ../workflow/location-table-presentation-assets.md
+    title: Presentation catalog and asset maintenance commands
 ---
 
 # Presentation boundary
@@ -47,6 +56,14 @@ presentation catalog, not a second encounter extractor or dataset schema.
 
 The producer's separate crosswalk supplies canonical page and section
 identities; this catalog only styles those identities.[^producer-room-identities]
+
+The frontend presentation catalog and locally served artwork are maintained
+separately from producer facts. The exact regeneration commands, cache
+prerequisites, and source/checksum limits are in the
+[presentation asset maintenance runbook](../workflow/location-table-presentation-assets.md).
+The format generator derives from a producer-pinned 143-article inventory and
+revision wikitext cache; it writes this presentation catalog, not the producer's
+crosswalk or encounter dataset.[^format-derivation]
 
 ## Lookup and fallback
 
@@ -75,11 +92,11 @@ followed by Rock Smash, then Headbutt, then the source-ordered non-water section
 Surfing, Fishing, and Special Pokémon. Missing source categories use deterministic order;
 intra-category chart order stays stable. Overlays remain separate method groups
 and their shares are unchanged.
-A source omitting
-time headings may use one header row only when all displayed split rows in that
-chart have three equal, present shares. If any split-time cell within one chart
-is missing or unequal, that chart keeps a Morning/Day/Night header and exact
-cells for each row. The two game columns remain Sacred Gold and Storm Silver.
+A source format that omits time headings collapses to one header row only
+when every split-time row in the rendered table has three present, equal
+shares. A missing or unequal share in any split chart keeps Morning/Day/Night
+columns for the whole rendered table; missing cells render as 0%. The two game
+columns remain Sacred Gold and Storm Silver.
 The exact Bulbapedia availability legend appears as small, bold, left-justified
 text in every table footer, matching the Pallet Town source markup
 (`<small><b>…</b></small>`). This describes the displayed hack-specific

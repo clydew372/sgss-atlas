@@ -1,5 +1,38 @@
 # SGSS Atlas — Update Log
 
+## 2026-10-12
+
+* **Progressive-discovery documentation refactor:** Kept existing concept paths,
+  requirement IDs, and decision outcomes. Made README and bundle/category indexes
+  route by task; added canonical [local startup/import](workflow/local-development.md),
+  [map asset maintenance](workflow/overworld-map-assets.md), and
+  [presentation asset maintenance](workflow/location-table-presentation-assets.md)
+  runbooks. Removed repeated operational detail from entry points and architecture.
+  Isolated historical schema-v4 origin findings in [Producer provenance limits](architecture/producer-provenance-limits.md).
+  Corrected synthetic-versus-production performance claims, generated-versus-visible
+  map regions, table-header scope, OKF path/status semantics, and overstated
+  workflow/validator/reviewer enforcement. No application, schema, dataset,
+  computation contract, or harness behavior changed; no knowledge status promoted.
+  Structural discovery smoke reached all 63 current bundle Markdown files and
+  checked 186 local links, heading anchors, and direct-child index coverage.
+  Format, lint, typecheck, 141 Bun tests, OKF validation (64 files), browser build,
+  and API build passed. Offline checks verified 3,290 map assets, 17 ancillary
+  PNGs/493 palettes, 493 Pokémon sprites, and the 143-article/141-table/101-page
+  format catalog. Actual no-database startup on an isolated port served health,
+  identity, built HTML and assets, and the documented readiness/data 503 responses;
+  the importer rejected a missing argument, and the map builder's CLI help
+  confirmed flags. No database import, destructive map regeneration, remote
+  deployment, or new performance measurement was run. Vite retains its existing
+  large-chunk build warning. Reference reading across the main session and slices:
+  OKF v0.2 §§3–9, 11–12; Wiegers/Beatty *Software Requirements* chs. 3, 10–11, 17;
+  Richards/Ford *Fundamentals of Software Architecture* ch. 21; McConnell *Code
+  Complete* chs. 21, 28–29, 32; Fowler *Refactoring* ch. 3; Beizer-derived *Software
+  Testing* digest chs. 1, 13; Pikus *The Art of Writing Efficient Programs* ch. 12;
+  Tidwell *Designing Interfaces* chs. 2–6, 9; Krug *Don't Make Me Think* chs. 3, 6,
+  9–10, 12; Norman *The Design of Everyday Things* chs. 1, 3–4; and the native
+  contribution contract.
+
+
 
 ## 2026-10-08
 

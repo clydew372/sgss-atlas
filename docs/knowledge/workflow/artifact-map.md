@@ -1,49 +1,47 @@
 ---
 type: Workflow
 title: Artifact Map
-description: Every workflow artifact in this project, its trigger, its mechanism, and its owner.
+description: Project work triggers mapped to the native mechanism, its actual enforcement level, path, and owner.
 tags: [workflow, artifacts]
 status: draft
-generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-22T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
 ---
 
 # Artifacts
 
-Only deltas from the harness baseline are listed. An artifact with no trigger
-across a work item is deleted or demoted, and the decision is recorded.
+The map lists project-specific mechanisms and relevant inherited harness
+roles. A named skill or rule guides the session; it is not automatically a
+CI-enforced check unless the row says so. For completion evidence, use
+[Definition of Done](definition-of-done.md).
 
-| Artifact | Trigger | Mechanism | Path | Owner role |
+| Artifact | Trigger | Mechanism / enforcement | Path | Owner role |
 | --- | --- | --- | --- | --- |
-| Project truth | Always | Injected verbatim into every session | `AGENTS.md` | Main |
-| Reference-first work | Every assigned task or delegated slice | Agent directive plus source-selection procedure | `AGENTS.md`; `docs/knowledge/workflow/reference-reading.md` | Every agent |
-| Requirement elicitation | A new requirement or a vague ask | Skill body, loaded on demand | `.omp/skills/requirement-elicitation/SKILL.md` | Main |
-| Test design | Any behavior change | Skill body | `.omp/skills/test-design/SKILL.md` | Main |
-| Performance budget | A hot path or a performance claim | Skill body | `.omp/skills/performance-budget/SKILL.md` | Main |
-| Design review | A decision that is expensive to reverse | Skill body | `.omp/skills/design-review/SKILL.md` | Main |
-| UI work | Any screen, table, filter, or navigation change | Skill body | `.omp/skills/ui-work/SKILL.md` | Main |
-| Release | Cutting a submission or deploy | Skill body | `.omp/skills/release/SKILL.md` | Main |
-| Debt sweep | Iteration boundary, or the smell list grows | Skill body | `.omp/skills/debt-sweep/SKILL.md` | Main |
-| Producer ROM extraction | Any parser, layout, or extraction change in sibling `sgss-data` | Skill body | `.omp/skills/rom-data-extraction/SKILL.md` | Main |
-| Hot-path invariants | Editing Rust under `crates/` | Rulebook rule, plus the encoding attester in the gate | `.omp/rules/rust-hot-path.md` | Main |
-| Strong types | Editing Rust types | Rulebook rule, plus the `[workspace.lints]` table | `.omp/rules/rust-strong-types.md` | Main |
-| TypeScript names | Editing TypeScript declarations | TTSR rule with `condition` | `.omp/rules/ts-weasel-words.md` | Main |
-| Documentation shape | Editing Rust doc comments | TTSR rule with `condition` | `.omp/rules/rust-doc-shape.md` | Main |
-| Tautological tests | Any new or changed test | Rulebook rule, plus the `domain-reviewer` remit | `.omp/rules/no-tautological-tests.md` | Main |
-| Format boundary | Editing `AGENTS.md`, `.omp/**`, or the bundle | Pre-tool hook, plus the OKF validator | `.omp/hooks/pre/artifact-boundary.ts` | Main |
-| Suppression records | Adding any suppression or baseline entry | TTSR rule with `condition`, plus a bundle record | `.omp/rules/no-suppression-without-record.md` | Main |
-| Data provenance | Any extracted datum | Rulebook rule, plus the `domain-reviewer` remit | `.omp/rules/data-provenance.md` | Main |
-| Domain review | Extraction, encounter, area, or item data changes | Agent definition | `.omp/agents/domain-reviewer.md` | Reviewer |
-| UI review | Any user-interface change | Agent definition | `.omp/agents/ui-reviewer.md` | Reviewer |
-| Gate command | Before every commit | Command definition | `.omp/commands/gate.md` | Main |
-| Sweep command | Iteration boundary | Command definition | `.omp/commands/sweep.md` | Main |
-| Release command | Release | Command definition | `.omp/commands/release.md` | Main |
-| Non-bypassable gate | Every commit | Git hook running the same commands as CI | `.githooks/pre-commit` | Process |
-| Non-bypassable gate | Every push and pull request | CI job | `.github/workflows/ci.yml` | Process |
+| Project truth | Every task | Repository instructions | `AGENTS.md` | Main |
+| Reference-first work | Every task or delegated slice | Agent directive plus source-selection procedure | `AGENTS.md`; `docs/knowledge/workflow/reference-reading.md` | Every agent |
+| Requirement elicitation | New requirement or vague ask | Skill guidance, loaded on demand | `.omp/skills/requirement-elicitation/SKILL.md` | Main |
+| Test design | Behavior change | Skill guidance, loaded on demand | `.omp/skills/test-design/SKILL.md` | Main |
+| Performance budget | Hot path or performance claim | Skill guidance; only the encoding allocation count is attested in the gate | `.omp/skills/performance-budget/SKILL.md`; `.omp/rules/rust-hot-path.md` | Main |
+| Design review | Decision expensive to reverse | Skill guidance, loaded on demand | `.omp/skills/design-review/SKILL.md` | Main |
+| UI work | Screen, map, table, filter, or navigation change | Skill guidance and reviewer role; not automatically run by CI | `.omp/skills/ui-work/SKILL.md`; `.omp/agents/ui-reviewer.md` | Main / reviewer |
+| Release | Course submission, demo, or deployment | Skill and release command checklist; human accepts residual risk | `.omp/skills/release/SKILL.md`; `.omp/commands/release.md` | Main / human |
+| Debt sweep | Iteration boundary, pre-release, or growing smell list | Skill procedure | `.omp/skills/debt-sweep/SKILL.md` | Main |
+| Producer ROM extraction | Parser, layout, or extraction change in sibling `sgss-data` | Extraction skill, applicable to producer work | `.omp/skills/rom-data-extraction/SKILL.md` | Producer owner |
+| Hot-path invariants | Rust change under `crates/` | Rule is review guidance; encoding allocation count has deterministic attestation | `.omp/rules/rust-hot-path.md`; `scripts/bench-attest.ts` | Main / reviewer |
+| Strong types | Rust domain types | Rule guidance; workspace lints enforce language-level restrictions, not domain newtypes | `.omp/rules/rust-strong-types.md`; `Cargo.toml` | Main |
+| TypeScript names | TypeScript declarations | TTSR rule guidance | `.omp/rules/ts-weasel-words.md` | Main |
+| Rust documentation shape | Rust doc comments | TTSR rule guidance | `.omp/rules/rust-doc-shape.md` | Main |
+| Tautological tests | New or changed Rust/TypeScript test | Rule guidance; review is not a universal separate gate | `.omp/rules/no-tautological-tests.md` | Main / reviewer |
+| Format boundary | Writes or edits in `AGENTS.md`, harness files, or bundle | Pre-tool hook blocks specified frontmatter mistakes; OKF validator checks bundle structure and targets | `.omp/hooks/pre/artifact-boundary.ts`; `scripts/okf-validate.ts` | Main |
+| Suppression records | Lint suppression or baseline change | Edit-time rule guidance plus human-maintained record; no ledger parser in the gate | `.omp/rules/no-suppression-without-record.md`; `docs/knowledge/suppressions/` | Main / reviewer |
+| Data provenance | Any extracted datum | Rule and domain-review guidance; producer extraction is outside this repository | `.omp/rules/data-provenance.md`; `.omp/agents/domain-reviewer.md` | Producer owner / reviewer |
+| Domain review | Extraction, encounter, area, or item data changes | Conditional specialist reviewer role; review must be requested by workflow | `.omp/agents/domain-reviewer.md` | Reviewer |
+| Gate command | Before every commit, per project instructions | Invokes the full verification script | `.omp/commands/gate.md`; `.githooks/pre-commit`; `scripts/verify.sh` | Main |
+| Local pre-commit hook | Clones where `core.hooksPath=.githooks` is configured | Runs verification; not activated automatically by the hook file itself | `.githooks/pre-commit` | Process |
+| CI gate | Pushes, pull requests, and manual dispatch | Runs verification workflow | `.github/workflows/ci.yml`; `scripts/verify.sh` | Process |
 
 # Recorded assumption
 
-Provider diversity across the review roles depends on the global model
-allocation, which this project does not configure. If the harness resolves
-`reviewer` and `domain-reviewer` to the same model family as the authoring
-session, the independence claim weakens to fresh-context review only. This is
-recorded as an assumption rather than enforced here.
+Reviewer roles use fresh contexts, but the repository does not configure model
+provider diversity. A role's availability or trigger does not prove it ran;
+record actual review findings separately when review was requested.
+

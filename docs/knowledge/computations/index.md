@@ -1,12 +1,12 @@
 # Computations
 
-These concepts define reproducible procedures and their attesters; run them
-with the documented inputs rather than improvising values.
+Run these documented procedures with their stated inputs; attesters determine
+which measurements are enforced and which remain informational.
 
-# API performance
+# Area API
 
-* [Area Detail HTTP Attestation](bench-area-api-attestation.md) - local end-to-end p95 measurement for populated area detail; deployment latency is not established.
+* [Area Detail HTTP Attestation](bench-area-api-attestation.md) - repeatable local p95 check for populated area detail; no deployment latency claim.
 
-# Encoding
+# Response encoding
 
-* [Encoding Attestation](bench-encode-attestation.md) - sanctioned response-encoding measurements and allocation-baseline check.
+* [Encoding Attestation](bench-encode-attestation.md) - synthetic area-list encoding metrics and deterministic allocation-baseline check.
