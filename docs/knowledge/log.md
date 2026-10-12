@@ -2,6 +2,37 @@
 
 ## 2026-10-12
 
+* **Minimal map UI:** Replaced double frames, bevels and the ball emblem with
+  compact single-border panels; VT323 remains only on site identity. Combined
+  Areas and active time, made the selected location the detail heading, removed
+  redundant headings/gesture prose, shortened status/tooltips and retained
+  publication and slot-share qualifiers. R-03 AC-13 owns the fit criteria.
+  Built and exercised the existing paired-data API at :8080; launched Axum
+  without a database at :8081 for real failure/Retry feedback. A new configured
+  startup rejected local PostgreSQL credentials; no database changes were made.
+  Desktop 1440×900 and mobile 320×740 checks covered area/interior selection,
+  four time modes, native labelled controls, local table scrolling, disclosure
+  Escape/focus return, skip-target focus and keyboard region activation.
+  Unpublished Lavender Town retained Route 29; Sprout Tower disabled Locate.
+  Time-only and Locate changes made no API requests. Controlled empty/delayed
+  publication responses preserved the map, disabled Locate and avoided repeated
+  per-hack empty messages. At 320×480 with 200% text, navigation/toolbar did not
+  overlap and chrome scrolled locally without document-width overflow.
+  UI reviewer inspected parent-captured running screenshots (its tools could not
+  drive a browser) and found overlapping fixed attribution. Moved full credits
+  and the Leaflet link into a native info disclosure inside the legend; keyboard
+  opening/closing and link visibility inside the locally scrolled panel passed.
+  Reviewer desktop/mobile recheck found no remaining concrete defect.
+  Domain reviewer approved shortened publication/rate copy, with static-review
+  limits. Frontend gate passed format, lint, typecheck, 143 tests and validation
+  of 64 OKF files; production build passed with the large-chunk warning.
+  Read Krug *Don't Make Me Think* 3/5, Tidwell *Designing Interfaces* 4, Norman
+  *The Design of Everyday Things* 3, Wiegers/Beatty *Software Requirements* 11,
+  McConnell *Code Complete* 5, Beizer *Software Testing Techniques* 11 and
+  Fowler *Refactoring* 3. Scoped sweep removed obsolete decorative/gesture CSS
+  and updated superseded presentation records. No recurring structural smell,
+  new suppression, performance claim, permanent test, import or commit.
+
 * **Game-inspired map exploration:** Added CSS-drawn ivory/blue dialogue frames,
   a decorative ball emblem, locally served SIL-OFL VT323 identity/headings,
   bevelled controls and interaction-triggered pressed feedback. Native controls,

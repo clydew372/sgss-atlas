@@ -31,6 +31,9 @@ sources:
   - id: playful-map-request
     resource: "scope: human request in the 2026-10-12 Atlas session; no durable source artifact"
     title: A more playful interactive map with game-like font and windows, grounded in design references
+  - id: minimal-ui-request
+    resource: "scope: human request in the 2026-10-12 Atlas session; no durable source artifact"
+    title: Minimalistic UI with the absolute minimum visible text
 ---
 
 # Requirement
@@ -60,13 +63,13 @@ its tables scroll locally rather than enlarging the page. Activating an eligible
 map region or choosing an Area MUST open that area's detail. Closing a panel
 MUST retain selection, time view and map position, and provide a way to reopen it.
 The conventional Area selector MUST retain access to interiors and other
-locations not represented on the overworld. The labelled **Areas & time**
-disclosure MUST expose Morning, Day, Night, and Compare all times as peers,
-initially Day; the active time MUST remain visible when the controls are closed.
+locations not represented on the overworld. The labelled **Areas** disclosure
+MUST expose Morning, Day, Night, and All times as peers, initially Day; the
+active time MUST remain visible in its closed button.
 Selecting a period MUST update the selected area's published split-time rows
 and their levels, shares, and hack labels without a new request or map reset.
 All-day methods remain visible; unknown source time literals remain explicitly
-qualified rather than interpreted as a period. Compare all times restores the
+qualified rather than interpreted as a period. All times restores the
 complete existing three-period tables. The chosen view MUST survive area
 changes and retries and MUST be named above the detail content.
 
@@ -74,10 +77,10 @@ This is a presentation filter, not an encounter-model or game-clock change.
 It MUST NOT recolor map tiles, change region eligibility, infer in-game
 unavailability, pool rates, or regroup floors using a partial time projection.
 
-The map's supporting windows MUST evoke the game's dialogue/menu presentation
-without replacing native controls or altering encounter-table source formatting.
-Retro typography MUST be limited to identity and headings; controls, status and
-data MUST retain readable system type. A **Find selected area** action MUST frame
+The map's supporting windows MUST use minimal, single-border panels without
+decorative emblems, bevels, repeated section titles or gesture instructions.
+Retro typography MAY remain on site identity only; controls, status, headings and
+data MUST retain readable system type. A **Locate** action MUST frame
 all matching visible region rings without changing area, encounter time, detail
 visibility or fetching data. It MUST be disabled when the selection has no
 visible region. Region datatips MUST identify the location and distinguish
@@ -119,8 +122,14 @@ Use distinct evidence for the offline artifact and browser behavior:
 | AC-5 | Regions are keyboard-operable with visible focus, accessible names and pressed state. Encounter availability is distinguished by outline style and text as well as color, and a skip link bypasses the map. | Running browser keyboard and screen-reader-name inspection. |
 | AC-6 | Users can pan, zoom, and reset to the whole map; it remains usable at 320 px width and on touch without hover. | Running browser at 320 px and desktop widths; touch activation without hover. |
 | AC-7 | The map's bounds match the browser viewport, with no page-level horizontal overflow at desktop and 320 px. Floating Area/time controls and a dismissible detail panel retain non-overworld selection, local table scrolling, visible selection/time/legend and keyboard opening/closing; selecting an eligible area opens its detail without remounting the map. | Running browser at desktop and 320 px; route/cave/tower selection, time changes, panel toggles, Escape and skip-target focus. |
-| AC-8 | A labelled keyboard-operable selector starts at Day; Morning/Night immediately update the detail, Compare all times restores three-period comparison, and an area change or retry retains the chosen view without resetting the map or fetching for a time-only change. | Running browser: Day → Morning → Night → area change → Compare; inspect active choice, detail period, viewport and requests. |
+| AC-8 | A labelled keyboard-operable selector starts at Day; Morning/Night immediately update the detail, All times restores three-period comparison, and an area change or retry retains the chosen view without resetting the map or fetching for a time-only change. | Running browser: Day → Morning → Night → area change → All times; inspect active choice, detail period, viewport and requests. |
 | AC-9 | A selected period displays exact published levels, shares and hack labels, excluding nonselected-only rows but retaining published zero and all-day rows; unknown time literals remain qualified, and no matching rows gives publication-scoped feedback. Floor grouping and missing/empty/source states remain based on the complete source. | Compare scoped API values with the browser; paired-hack, level-change, zero, unknown-time and filtered-empty renderer regressions derived from the [area encounter model](../models/area-encounters.md). |
-| AC-10 | Dialogue-like frames and retro identity/headings coexist with native labelled controls and system-font tables/status; site, section, selection, time, zoom and legend remain available without overlapping controls, using local scrolling when short screens or enlarged text cannot fit the chrome. | Running browser typography, focus, contrast and hierarchy inspection at desktop, 320 px and enlarged text. |
-| AC-11 | Whole map → Find selected area frames every selected ring without changing selection/time/detail or fetching; interior/loading/empty/failed selections disable Find selected area. | Running browser transition checks against the served location index and network log. |
+| AC-10 | Minimal single-border panels retain native labelled controls and system-font tables/status; site, selection, time, zoom and legend remain available without overlapping controls, using local scrolling when short screens or enlarged text cannot fit the chrome. | Running browser typography, focus, contrast and hierarchy inspection at desktop, 320 px and enlarged text. |
+| AC-11 | Whole map → Locate frames every selected ring without changing selection/time/detail or fetching; interior/loading/empty/failed selections disable Locate. | Running browser transition checks against the served location index and network log. |
 | AC-12 | Hover/focus datatips identify a region and its available action; touch/Enter/Space still selects or reports no publication; new visual feedback has no autonomous animation and reduced motion disables animated framing. | Running browser pointer, keyboard, touch and reduced-motion inspection. |
+| AC-13 | Closed browse controls show only site identity and an Areas button with active time; opening them reveals labelled area/time controls and publication versions without a repeated title. Detail shows the selected location and time once above its tables. Map chrome omits gesture prose and duplicate detail actions; its legend and publication/rate qualifiers remain concise and explicit. Map credits remain reachable in an info disclosure without overlapping controls. | Real-data desktop and 320 px screenshots; keyboard browse/detail/credit transitions and published, off-map, loading, empty and failed status inspection. |
+
+The [area encounter model](../models/area-encounters.md#browser-state-graph)
+and [map presentation architecture](../architecture/overworld-map.md) derive
+the preserved state and layout obligations. The minimal-text change is
+presentation-only: no new data, map assets, API, gameplay or performance claim.

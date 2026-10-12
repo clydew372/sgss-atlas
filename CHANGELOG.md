@@ -2,6 +2,17 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-12 — Minimize map UI chrome and text
+
+* Replaced decorative frames, bevels and the ball emblem with compact,
+  single-border panels. Kept retro type only on site identity.
+* Combined Areas and active time; removed redundant map/detail headings and
+  gesture instructions. Shortened status, tooltip and encounter-legend copy
+  without changing publication or slot-share meaning.
+* Retained all filters, map controls, interior access, keyboard navigation and
+  encounter tables. Map credits disclose inside the legend instead of
+  overlapping narrow-screen controls.
+
 ## 2026-10-12 — Refactor documentation discovery
 
 * Made README and OKF indexes task-oriented while preserving concept paths and

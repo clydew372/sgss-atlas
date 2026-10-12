@@ -604,9 +604,8 @@ function EncounterCharts({
               <td colSpan={columnCount}>
                 <small>
                   <strong>
-                    SG/SS identifies a published encounter row for that game in this view. SG/SS —
-                    means no matching row is published, not confirmed in-game unavailability. Rates
-                    are published slot shares, not encounter frequency.
+                    SG/SS: row published. —: no matching row, not confirmed in-game absence. Rates:
+                    slot shares, not encounter frequency.
                   </strong>
                 </small>
               </td>

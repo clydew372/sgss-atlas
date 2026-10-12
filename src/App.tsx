@@ -16,7 +16,7 @@ const TIME_VIEWS = [
   { value: "morning", label: "Morning" },
   { value: "day", label: "Day" },
   { value: "night", label: "Night" },
-  { value: "compare", label: "Compare all times" },
+  { value: "compare", label: "All times" },
 ] as const;
 
 function EncounterDetailSection({
@@ -37,20 +37,24 @@ function EncounterDetailSection({
     <section className="encounter-panel" aria-labelledby="detail-heading">
       <div className="encounter-panel-heading">
         <h2 id="detail-heading" tabIndex={-1}>
-          Wild Pokémon
+          {choice === null ? (
+            "Encounters"
+          ) : choice.kind === "page" ? (
+            <a href={choice.page.permalink}>{choice.page.canonical_title}</a>
+          ) : (
+            `${choice.area.rom_name} — Zone ${String(choice.area.id)}`
+          )}
         </h2>
         <p className="time-view-summary" role="status">
-          {timeView === "compare"
-            ? "Morning · Day · Night comparison"
-            : `${TIME_VIEWS.find((view) => view.value === timeView)?.label} encounters`}
+          {TIME_VIEWS.find((view) => view.value === timeView)?.label}
         </p>
       </div>
       {choice !== null && ready === null && detailState.kind !== "failed" && (
-        <p role="status">Loading encounter tables…</p>
+        <p role="status">Loading encounters…</p>
       )}
       {choice !== null && detailState.kind === "failed" && (
         <p role="alert">
-          Could not load this area: {detailState.message}{" "}
+          Encounters unavailable: {detailState.message}{" "}
           <button type="button" onClick={onRetry}>
             Retry
           </button>
@@ -58,13 +62,6 @@ function EncounterDetailSection({
       )}
       {choice !== null && ready !== null && (
         <div className="area-detail">
-          <h3>
-            {choice.kind === "page" ? (
-              <a href={choice.page.permalink}>{choice.page.canonical_title}</a>
-            ) : (
-              `${choice.area.rom_name} — Zone ${String(choice.area.id)}`
-            )}
-          </h3>
           {choice.kind === "page" && ready.kind === "page" && (
             <PageCharts
               groups={ready.groups}
@@ -171,13 +168,7 @@ export function App(): React.JSX.Element {
       </a>
       <div className="map-navigation map-overlay">
         <header className="site-header">
-          <div className="site-brand">
-            <span className="atlas-emblem" aria-hidden="true" />
-            <div>
-              <p className="site-name">SGSS Atlas</p>
-              <h1>Interactive map</h1>
-            </div>
-          </div>
+          <h1 className="site-name">SGSS Atlas</h1>
           <button
             ref={browseButtonRef}
             type="button"
@@ -187,12 +178,10 @@ export function App(): React.JSX.Element {
               setControlsOpen((open) => !open);
             }}
           >
-            Areas &amp; time <span aria-hidden="true">{controlsOpen ? "▴" : "▾"}</span>
+            Areas · {TIME_VIEWS.find((view) => view.value === timeView)?.label}{" "}
+            <span aria-hidden="true">{controlsOpen ? "▴" : "▾"}</span>
           </button>
         </header>
-        <p className="active-time">
-          Johto &amp; Kanto · {TIME_VIEWS.find((view) => view.value === timeView)?.label}
-        </p>
         <section
           id="browse-controls"
           aria-labelledby="browse-heading"
@@ -204,7 +193,9 @@ export function App(): React.JSX.Element {
             }
           }}
         >
-          <h2 id="browse-heading">Browse an area</h2>
+          <h2 id="browse-heading" className="sr-only">
+            Areas &amp; time
+          </h2>
           <div className="controls">
             <label>
               Area
@@ -226,7 +217,7 @@ export function App(): React.JSX.Element {
               </select>
             </label>
             <fieldset className="time-controls">
-              <legend>Encounter time</legend>
+              <legend>Time</legend>
               <div className="time-options">
                 {TIME_VIEWS.map((view) => (
                   <label key={view.value} className="time-option">
@@ -248,51 +239,43 @@ export function App(): React.JSX.Element {
           {datasets.length > 0 && (
             <p className="dataset-summary">
               {datasets
-                .map(
-                  (dataset) =>
-                    `${hackName(dataset.game.hack)} version ${dataset.game.hack_version}`,
-                )
+                .map((dataset) => `${hackName(dataset.game.hack)} v${dataset.game.hack_version}`)
                 .join(" · ")}
             </p>
           )}
         </section>
         <div className="feedback" aria-live="polite">
-          {datasetState.kind === "loading" && <p role="status">Loading published datasets…</p>}
+          {datasetState.kind === "loading" && <p role="status">Loading data…</p>}
           {datasetState.kind === "failed" && (
             <p role="alert">
-              Could not load published datasets: {datasetState.message}{" "}
+              Data unavailable: {datasetState.message}{" "}
               <button type="button" onClick={retry}>
                 Retry
               </button>
             </p>
           )}
           {datasetState.kind === "ready" && datasets.length === 0 && (
-            <p role="status">No published datasets are available.</p>
+            <p role="status">No data published.</p>
           )}
           {datasetState.kind === "ready" &&
+            datasets.length > 0 &&
             HACKS.filter((hack) => !datasets.some((dataset) => dataset.game.hack === hack)).map(
               (hack) => (
                 <p role="status" key={hack}>
-                  No published dataset is available for {hackName(hack)}.
+                  {hackName(hack)}: no data published.
                 </p>
               ),
             )}
-          {locationState.kind === "loading" && (
-            <p role="status">Loading encounter-bearing areas…</p>
-          )}
+          {locationState.kind === "loading" && <p role="status">Loading areas…</p>}
           {locationState.kind === "failed" && (
             <p role="alert">
-              Could not load areas: {locationState.message}{" "}
+              Areas unavailable: {locationState.message}{" "}
               <button type="button" onClick={retry}>
                 Retry
               </button>
             </p>
           )}
-          {locationsReady && choices.length === 0 && (
-            <p role="status">
-              No areas with published encounter slots are available in the published datasets.
-            </p>
-          )}
+          {locationsReady && choices.length === 0 && <p role="status">No encounters published.</p>}
         </div>
       </div>
       <section className="overworld-section" aria-label="Overworld map">
@@ -326,10 +309,7 @@ export function App(): React.JSX.Element {
             else showDetail();
           }}
         >
-          <span className="menu-pointer" aria-hidden="true">
-            {detailOpen ? "▾" : "▸"}
-          </span>{" "}
-          {detailOpen ? "Close wild Pokémon" : "Wild Pokémon"}
+          Encounters <span aria-hidden="true">{detailOpen ? "▾" : "▸"}</span>
         </button>
         <div
           id="encounter-drawer"

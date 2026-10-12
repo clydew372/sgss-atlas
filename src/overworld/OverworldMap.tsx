@@ -144,6 +144,7 @@ export function OverworldMap({
     const map = L.map(container, {
       crs: L.CRS.Simple,
       zoomControl: false,
+      attributionControl: false,
       keyboard: true,
       scrollWheelZoom: true,
       // The map is far wider than tall; quarter-step zoom lets the whole map fit.
@@ -185,7 +186,6 @@ export function OverworldMap({
       noWrap: true,
       bounds,
       className: "overworld-tile",
-      attribution: ATTRIBUTION,
     }).addTo(map);
     const observer = new ResizeObserver(() => {
       map.invalidateSize({ pan: false });
@@ -270,9 +270,7 @@ export function OverworldMap({
           label.textContent = target.label;
           const action = document.createElement("span");
           action.className = "overworld-tooltip-action";
-          action.textContent = noEncounters
-            ? "No wild encounters published"
-            : "View wild Pokémon ▸";
+          action.textContent = noEncounters ? "No encounters published" : "Encounters ▸";
           tip.append(label, action);
           polygon.bindTooltip(tip, {
             direction: "top",
@@ -370,21 +368,21 @@ export function OverworldMap({
       animate: animate(),
     });
   };
-  const showing = selectedLabel === null ? "" : `; still showing ${selectedLabel}`;
+  const showing = selectedLabel === null ? "" : ` · Selected: ${selectedLabel}`;
   const status =
     regionStatus === "loading"
       ? "Loading map regions…"
       : regionStatus === "failed"
-        ? "Map regions are unavailable. Use Retry in the Areas & time panel."
+        ? "Regions unavailable. Retry in Areas."
         : regionStatus === "empty"
-          ? "No published datasets, so the map has no regions."
+          ? "No regions published."
           : empty !== null
-            ? `${empty.label} has no published wild encounters${showing}.`
+            ? `${empty.label}: no encounters published${showing}.`
             : selectedTarget !== null
-              ? `Selected: ${selectedTarget.label}`
+              ? selectedTarget.label
               : selectedLabel !== null
-                ? `${selectedLabel} is not an overworld region; its encounters are shown in the Wild Pokémon panel.`
-                : "Select a region to view its published wild encounters.";
+                ? `${selectedLabel} · Off-map`
+                : "Select an area.";
 
   return (
     <div className="overworld-map-section">
@@ -421,13 +419,13 @@ export function OverworldMap({
           title="100% is the native map tile scale"
           aria-live="polite"
         >
-          Zoom {zoomLimits.percent}%
+          {zoomLimits.percent}%
         </span>
       </div>
       <div className="overworld-map-info map-overlay">
-        <p className="overworld-legend">
+        <div className="overworld-legend">
           <span className="overworld-legend-item">
-            <span className="overworld-legend-line" aria-hidden="true" /> Wild encounters published
+            <span className="overworld-legend-line" aria-hidden="true" /> Published
           </span>
           <span className="overworld-legend-item">
             <span className="overworld-legend-line overworld-legend-dashed" aria-hidden="true" />{" "}
@@ -437,28 +435,33 @@ export function OverworldMap({
             <span className="overworld-legend-line overworld-legend-selected" aria-hidden="true" />{" "}
             Selected
           </span>
-        </p>
-        <p className="overworld-gesture-hint">
-          Drag to pan; use the zoom buttons or pinch to zoom.
-        </p>
+          <details className="map-credits">
+            <summary aria-label="Map credits" title="Map credits">
+              <span aria-hidden="true">ⓘ</span>
+            </summary>
+            <p>
+              {ATTRIBUTION} · <a href="https://leafletjs.com">Leaflet</a>
+            </p>
+          </details>
+        </div>
         <p className="overworld-map-status" role="status" aria-live="polite">
-          {status}
-          {ready && empty === null && selectedLabel !== null && (
-            <>
-              {" "}
-              <button type="button" className="text-button" onClick={onShowDetail}>
-                Show wild Pokémon
-              </button>
-            </>
+          {ready && empty === null && selectedLabel !== null && !detailOpen ? (
+            <button type="button" className="text-button" onClick={onShowDetail}>
+              {status}
+            </button>
+          ) : (
+            status
           )}
         </p>
         <button
           type="button"
           className="find-area-button"
+          aria-label="Locate selected area"
+          title="Locate selected area"
           disabled={selectedTarget === null}
           onClick={findSelectedArea}
         >
-          Find selected area
+          Locate
         </button>
       </div>
     </div>
