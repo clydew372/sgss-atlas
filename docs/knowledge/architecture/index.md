@@ -18,7 +18,7 @@ transitions; [workflow runbooks](../workflow/) own operational commands.
 
 # Design review
 
-* [Testability Provisions](testability-provisions.md) - what architecture concepts must state to keep relevant inputs controllable and outcomes observable.
+* [Testability Provisions](testability-provisions.md) - inputs, outputs, reset, and seams architecture concepts must explain; the validator checks heading presence only.
 * [Foreclosure List](foreclosure-list.md) - optimizations preserved or surrendered by the design, and the mechanisms that detect those choices.
 
 * [Performance Budget](performance-budget.md) - metrics, thresholds, and evidence status for each measured hot path; synthetic benchmarks are not production guarantees.

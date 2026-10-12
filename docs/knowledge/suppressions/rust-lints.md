@@ -4,8 +4,27 @@ title: Rust Lint Suppressions
 description: Every allowance in the Rust lint configuration and in source, with the reason it is justified.
 tags: [suppression, rust, lint]
 status: draft
-reason: Each entry below suppresses exactly one lint in exactly one place, because the alternative is either unfixable or worse than the lint it silences. No rule family is disabled project-wide.
-generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
+reason: Each expectation names individual lints and justified locations. Rows group repeated parent-only visibility expectations; they do not permit a blanket source-level allowance.
+generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
+sources:
+  - id: lint-config
+    resource: ../../../Cargo.toml
+    title: Workspace lint levels and allowances
+  - id: area
+    resource: ../../../crates/api/src/area.rs
+    title: Area handler visibility and disposable-schema regression expectations
+  - id: location
+    resource: ../../../crates/api/src/area/location.rs
+    title: Location query, response, and handler visibility expectations
+  - id: projection
+    resource: ../../../crates/api/src/area/projection.rs
+    title: Parent-visible response projection
+  - id: errors
+    resource: ../../../crates/api/src/error.rs
+    title: Parent-visible API errors and fallback
+  - id: benchmark
+    resource: ../../../crates/bench/benches/encode.rs
+    title: Benchmark receipt output expectations
 ---
 
 # Lint-table allowances
@@ -19,7 +38,8 @@ generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
 | Expectation | Location | Reason |
 | --- | --- | --- |
 | `clippy::print_stdout`, `clippy::print_stderr` | `crates/bench/benches/encode.rs` | A benchmark harness reports its receipt and its failures on the standard streams; production code is still banned from printing. |
-| `clippy::redundant_pub_crate` | `crates/api/src/area.rs` (`location` module declaration) | The crate root must name the child module's handlers; `pub` is rejected by `unreachable_pub`. |
+| `clippy::redundant_pub_crate` | `crates/api/src/area.rs`: query/response types and handlers; `crates/api/src/area/location.rs`: query/response types and handlers; `crates/api/src/area/projection.rs`: response projection; `crates/api/src/error.rs`: error type and API fallback | These items are exposed to their parent within the API binary, not publicly reachable from a library; each expectation carries the parent-only visibility reason. |
+| `clippy::too_many_lines` | `crates/api/src/area.rs`: disposable-schema regression test | One regression proves import replacement, read states, identity switching, and rollback together against an isolated schema. |
 
 # Rules
 

@@ -4,19 +4,30 @@ title: Version Endpoint
 description: Decision table and obligations for `GET /api/version`.
 tags: [model, decision-table, service-identity]
 status: draft
-generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-24T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
 sources:
   - id: requirement
     resource: /requirements/r01-version-endpoint.md
     title: R-01 Service Identity Endpoint
+  - id: decoder
+    resource: ../../../crates/domain/src/lib.rs
+    title: Commit-domain decoding and identity payload
+  - id: build-metadata
+    resource: ../../../crates/domain/build.rs
+    title: Build-time git commit capture
 ---
+# Start here
+
+The [R-01 acceptance table](../requirements/r01-version-endpoint.md#acceptance)
+is the contract. The table below partitions build metadata; the endpoint does
+not read git or environment state per request.
 
 # Model
 
 The endpoint reports which build answered the request. The interesting part is
 not the happy path but the boundary: what a build reports when it has no git
-metadata, which happens for a tarball build, a container build without the
-repository, or a shallow clone.
+metadata, for example a source tarball or a build without `.git`. A shallow
+clone still has a `HEAD` and can provide its current commit.
 
 A decision table, because the behaviour is rule-heavy and the rules are easy to
 get subtly wrong.

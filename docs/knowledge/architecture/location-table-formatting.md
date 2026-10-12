@@ -57,13 +57,9 @@ presentation catalog, not a second encounter extractor or dataset schema.
 The producer's separate crosswalk supplies canonical page and section
 identities; this catalog only styles those identities.[^producer-room-identities]
 
-The frontend presentation catalog and locally served artwork are maintained
-separately from producer facts. The exact regeneration commands, cache
-prerequisites, and source/checksum limits are in the
-[presentation asset maintenance runbook](../workflow/location-table-presentation-assets.md).
-The format generator derives from a producer-pinned 143-article inventory and
-revision wikitext cache; it writes this presentation catalog, not the producer's
-crosswalk or encounter dataset.[^format-derivation]
+The presentation catalog and locally served artwork are maintained separately
+from producer facts. Their commands, cache prerequisites, and source/checksum
+limits are in the [asset maintenance runbook](../workflow/location-table-presentation-assets.md).
 
 ## Lookup and fallback
 
@@ -77,11 +73,10 @@ subareas: it uses the article's land infobox theme, not a guessed
 Peak/Desert/Wetland. Unknown page/revision and no-HGSS-table cases use
 `Catch/header`'s road default.
 
-Displayed section headings use the actual floor label when a source section
-qualifies that floor with extra text (for example, `1F before rival battle`).
-The complete producer heading path remains the section identity and format
-lookup input. The `Layout` section label is omitted from all visible table
-section paths; the underlying path remains unchanged.
+Displayed section headings use the actual floor label when a source section adds
+qualifying text (for example, `1F before rival battle`). The full producer
+heading path remains the section identity and lookup input; the `Layout` label
+is omitted from visible paths.
 
 ## Rendering
 

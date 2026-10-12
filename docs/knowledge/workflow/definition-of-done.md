@@ -4,7 +4,20 @@ title: Definition of Done
 description: Completion evidence by change class; use the project gate and release contract rather than duplicating command lists.
 tags: [workflow, done, verification]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
+sources:
+  - id: instructions
+    resource: ../../../AGENTS.md
+    title: Project verification and human gates
+  - id: verification
+    resource: ../../../scripts/verify.sh
+    title: Executable full verification sequence
+  - id: test-design
+    resource: ../../../.omp/skills/test-design/SKILL.md
+    title: Model-derived obligations and permanent-test policy
+  - id: bundle-policy
+    resource: okf-policy.md
+    title: Documentation ownership and maintenance checks
 ---
 
 # Completion by change class
@@ -12,6 +25,11 @@ generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
 A work item ends when its acceptance criteria are met and its obligations are
 shown with evidence. Apply the relevant class below; behavior changes use the
 model-derived obligations from the [test-design skill](../../../.omp/skills/test-design/SKILL.md).
+
+Choose [investigation](#spike--investigation), [bugfix](#bugfix),
+[behavior change](#feature--behavior-change), [refactor](#refactor-only),
+[documentation](#knowledge--docs-only), or [release](#release), then record
+the [checks actually exercised](#commit-gate-and-evidence).
 
 ## Spike / investigation
 
@@ -53,6 +71,11 @@ model-derived obligations from the [test-design skill](../../../.omp/skills/test
   work item. The validator checks index links, direct-concept coverage, and log
   heading order; reviewers check whether summaries, routes, and entries are
   accurate and current.
+* Current claims cite implementation or a named source; historical measurements
+  and known limitations remain scoped. Structural validation does not verify
+  source truth or authorize a `draft` → `stable` promotion.
+* Traverse entry-point and section links, and smoke-check changed runnable
+  instructions under the [Bundle Policy](okf-policy.md#maintenance-and-ownership).
 
 ## Release
 
@@ -64,7 +87,8 @@ model-derived obligations from the [test-design skill](../../../.omp/skills/test
 
 Before committing, run the full project gate and obtain the human approval
 required by [AGENTS.md](../../../AGENTS.md). The command list and actual script
-are maintained in the [gate command](../../../.omp/commands/gate.md); do not treat
+are maintained in [scripts/verify.sh](../../../scripts/verify.sh), invoked by the
+[gate command](../../../.omp/commands/gate.md) and pre-commit hook. Do not treat
 this concept as a substitute for that executable contract. A green command
 result is evidence only for the checks it actually runs. The UI review, review
 findings, evidence about user-facing behavior, and human judgments remain

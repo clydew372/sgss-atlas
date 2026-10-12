@@ -2,6 +2,18 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-12 — Align OKF discovery and source contracts
+
+* Added focused task and section routes across the existing OKF v0.2 bundle;
+  preserved concept paths, requirement IDs, and knowledge-review statuses.
+* Consolidated command and role configuration ownership. Corrected stale API
+  errors, build-metadata assumptions, map raster claims, suppression records,
+  and claims about what the gate or reviewers enforce.
+* Added concrete implementation sources and repaired source-label joins.
+  Documented the fixed encoder workload instead of nonexistent runtime knobs;
+  kept historical performance evidence separate from production guarantees.
+* Application code, data, assets, benchmark executables, and baselines are unchanged.
+
 ## 2026-10-12 — Preserve crisp overworld pixels
 
 * Removed jittered Gaussian film reconstruction from the offline renderer;

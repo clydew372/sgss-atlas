@@ -10,7 +10,7 @@ When revisiting one, use its enforcement mechanism or record a superseding decis
 * [Same-turn implement-and-verify over oracle-first staging](d04-oracle-first-vs-same-turn-verify.md) - write the oracle before the fix and verify within the same work item.
 * [Requirements as machine-consumable concepts](d06-requirements-as-concepts.md) - represent requirements as typed, linked OKF concepts.
 * [Per-change loop over agile ceremony](d07-agile-ceremony-vs-per-change-loop.md) - work proceeds in verified changes with explicit human gates.
-* [Context budget bounds documentation depth](d09-documentation-depth-vs-context-budget.md) - concepts state contracts and link to detail.
+* [Context budget bounds documentation depth](d09-documentation-depth-vs-context-budget.md) - brief contracts and section routes disclose detail without dropping criteria or provenance.
 * [OKF bundle vs harness artifact boundary](d19-knowledge-format-boundary.md) - OKF frontmatter belongs in `docs/knowledge/`; harness artifacts retain their native formats.
 
 # Architecture, code, and performance
@@ -18,7 +18,7 @@ When revisiting one, use its enforcement mechanism or record a superseding decis
 * [Structural review independence](d05-structural-review-independence.md) - use fresh-context reviewer roles to challenge implementation assumptions.
 * [Recorded decisions over rederivation](d08-adr-authority-vs-rederivation.md) - follow recorded decisions or supersede them explicitly.
 * [Max-strictness with recorded, scoped relief](d11-strictness-vs-legacy-code.md) - keep strict gates and record narrow, justified exceptions.
-* [Metrics as attention allocators](d12-metrics-as-attention-allocators.md) - metrics guide attention; only deterministic attested metrics gate.
+* [Metrics as attention allocators](d12-metrics-as-attention-allocators.md) - measurements guide review; configured lint limits and attested metrics have distinct gates.
 * [Performance decided at design stage](d13-design-stage-performance.md) - choose performance-relevant structures before implementation.
 * [Memory safety over undefined behaviour](d14-undefined-behaviour-vs-memory-safety.md) - no speed claim justifies unsafe behavior.
 * [Simplicity unless the budget demands complexity](d15-complexity-vs-simplicity.md) - prefer simpler designs until an attested budget shows they fail.

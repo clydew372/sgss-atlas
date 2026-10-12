@@ -4,7 +4,7 @@ title: Reference corpus audit
 description: Coverage matrix distilling seven audited reference corpora and one commit-contract source into claims kept, already enforced, or deliberately omitted for SGSS Atlas.
 tags: [audit, reference]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
 sources:
   - id: req
     resource: "scope: authoring-workstation corpus digest; outside this repository at /home/clydew372/MEGA/library/books/software-requirements/SUMMARY.md"
@@ -43,6 +43,15 @@ the cited source. Skills, rules, hooks, and agent definitions use the harness
 discovery and TTSR engines; the project-specific delta is their content, not
 the engine.
 
+# Choose a work area
+
+Use [Reference-First Work](../workflow/reference-reading.md) to select actual
+chapters; this audit is a claim-to-mechanism map, not a replacement for reading.
+Open only the relevant matrix: [requirements](#requirements),
+[architecture](#architecture), [construction](#construction),
+[testing](#testing), [refactoring](#refactoring), [UI/UX](#uiux),
+[performance](#performance), or [commits](#commit-contract).
+
 ## Requirements
 
 | Claim worth keeping | Already enforced by harness? (cite mechanism) | Delta | Enforcement mechanism | Path | Or: deliberately omitted + why |
@@ -67,8 +76,8 @@ the engine.
 
 | Claim worth keeping | Already enforced by harness? (cite mechanism) | Delta | Enforcement mechanism | Path | Or: deliberately omitted + why |
 |---|---|---|---|---|---|
-| Design is an explicit activity whose single job is managing complexity; boundaries and the API contract are sketched before coding | YES — scope, research, and decompose precede implement | DELETED | AGENTS.md line | AGENTS.md | — |
-| Cohesion and complexity (nesting, decision points), not line counts, size routines; complexity metrics flag the worst offenders for review, they do not gate | NO | KEPT | config key | clippy.toml | — |
+| Design is an explicit activity whose job is managing complexity; relevant boundaries and contracts are considered before coding | PARTLY — instructions require reading binding knowledge; the design-review skill supplies the explicit design procedure for significant changes | KEPT | agent instructions and skill guidance | `AGENTS.md`; `.omp/skills/design-review/SKILL.md` | — |
+| Cohesion and complexity, not line counts alone, guide routine design | PARTLY — `clippy.toml` labels thresholds review triggers, while selected deny-level lints such as `too_many_lines` do fail the gate | KEPT | lint configuration and review guidance | `clippy.toml`; `Cargo.toml`; `docs/knowledge/decisions/d12-metrics-as-attention-allocators.md` | — |
 | Rust domain values with the same primitive representation become distinct newtypes; do not confuse this with ROM extraction or a project-wide input-validation policy | NO — Rust type guidance is reviewed, while language-level lint checks do not guarantee a domain type choice | KEPT | rule and reviewer remit | `.omp/rules/rust-strong-types.md`; `.omp/agents/domain-reviewer.md` | — |
 | One program-wide correctness-vs-robustness policy applies identically across API handlers and the extraction job | NO | OMITTED | none | — | Atlas API and sibling producer have distinct owners and behavior contracts; no shared policy requiring identical rejection or partial-result behavior was found. Follow each relevant contract rather than infer a program-wide rule. |
 | Pseudocode Programming Process: design each routine in reviewed intent-level pseudocode, then grow code beneath it | NO | OMITTED | none | — | Research and decompose plus design review produce reviewable design before code; a separate pseudocode artifact would duplicate the plan. |
@@ -103,7 +112,7 @@ the engine.
 | Knowledge in the world: active filters, layer, zoom, and legend stay visible; visual hierarchy rank-orders importance; labels make the user's first guess correct and every wrong guess is cheap to back out of | NO | KEPT | skill | .omp/skills/ui-work/SKILL.md | — |
 | Navigation is the site: the trunk test (site ID, page name, sections, you-are-here, search) runs on a real rendered screen | PARTLY — UI work calls for real-surface review, but no gate auto-invokes it and the agent checklist does not contain the full trunk test | KEPT | skill and agent definition | `.omp/skills/ui-work/SKILL.md`; `.omp/agents/ui-reviewer.md` | — |
 | Prevent errors by constraint and responsive enabling rather than confirm dialogs; make dangerous actions undoable; disclose options progressively instead of dumping every control on screen | NO | KEPT | skill | .omp/skills/ui-work/SKILL.md | — |
-| Complexity is acceptable, confusion is not: never strip capability to simplify — make the model legible instead | NO | KEPT | AGENTS.md line | AGENTS.md | — |
+| Complexity is acceptable, confusion is not: preserve required capability while making the model legible | NO | KEPT | design decision and UI guidance | `docs/knowledge/decisions/d15-complexity-vs-simplicity.md`; `.omp/skills/ui-work/SKILL.md` | — |
 | Usability testing with about three users, one morning a month, debriefed same day; when testing reveals confusion, resist adding explanations | NO | OMITTED | none | — | The project has no recurring user-study program. Instructor feedback, a demo video, and expert review are not equivalent to observed usability testing. |
 | Accessibility after confusion is fixed: contrast, labels, headings, keyboard operability, text enlargement, and no reliance on color alone | NO | KEPT | skill | .omp/skills/ui-work/SKILL.md | — |
 
@@ -112,8 +121,8 @@ the engine.
 | Claim worth keeping | Already enforced by harness? (cite mechanism) | Delta | Enforcement mechanism | Path | Or: deliberately omitted + why |
 |---|---|---|---|---|---|
 | Performance is design-stage work, not an add-on (d13): async DB access, pooled connections, and batched queries are structure, not tunables — avoid performance-hostile designs, then tune | NO | KEPT | skill | .omp/skills/performance-budget/SKILL.md | — |
-| Minimum/maximum information principles: server responses stay terse, clients express intent (existence and count endpoints separate from listings), pagination over return-all | NO | KEPT | AGENTS.md line | docs/knowledge/architecture/interface-information-budget.md | — |
-| Classify state at design time — exclusive per-request, read-only shared, shared-for-write minimal — with one transaction per use case and invariants at commit | NO | KEPT | AGENTS.md line | docs/knowledge/architecture/data-classification.md | — |
+| Minimum/maximum information principles: responses avoid incidental promises and clients express intent so implementations retain optimization freedom | NO | KEPT | architecture guidance and design-review skill | `docs/knowledge/architecture/interface-information-budget.md`; `.omp/skills/design-review/SKILL.md` | — |
+| Classify state at design time — exclusive per-request, read-only shared, shared-for-write minimal — with transactional interfaces and invariants at commit | NO | KEPT | architecture guidance and design-review skill | `docs/knowledge/architecture/data-classification.md`; `.omp/skills/design-review/SKILL.md` | — |
 | Never guess about performance: claims cite measurements, and a deterministic metric gates — the encoding path attests allocations against its baseline (d17) | YES — benchmark attestation gates allocation counts for the encoding path | DELETED | Attester script | `scripts/bench-attest.ts` | — |
 | No undefined-behaviour contracts for speed: `unsafe_code` forbidden, panic/unwrap/expect denied, invalid states unrepresentable | PARTLY — workspace lints forbid unsafe and deny the named panic paths; type design remains a code-review obligation | DELETED | workspace lint config and rule | `Cargo.toml`; `.omp/rules/rust-strong-types.md` | — |
 | Cache only in response to a measured need; retain PostgreSQL as the source of truth | NO | KEPT | Architecture concept | docs/knowledge/architecture/foreclosure-list.md | — |

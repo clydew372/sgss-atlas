@@ -45,11 +45,10 @@ sources:
 # Requirement
 
 The browser MUST provide one pan-and-zoom map of Johto and Kanto rendered from
-the game map data per [d21](../decisions/d21-rendered-overworld-vs-bulbapedia-maps.md).
-The generated artifact MUST contain regions only for non-placeholder zones on
-matrix 0 whose map type is town or road; interiors, caves, gates, and
-separate-matrix areas MUST NOT be regions. The map MUST NOT add item, trainer,
-NPC, or entrance markers.
+game map data per [d21](../decisions/d21-rendered-overworld-vs-bulbapedia-maps.md).
+Its artifact MUST contain regions only for non-placeholder matrix-0 zones whose
+map type is town or road; interiors, caves, gates, and separate-matrix areas
+MUST NOT be regions. The map MUST NOT add item, trainer, NPC, or entrance markers.
 
 A displayed region MUST use the served location index for its label and
 selection target, never a label or encounter fact invented by the map. For a
@@ -106,10 +105,11 @@ MUST reuse identical projected shared corners and edges. These are presentation
 boundaries, not newly extracted terrain facts; cell membership, measured ground
 heights, eligibility and ROM provenance MUST remain unchanged.
 
-Close-up tiles MUST preserve the game's sharp texture pixels rather than blur
-them through spatial reconstruction or lossy native encoding. Distant views
-MUST load reduced-resolution 256×256 pyramid tiles, not the full composite.
-Zooming beyond native resolution enlarges pixels; it does not invent detail.
+Close-up tiles MUST preserve the renderer's native pixel values without spatial
+reconstruction or lossy native encoding. Distant views MUST use reduced-resolution
+256×256 pyramid tiles, not the full composite. Zoom beyond native resolution
+enlarges pixels and invents no detail. The current sampling and encoding contract
+is documented in [map architecture](../architecture/overworld-map.md#crisp-raster-and-zoom-levels).
 
 This is for players exploring places and checking wild Pokémon, not a game
 simulation. Original ROM fonts/window assets, sound, decorative event markers,

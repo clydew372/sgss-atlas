@@ -4,7 +4,7 @@ title: Area Encounters
 description: Decision tables and state transitions that partition the R-02 import, API, and paired-browser behavior.
 tags: [model, data-flow, state-graph, domain-partition]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-04T23:13:34Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
 sources:
   - id: requirement
     resource: /requirements/r02-area-encounters.md
@@ -12,7 +12,26 @@ sources:
   - id: map-requirement
     resource: /requirements/r03-overworld-map.md
     title: R-03 coordinated map and time-filtered encounters
+  - id: api
+    resource: ../../../crates/api/src/area.rs
+    title: Dataset and area API behavior
+  - id: location-api
+    resource: ../../../crates/api/src/area/location.rs
+    title: Canonical location API behavior
+  - id: importer
+    resource: ../../../crates/api/src/importer.rs
+    title: Import validation and publication
+  - id: browser
+    resource: ../../../src/App.tsx
+    title: Browser publication, selection, and loading states
 ---
+# Start here
+
+Use [R-02](../requirements/r02-area-encounters.md#acceptance) for obligations.
+This model is the detailed oracle for import/API partitions and browser state,
+including [Headbutt](#headbutt-chart-partitions), paired tables, and time-view
+projection. Implementation ownership and exact wire fields are in
+[Dataset Ingestion and Area Serving](../architecture/dataset-ingestion-and-area-serving.md).
 
 # Model
 

@@ -106,7 +106,10 @@ flowchart LR
   browser -->|selected choice key| area[Area selector and encounter tables]
 ```
 
-# Artifact contract
+The build accepts two ROM paths; exact command, prerequisites, destructive
+outputs, and validation boundaries belong to the
+[asset runbook](../workflow/overworld-map-assets.md). This architecture owns
+artifact contents and producer/browser contracts, not command invocation.
 
 The builder accepts two ROM paths and rejects mismatched required map/field
 archives or ARM9 zone-table bytes; it renders one shared map only after this
@@ -136,21 +139,20 @@ prerequisites, command, destructive paths, and validation limits are in the
 [asset maintenance runbook](../workflow/overworld-map-assets.md).
 
 ## Crisp raster and zoom levels
-
-The native renderer takes one pixel-centred raster sample with nearest texture
+The current renderer uses one pixel-centred raster sample and nearest texture
 lookup. It does not jitter geometry or gather neighboring pixels through
-EEVEE's Gaussian film reconstruction; that old filter blurred texture edges
-before the browser could display them. Native zoom 7 tiles use lossless WebP.
-Reduced levels 0–6 average the composite with BOX resampling and retain lossy
-WebP quality 95, method 6. The manifest records the sampling method and
-`tileEncoding.losslessNativeZoom`; `lossless: false` describes other levels.
+EEVEE's Gaussian film reconstruction. Native zoom 7 tiles use lossless WebP;
+reduced levels 0–6 use BOX downsampling and lossy WebP (quality 95, method 6).
+The manifest records sampling and `tileEncoding.losslessNativeZoom`; its
+`lossless: false` field describes reduced levels, not native tiles.
 
-Leaflet already requests the viewport's XYZ tiles, clamps to native zoom 7,
-and uses `image-rendering: pixelated` for magnification through zoom 9 (400%).
-No giant composite is published to the browser. This preserves the existing
-24064×6656 coordinate system, 256×256 tile size, region JSON and provenance.
-The trade-off is larger native downloads/storage in exchange for exact pixels;
-distant views continue to request compact reduced-resolution tiles.
+Leaflet requests viewport XYZ tiles, clamps to native zoom 7, and uses
+`image-rendering: pixelated` through zoom 9 (400%). No giant composite is
+published to the browser. This preserves the 24064×6656 coordinate system,
+256×256 tiles, region JSON and provenance. Native lossless tiles cost more
+storage/download than reduced levels; distant views remain compact.
+
+ 
 
 
 # Browser selection contract
@@ -189,33 +191,31 @@ facts and provenance remain in the [serving architecture](dataset-ingestion-and-
 
 # Integrated area and time interaction
 
-## Context and options
+The player selects a place and inspects published encounters for a chosen
+period, while retaining comparison. `pkmnmap4` supplies the interaction
+precedent: shared time state indexes rates/levels without reloading tiles or
+changing region eligibility. Atlas retains producer-bound paired hacks and
+floor tables, not vanilla facts, item/entrance layers or icon-only controls.
 
-The player's task is to select a place and inspect what is published for a
-chosen encounter period, while retaining the ability to compare periods.
-`pkmnmap4` provides the useful interaction precedent: one geographic map,
-selected-region detail, and shared time state indexing time-dependent rates and
-levels. Its time functions do not reload tiles or change region eligibility.
-Atlas retains its producer-bound paired hacks and floor tables instead of
-adopting that reference's vanilla facts, item/entrance layers, or icon-only
-time controls. The full-window layout retains its floating-control arrangement,
-with minimal presentation as described below.
+The reversible design choice and its rationale are summarized here; observable
+browser obligations belong to [R-03](../requirements/r03-overworld-map.md).
 
-| Option | Useful task | Cost and performance disposition |
+ 
+
+| Option | Benefit | Cost |
 | --- | --- | --- |
-| Always show Morning/Day/Night columns for the selected area | Discover every published period and decide when to visit; direct side-by-side comparison | No time mode to remember, but every lookup scans the complete period projection. Uses the existing complete detail response. |
-| Select Morning/Day/Night and show only that area's matching period | Inspect a chosen period while browsing locations | Other-period-only species are hidden; serial toggling is unsuitable for comparison. Can filter the existing response locally; a time-scoped API would unnecessarily couple presentation to serving and require refetching. |
-| Selected-period view plus equally visible Compare all times | Support both lookup and comparison without duplicating maps | Adds one explicit view choice and preserves, but does not give the same initial discoverability as, always-visible comparison. Keeps the existing response and request keys. |
+| Always show Morning/Day/Night | Direct period comparison | Every lookup scans all periods; uses complete response. |
+| Selected period only | Focused lookup | Hides other-period-only species; serial toggling is poor for comparison. |
+| Selected period plus All times | Both lookup and comparison | Adds explicit state; keeps existing response and request keys. |
 
 ## Decision
 
-Use the third option. Morning, Day, Night and All times are native
-radios in one labelled **Time** group inside **Areas**. Day is the intentional initial
-view, matching the reference's index-1 initial state, **not** the game clock or
-a default proven better by user research. The active view is also named above
-the detail, including loading/failure states. It persists across area changes
-and retries. The map's geography, viewport and publication-based availability
-do not depend on time.
+Use the third option. Morning, Day, Night and All times are native radios in
+one labelled Time group inside Areas. Day is the intentional initial view,
+matching the reference's index-1 state, not game clock or user-research result.
+The active view is named above detail, including loading/failure states, and
+persists across area changes and retries. Geography, viewport and
+publication-based availability do not depend on time.
 
 The map occupies `100dvh` and the full window width. Supporting windows use the
 minimal visual framework below rather than a document header consuming map

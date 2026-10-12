@@ -4,7 +4,17 @@ title: Solo team, instructor-permitted
 description: The team is one human plus LLM agents, explicitly permitted by the instructor in class, despite the course's 2-3 student requirement.
 tags: [workflow, decision]
 status: draft
-generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-22T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
+sources:
+  - id: course
+    resource: ../system-concept.md
+    title: Course source and product/project scope
+  - id: permission
+    resource: "scope: human-reported instructor permission given in class, recorded in this decision on 2026-09-22; no separate written waiver is available in this repository"
+    title: Reported solo-team permission
+  - id: human-gates
+    resource: ../../../AGENTS.md
+    title: Required human approvals
 ---
 
 ## Winner
@@ -17,4 +27,7 @@ The requirement's purpose (multiple perspectives and shared workload) survives s
 
 ## Enforced where
 
-The "Human gates" section of `AGENTS.md`, which names exactly one human approver at each gate, matching the permitted solo structure.
+[AGENTS.md](../../../AGENTS.md#human-gates) requires human approval at the
+named gates. It does not independently prove the instructor's waiver or require
+exactly one approver. The class permission is a reported source fact; the
+solo-team arrangement remains the recorded decision.

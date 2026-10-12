@@ -4,7 +4,7 @@ title: Purpose-built GL renderer vs Blender EEVEE
 description: Offline OpenGL rasterization replaces Blender; the original EEVEE-parity sampling is now intentionally superseded by crisp native pixels while retaining the reduced tile pyramid and 60-second rebuild budget.
 tags: [architecture, map, assets, performance, decision]
 status: draft
-generated: { by: oh-my-pi/anthropic-claude, at: 2026-10-08T00:00:00Z }
+generated: { by: oh-my-pi/anthropic-claude, at: 2026-10-12T00:00:00Z }
 sources:
   - id: user-request
     resource: "scope: 2026-10-08 Atlas session request for a full overworld rebuild under 60 s, permitting a full rewrite of the rendering pipeline; no durable source artifact"
@@ -40,39 +40,36 @@ rebuild took 551.6 s, 466 s of it inside Blender. A profile of the 466 s:
   identical pixels, while the GPU ran at 25–60% load. The cost was CPU-side and
   state-dependent.
 
-The work the machine actually has to do is small. It must rasterize 361,126
-triangles from 1,354 placed models, with 5.3 M texels of unlit textures, into
-159 M output pixels with 64 samples. A GPU does that in seconds.
+The original workload rasterized 361,126 triangles from 1,354 placed models,
+with 5.3 M texels of unlit textures into 159 M output pixels at 64 samples.
+This motivated a GPU implementation; it is not a current workload measurement
+or proof of today's rebuild duration.
 
 ## Options
 
-These measurements describe the original 2026-10-08 replacement, before
-the sharp-pixel requirement superseded EEVEE sampling parity.
+These measurements describe the 2026-10-08 replacement and are historical
+characterization, before the sharp-pixel requirement superseded EEVEE parity.
 
-| Option | Rebuild | Output | Cost |
+| Option | Historical rebuild | Historical output | Trade-off |
 | --- | --- | --- | --- |
-| Tune Blender (scratch-scene import, parallel Blender processes) | Prototype: import 132 s → 24 s; render time unpredictable | Byte-identical (prototype verified on 4 chunks) | Blender stays a 466 s-class dependency with unexplained render variance; well short of 60 s |
-| Lower EEVEE samples or larger chunks | Proportionally faster | Changes most pixels (16 samples: 41% of pixels move, up to 19 levels) | Visual sign-off for a worse image |
-| **Purpose-built OpenGL renderer reproducing EEVEE (chosen)** | 13 s end to end | 99.25% of pixels identical to EEVEE, 99.91% within one level; `regions.json` byte-identical | New code that must track what EEVEE did; depends on a GPU, as before |
+| Tune Blender (scratch-scene import, parallel processes) | Prototype: import 132 s → 24 s; render unpredictable | Byte-identical on 4 prototype chunks | Blender remained a 466 s-class dependency |
+| Lower EEVEE samples or larger chunks | Proportionally faster | 16 samples changed 41% of pixels, up to 19 levels | Worse image required visual sign-off |
+| **Purpose-built OpenGL renderer (chosen)** | 13 s in the original replacement | 99.25% exact, 99.91% within one level of EEVEE; regions byte-identical | Required renderer-specific code and GPU |
 
 ## Winner
 
-`tools/overworld-map/scene_geometry.py` loads apicula's glTF directly. It
-computes the image extent, `yOffset`, per-cell `groundY`, and outlines with
-Blender's float32 rules, and it reproduces the previous `regions.json`
-byte for byte.
+`tools/overworld-map/scene_geometry.py` loads apicula glTF directly and retains
+the previous region geometry calculation. `render_gl.py` renders 2048 px chunks
+with moderngl over headless EGL; alpha clip, sorted dual-source blending, byte
+vertex colours, Standard view and triangular save dither remain. The current
+renderer uses one pixel-centred sample and nearest texture lookup, intentionally
+without Halton jitter or Gaussian film gathering. Native tiles are lossless;
+BOX-averaged reduced levels are lossy WebP. Current sampling and encoding
+contract belongs to the [architecture](../architecture/overworld-map.md#crisp-raster-and-zoom-levels)
+and visual oracle to [R-03 AC-15](../requirements/r03-overworld-map.md).
 
-`tools/overworld-map/render_gl.py` renders 2048 px chunks with moderngl over
-headless EGL. Depth-tested alpha clip, sorted dual-source blending, Blender's
-byte vertex colours, Standard view and triangular save dither remain. The
-2026-10-12 crisp-rendering change intentionally removes Halton jitter and
-Gaussian film gathering: one pixel-centred sample and nearest texture lookup
-preserve texture boundaries. Native tiles are lossless; BOX-averaged reduced
-levels remain compact lossy WebP. The renderer no longer promises EEVEE pixel
-parity; [R-03 AC-15](../requirements/r03-overworld-map.md) owns the new oracle.
-
-Tile encoding runs in 12 forked workers, which share the in-memory composite.
-WebP encoding stops scaling past the 6 performance cores.
+Tile encoding uses 12 forked workers sharing the in-memory composite. The
+six-core scaling observation is historical, not a current performance claim.
 
 ## How the loser's purpose survives
 

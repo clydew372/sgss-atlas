@@ -11,16 +11,12 @@ Run whole gate, not only steps expected to pass; report each step's outcome.
 .githooks/pre-commit
 ```
 
-Script = same sequence as `.github/workflows/ci.yml`:
-
-1. `cargo fmt --all -- --check`
-2. `cargo clippy --workspace --all-targets --all-features -- -D warnings`
-3. `cargo test --workspace`
-4. `bun run format:check`
-5. `bun run lint`
-6. `bun run typecheck`
-7. `bun run validate:okf`
-8. `bun run attest:bench`
+The hook invokes [scripts/verify.sh](../../scripts/verify.sh), also invoked
+by CI. That script owns the sequence: Rust format/lint/tests, the TypeScript
+and OKF gate (including Bun tests), encoding attestation, and Python map-builder
+format/lint/types/dead-code/tests. Read the executable rather than maintaining
+a second step list here. A clean CI checkout still lacks the sibling producer;
+see [local prerequisites](../../docs/knowledge/workflow/local-development.md#prerequisites).
 
 ## Reporting
 

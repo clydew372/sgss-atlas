@@ -4,7 +4,14 @@ title: Testability Provisions
 description: What every architecture concept in this project must state so its parts stay controllable and observable.
 tags: [architecture, testability]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
+sources:
+  - id: design-review
+    resource: ../../../.omp/skills/design-review/SKILL.md
+    title: Testability review requirements
+  - id: validator
+    resource: ../../../scripts/okf-validate.ts
+    title: Architecture heading-presence check
 ---
 
 # Rule
@@ -21,9 +28,12 @@ requirement defect, not a review nit.
 # Testability
 
 This concept is itself a rule about other concepts, so its own provisions are
-that the rule is checkable: the validator requires a `## Testability` section on
-every `Architecture` concept, which makes the omission a validation failure
-rather than a matter of memory.
+that the rule is partly checkable: the validator requires a `Testability`
+heading at levels 1–3 on every `Architecture` concept. It cannot verify that
+the four questions are answered or that the stated seams work. Review the
+answers against implementation, then exercise the relevant behavior.
+
+Review warning signs:
 
 * Hidden flags instead of explicit states.
 * Aliases and implicit conversions between units.

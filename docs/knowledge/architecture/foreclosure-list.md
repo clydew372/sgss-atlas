@@ -4,7 +4,20 @@ title: Foreclosure List
 description: What the chosen design gives up, and the mechanism that detects the foreclosure.
 tags: [architecture, performance, review]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
+sources:
+  - id: serving
+    resource: dataset-ingestion-and-area-serving.md
+    title: Query projections and publication ownership
+  - id: importer
+    resource: ../../../crates/api/src/importer.rs
+    title: Bounded transactional import batches
+  - id: map
+    resource: overworld-map.md
+    title: Offline geometry and tile generation
+  - id: hot-path
+    resource: ../../../.omp/rules/rust-hot-path.md
+    title: Reviewed query and allocation restrictions
 ---
 
 # Why this exists
@@ -19,7 +32,7 @@ recorded reason is a review finding.
 | Optimization | What preserves it |
 | --- | --- |
 | Bulk query instead of per-row | Area and page detail use joined/set-based queries; handlers do not query inside slot/member loops |
-| Index-only scans | Endpoints ask for what they need; no endpoint publishes a row count or a total ordering that clients could come to depend on |
+| Index-only scans where the projection/index permits | Responses avoid incidental storage/layout promises; the explicit API contract, not observed database row order, owns any ordering guarantee |
 | Batch import writes | The importer uses bounded `QueryBuilder` batches inside one transaction; the hot-path rule forbids a database call in a record loop |
 | Serving precomputed geometry | Overworld region outlines and map tiles are generated offline (`tools/overworld-map/`) and served as static files; no request computes geometry |
 
@@ -33,12 +46,13 @@ recorded reason is a review finding.
 
 # Detection
 
-Each kept optimization has an appropriate evidence path: repository-layer
-constraints prohibit a database call inside record loops, and the
-[encoding attestation](../computations/bench-encode-attestation.md) checks
-benchmark-local buffer allocations. The latter measures the benchmark harness,
-not the production HTTP serializer. Given-up choices are re-examined at each
-drift audit.
+Each kept optimization has an evidence path: review the serving and importer
+implementation against the [hot-path rule](../../../.omp/rules/rust-hot-path.md).
+That rule is guidance, not a static gate proving absence of calls in loops.
+The [encoding attestation](../computations/bench-encode-attestation.md) checks
+benchmark-local buffer allocations, not the production HTTP serializer.
+Re-examine given-up choices at each drift audit; preserved opportunities are
+not claims that the query planner selected a particular plan.
 
 # Testability
 

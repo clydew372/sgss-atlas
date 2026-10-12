@@ -9,7 +9,18 @@ sources:
   - id: model
     resource: /models/version-endpoint.md
     title: Version endpoint decision table and obligations
+  - id: endpoint
+    resource: ../../../crates/api/src/main.rs
+    title: Version route
+  - id: identity-type
+    resource: ../../../crates/domain/src/lib.rs
+    title: Build identity payload and commit decoding
 ---
+
+# Start here
+
+Use the [acceptance table](#acceptance) for the HTTP contract and the
+[version model](../models/version-endpoint.md) for commit-input partitions.
 
 # Statement
 

@@ -4,8 +4,21 @@ title: Python Lint Suppressions
 description: Every ruff, basedpyright, and vulture relief in the offline overworld map builder, with the reason it is justified.
 tags: [suppression, python, lint]
 status: draft
-reason: One project-wide ruff rule is off, one file-scoped override serves vulture's allowlist format, and three line-level suppressions carry their reason beside them. No checker is skipped and no rule family is disabled.
-generated: { by: oh-my-pi/anthropic-claude, at: 2026-10-08T00:00:00Z }
+reason: One project-wide ruff rule is off, one file-scoped override serves vulture's allowlist format, and one line-level type suppression carries its reason beside it. No checker is skipped and no rule family is disabled.
+generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
+sources:
+  - id: config
+    resource: ../../../tools/overworld-map/pyproject.toml
+    title: Ruff, basedpyright, and vulture configuration
+  - id: renderer
+    resource: ../../../tools/overworld-map/render_gl.py
+    title: Moderngl context type-stub suppression
+  - id: allowlist
+    resource: ../../../tools/overworld-map/vulture_allowlist.py
+    title: Externally consumed GL-state attributes
+  - id: gate
+    resource: ../../../scripts/verify.sh
+    title: Executable Python verification sequence
 ---
 
 # Scope
@@ -26,7 +39,6 @@ E, F, W, I, B, UP, SIM, RUF, PERF, NPY, PL), `basedpyright` in `standard` mode,
 
 | Location | Suppression | Reason |
 | --- | --- | --- |
-| `extract.py` `main` | `noqa: PLR0912, PLR0915` | One linear pass over both ROMs whose outputs are pinned only by the full rebuild (`regions.json`, manifest); it is not split until extraction has unit coverage of its own. |
 | `render_gl.py` `Renderer.__init__` | `pyright: ignore[reportArgumentType]` | moderngl 5.13's type stub declares `create_context(backend=...)` as a dict; the runtime takes the backend name. |
 
 `vulture_allowlist.py` lists moderngl attributes (`Texture.filter`,

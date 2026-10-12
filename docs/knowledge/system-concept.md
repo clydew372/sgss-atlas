@@ -18,9 +18,13 @@ sources:
     resource: "scope: the hack's shipped document set in the local ROM library; outside this repository at /mnt/data12/games/roms/Sacred Gold & Storm Silver V1.05/Documents/Pokemon Locations.pdf"
     title: Sacred Gold & Storm Silver Pokémon Locations
     author: human:Drayano
-  - id: producer-contract
-    resource: "scope: producer-supported model and conformance attester in the sibling sgss-data repository"
-    title: Producer-owned dataset schema and attestation boundary
+  - id: producer-model
+    resource: "../../../sgss-data/crates/dataset/src/model.rs"
+    title: Producer-owned dataset schema and versioned model
+    author: human:clydew372
+  - id: producer-attester
+    resource: "../../../sgss-data/crates/dataset/src/conformance.rs"
+    title: Producer full-document conformance attester
     author: human:clydew372
   - id: runtime
     resource: ../../crates/api/src/main.rs
@@ -58,7 +62,7 @@ Atlas validates complete producer documents, then atomically stores and
 publishes an area/encounter and canonical-location projection. Scoped API routes
 retain access to historical dataset identities; the browser uses the current
 publication pair. [Dataset Ingestion and Area Serving](architecture/dataset-ingestion-and-area-serving.md)
-owns persistence and API behavior; the importer implements the Atlas projection.[^producer-contract][^import-projection]
+owns persistence and API behavior; the importer implements the Atlas projection.[^producer-model][^producer-attester][^import-projection]
 
 Atlas's only ROM reader is the offline overworld-map asset builder. Runtime and
 dataset import do not open ROM images. The builder renders the map and producer-
@@ -118,5 +122,6 @@ and the demo are project deliverables.[^course-spec]
 
 [^hack-docs]: Sacred Gold & Storm Silver Pokémon Locations.
 [^course-spec]: CSCE 3420 Team Project specification and grading rubrics.
-[^producer-contract]: Version-aware dataset parsing and full-document attestation.
+[^producer-model]: Producer-owned dataset schema and versioned model.
+[^producer-attester]: Full-document conformance attester.
 [^import-projection]: Atlas importer projection and publication implementation.

@@ -17,6 +17,19 @@ sources:
 `index.md` declares `okf_version: "0.2"`. Harness artifacts are linked from
 concepts, never given frontmatter.
 
+The repository [README](../../../README.md) and tool READMEs are native entry
+points: introduce the project or tool, then link to the authoritative concept.
+The [changelog](../../../CHANGELOG.md) records user-visible changes; bundle
+`log.md` records work evidence. Neither is a second current-behavior contract.
+
+# Choose a maintenance task
+
+* **Author or reorganize a concept:** use the type requirements and ownership
+  rules below; preserve existing paths and criterion IDs.
+* **Cite implementation or external material:** use resource forms below.
+* **Judge trust or freshness:** use status, authority, and `stale_after` below.
+* **Review discovery:** use index/log rules and the maintenance checklist below.
+
 # Resource forms
 
 `resource`, `sources[].resource`, and body links take one of OKF §6.2's forms.
@@ -50,7 +63,8 @@ Fixed and closed. A new type requires editing the vocabulary list in
 # Required families per type
 
 These are project conventions layered on OKF's optional metadata and free-form
-body; the validator enforces the listed requirements:
+body. Every concept requires `type`, `title`, `description`, and `generated`;
+the validator additionally enforces these type-specific requirements:
 
 | Type | Also required |
 | --- | --- |
@@ -63,9 +77,15 @@ body; the validator enforces the listed requirements:
 | `Workflow Decision` | The three resolution body sections |
 | `Reference Audit` | The coverage matrix header row |
 
-The validator enforces the listed required keys or body headings and common
-metadata presence. It does not assess whether a claim is true, a source is
-authoritative, or the human meaning of a concept is sound.
+The validator checks metadata presence, actor/time syntax, headings, selected
+body text, and repository path existence. Its actor regex currently accepts
+`oh-my-pi/<version>`, `human:<id>`, and `process:<id>`, not every producer name
+allowed by OKF §7. This is a tooling limitation, not a narrower OKF standard.
+It does not assess claim truth, source authority, or the human meaning of a
+concept. It also does not fetch URLs, resolve heading fragments, compare index
+descriptions, require child-directory entries, or validate executor/attester
+resource targets. Review those separately; a green validator is structural
+evidence only.
 
 # Status and authority
 
@@ -113,13 +133,18 @@ and log ordering; reviewers check that summaries and routes remain useful.
 * Keep indexes as previews and routes, not miniature copies of every contract.
   Put operational commands in runbooks, observable obligations in requirements,
   partitions in models, and implementation ownership in architecture.
+* Give a long concept a short contract and task/section routes before detailed
+  tables or rationale. Keep one concept per knowledge concern, not one per
+  arbitrary line budget; do not remove required exceptions to shorten a page.
 * Cite the implementation file for current behavior. Label historical findings
   and measurement scope; logs are history, not evidence of present behavior.
 * Refresh `generated` on meaningful changes. Never add `verified` merely
   because Markdown validation passed: structural validity is not source truth.
-* After an edit, traverse the entry point to the changed concept, check its
-  outgoing links, and exercise any changed runnable instructions without
-  destructive operations. Update the containing index and work-item log.
+* After an edit, traverse README → bundle index → category → concept; check
+  local heading fragments, outgoing links, source IDs/footnotes, and child
+  directory coverage separately from validation. Exercise changed runnable
+  instructions without destructive operations. Update the containing index
+  when its preview changes and record the work item in `log.md`.
 
 # Attested computations
 

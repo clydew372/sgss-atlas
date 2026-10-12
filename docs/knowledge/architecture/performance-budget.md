@@ -4,7 +4,7 @@ title: Performance Budget
 description: The metric, threshold, and evidence status for each measured hot path.
 tags: [architecture, performance, budget]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
 metric: benchmark-local area-payload encoding allocations/time and area/location-detail HTTP p95 latency
 threshold: "synthetic area-list benchmark: 0 allocations per 200 buffer-encoding calls after warm-up; area detail p95 <= 150 ms is repeatably attested; canonical page detail has a 150 ms local target without a repeatable attester"
 sources:
@@ -12,6 +12,19 @@ sources:
     resource: "scope: authoring-workstation book library; outside this repository at /mnt/data12/library/books/reference/Fedor G. Pikus - The art of writing efficient programs.pdf"
     title: "The Art of Writing Efficient Programs, Chapter 12: Design for Performance, pp.394-424"
 ---
+
+# Choose evidence
+
+* **Synthetic encoder:** [prototype](../prototypes/response-encoding.md) owns
+  comparative numbers; [encoding attestation](../computations/bench-encode-attestation.md)
+  owns the fixed workload and baseline comparison.
+* **Area HTTP latency:** [area attestation](../computations/bench-area-api-attestation.md)
+  owns the runnable measurement and historical receipts.
+* **Canonical-page latency:** use the target and limits below; no repeatable
+  page-detail attester exists.
+* **Map rebuild and delivery:** use [map assets](../workflow/overworld-map-assets.md)
+  for rebuild commands and [map architecture](overworld-map.md) for raster and
+  browser contracts. Recorded surface/rebuild evidence below is scoped to its run.
 
 # Hot paths
 

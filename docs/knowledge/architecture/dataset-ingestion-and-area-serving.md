@@ -7,8 +7,12 @@ status: draft
 generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
 sources:
   - id: producer-schema
-    resource: "scope: current schema model and attester in the sibling sgss-data repository"
-    title: Producer-supported dataset schema and version-aware parsing
+    resource: "../../../../sgss-data/crates/dataset/src/model.rs"
+    title: Current producer dataset model and supported schema
+    author: human:clydew372
+  - id: producer-attester
+    resource: "../../../../sgss-data/crates/dataset/src/conformance.rs"
+    title: Producer full-document conformance attester
     author: human:clydew372
   - id: producer-limits
     resource: producer-provenance-limits.md
@@ -267,5 +271,3 @@ No allocation claim is made for SQLx row decoding or Axum JSON serialization.
   is a real disposable database for integration checks; browser requests use the
   running Atlas API. ROM-to-dataset inputs come from the producer's local
   runbook; the separate Atlas map builder reads ROMs only for offline assets.
-[^room-identities]: Producer-owned v9 room crosswalk and location audit in sibling
-  `sgss-data`, at revisions `ea261a0` and `092268a`.

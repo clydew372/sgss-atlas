@@ -9,4 +9,4 @@ which measurements are enforced and which remain informational.
 
 # Response encoding
 
-* [Encoding Attestation](bench-encode-attestation.md) - synthetic area-list encoding metrics and deterministic allocation-baseline check.
+* [Encoding Attestation](bench-encode-attestation.md) - fixed synthetic workload, allocation upper bounds and coarse timing checks; no production HTTP allocation claim.

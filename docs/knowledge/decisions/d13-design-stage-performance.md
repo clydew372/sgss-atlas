@@ -4,12 +4,23 @@ title: Performance decided at design stage
 description: Data structure and allocation behavior are chosen at design time, not patched in after profiling.
 tags: [workflow, decision]
 status: draft
-generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-22T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
+sources:
+  - id: prototype
+    resource: ../prototypes/response-encoding.md
+    title: Synthetic encoder designs, measurements, and limits
+  - id: performance
+    resource: ../../../.omp/skills/performance-budget/SKILL.md
+    title: Performance-friendly design versus measured implementation
 ---
 
 ## Winner
 
-Design-stage performance wins: the response-encoding prototype for the area-list payload showed that structure (encoding into a reused buffer) attests 0 allocations over 200 calls where the naive per-record path costs 51,400. That gap is bought by the shape of the design; micro-tuning after the fact cannot recover it.
+Design-stage performance wins: the [response-encoding prototype](../prototypes/response-encoding.md)
+shows how caller-owned buffer reuse changes allocation behavior relative to
+per-record assembly. Its measured numbers and limits belong to that prototype;
+they describe a synthetic benchmark, not production HTTP serialization.
+Choose a performance-friendly structure early, then measure the implemented path.
 
 ## How the loser's purpose survives
 
@@ -17,4 +28,7 @@ Design-stage performance wins: the response-encoding prototype for the area-list
 
 ## Enforced where
 
-`.omp/rules/rust-hot-path.md` (allocation rules for the hot path) and the budget in `docs/knowledge/architecture/performance-budget.md`, attested by `scripts/bench-attest.ts`.
+The [hot-path rule](../../../.omp/rules/rust-hot-path.md) guides implementation;
+the [performance budget](../architecture/performance-budget.md) names
+component-specific metrics. `scripts/bench-attest.ts` enforces only the
+synthetic encoding benchmark, not the entire response path.

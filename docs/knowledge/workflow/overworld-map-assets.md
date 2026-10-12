@@ -4,7 +4,7 @@ title: Overworld Map Asset Maintenance
 description: Rebuild and validate committed overworld tiles and region geometry from local Sacred Gold and Storm Silver ROMs.
 tags: [runbook, map, assets]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
 sources:
   - id: builder
     resource: ../../../tools/overworld-map/build.py
@@ -17,8 +17,12 @@ sources:
     title: Committed map asset manifest checker
   - id: tool-readme
     resource: ../../../tools/overworld-map/README.md
-    title: Renderer implementation notes
+    title: Builder entry point
 ---
+
+The builder's native [tool entry point](../../../tools/overworld-map/README.md)
+routes here for commands and to the architecture for implementation contracts.
+This runbook is the sole command authority.
 
 # Scope
 
@@ -44,6 +48,10 @@ From the repository root, passing both ROM paths and the apicula executable:
 ```sh
 uv run --project tools/overworld-map --locked python tools/overworld-map/build.py --sacred-gold "/mnt/data12/games/roms/Pokemon - Sacred Gold.nds" --storm-silver "/mnt/data12/games/roms/Pokemon - Storm Silver.nds" --apicula "$HOME/.cargo/bin/apicula"
 ```
+
+Native zoom tiles are lossless WebP; reduced pyramid levels are lossy. See the
+[raster contract](../architecture/overworld-map.md#crisp-raster-and-zoom-levels)
+for exact encoding and sampling details.
 
 The command removes and recreates `tools/overworld-map/build/` and
 `public/overworld/`, and rewrites `src/overworld/regions.json`. Do not point

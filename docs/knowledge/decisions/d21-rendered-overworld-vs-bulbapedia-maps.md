@@ -4,7 +4,7 @@ title: Rendered overworld map vs Bulbapedia map images
 description: The overworld map base is rendered offline from the game's own map models at the default field-camera pitch, not stitched from Bulbagarden Archives location images or DSPRE editor screenshots.
 tags: [product, map, assets, decision]
 status: draft
-generated: { by: oh-my-pi/anthropic-claude, at: 2026-10-07T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
 sources:
   - id: user-request
     resource: "scope: overworld map request in the 2026-10-07 Atlas development session; no durable source artifact"
@@ -58,15 +58,17 @@ Evidence from the 2026-10-07 spikes:
   orthographic camera at the same pitch keeps the in-game viewing angle and
   stays seamless.
 
-Consequences: Atlas reads ROM images only in the offline builder under
-`tools/overworld-map/`; no runtime, import, or gate path touches a ROM, and the
-builder extracts no dataset facts. Atlas serves rendered map rasters, never raw
-ROM models, textures, or sprites. This narrows the system concept's former "no
-extracted ROM artwork" boundary and needs human approval before commit.
-
 ## Enforced where
 
-`tools/overworld-map/README.md` documents the reproducible build and its
-inputs; `public/overworld/manifest.json` records the ROM SHA-1s, tool versions,
-and per-file SHA-256; `bun run scripts/check-overworld-assets.ts` verifies the
-committed files against it.
+Atlas reads ROM images only in the offline builder under
+`tools/overworld-map/`; runtime, import, and gate paths do
+not touch ROMs, and the builder extracts no dataset facts. Atlas serves rendered
+map rasters, not raw ROM models, textures, or sprites. This narrowed the system
+concept's former "no extracted ROM artwork" boundary and required human approval
+at that time; it is not a current approval assertion.
+
+The [builder entry point](../../../tools/overworld-map/README.md) routes to the
+[asset runbook](../workflow/overworld-map-assets.md) for commands. The manifest
+records ROM SHA-1s, tool versions, and per-file SHA-256; the asset checker
+verifies committed files. Current rendering and encoding details belong to
+[architecture](../architecture/overworld-map.md) and [d22](d22-purpose-built-gl-renderer-vs-blender-eevee.md).

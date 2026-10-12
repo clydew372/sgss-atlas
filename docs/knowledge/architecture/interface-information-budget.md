@@ -4,8 +4,24 @@ title: Interface Information Budget
 description: Minimum-information responses and intent-bearing requests applied to dataset, area, and canonical-location HTTP contracts.
 tags: [architecture, interfaces, performance, api]
 status: draft
-generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-24T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
+sources:
+  - id: routes
+    resource: ../../../crates/api/src/area.rs
+    title: Dataset and area request/response contract
+  - id: location-routes
+    resource: ../../../crates/api/src/area/location.rs
+    title: Scoped canonical location contract
+  - id: consumer
+    resource: ../../../src/api.ts
+    title: Browser request intent and response decoding
 ---
+## Start here
+
+For the exact route and field contract, read [Dataset Ingestion and Area
+Serving](dataset-ingestion-and-area-serving.md). This concept explains why
+those requests and responses carry the stated information and what they do not
+promise.
 
 # The interface
 

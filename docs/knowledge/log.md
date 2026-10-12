@@ -2,6 +2,45 @@
 
 ## 2026-10-12
 
+* **OKF progressive-discovery and source-alignment sweep:** Preserved the
+  existing 64-document v0.2 bundle, concept paths, criterion IDs, and statuses.
+  Added task/section routes, explicit concern ownership, followable implementation
+  sources, and maintenance checks beyond the structural validator. Corrected
+  unavailable-history API errors, shallow-clone identity wording, native map
+  sampling/encoding claims, current lint relief, and exaggerated gate/reviewer
+  guarantees. Replaced the native gate checklist's duplicated, incomplete step
+  list with a link to `scripts/verify.sh`; removed copied role tool/model tables
+  and an unused source footnote. Corrected the encoding concept's nonexistent
+  bindable parameters to the unchanged harness's fixed workload; computation,
+  executor, attester implementations and baselines did not change.
+  Mechanism: Bundle Policy and Definition of Done now explicitly require
+  section-link, source-label and child-index review; no new lint or validator
+  claim. The initial integration gate exposed six bad model resource paths and
+  a missing decision heading; corrected them before the passing full gate.
+  Falsification-oriented graph smoke checked 269 Markdown links, 35 heading
+  targets, 190 source records, computation/executor/attester paths, and all 62
+  direct index children with no unresolved targets. Source footnote joins were
+  also checked separately. Full `.githooks/pre-commit` passed Rust format/lint
+  and 27 tests, TypeScript format/lint/types and 143 tests, 64-file OKF validation,
+  encoding allocation/timing attestation, and Python format/lint/types/dead-code
+  checks plus 40 tests. One database integration test remained explicitly ignored
+  because `SGSS_TEST_DATABASE_URL` was not supplied; no persistence proof claimed.
+  Nonmutating runbook smoke verified 3290 map assets, 143 pinned format articles,
+  17 ancillary PNGs/493 species palettes, and 493 canonical Pokémon PNGs.
+  Launched the actual API without `DATABASE_URL`: health/version returned 200,
+  readiness returned 503 `unconfigured`, and datasets returned JSON 503.
+  Exercised importer usage rejection and map-builder `--help`; no imports,
+  destructive rebuilds, populated-browser proof, or deployment measurement.
+  Native gate prompt compression was run; no temporary files, permanent tests,
+  suppressions, behavior changes, status promotions, or commit.
+  Reference-first chapters: OKF v0.2 §§3–12; Wiegers/Beatty *Software Requirements*
+  1/11/28; Richards/Ford *Fundamentals of Software Architecture* 1/21;
+  McConnell *Code Complete* 1/5/32; Fowler *Refactoring* 1/2/3/6;
+  Beizer *Software Testing Techniques* 1; Pikus *The Art of Writing Efficient
+  Programs* 12 (design, interface/data ownership, trade-offs and evidence);
+  Tidwell *Designing Interfaces* 2/4/5/7/9; Norman *The Design of Everyday
+  Things* 1/3; Krug *Don't Make Me Think* 3/5/6/12.
+
 * **Crisp overworld rendering:** Classified Functional: the native asset's
   64 jittered samples and Gaussian film gather baked blur into texture edges,
   so browser `pixelated` styling could not recover sharp pixels. Replaced

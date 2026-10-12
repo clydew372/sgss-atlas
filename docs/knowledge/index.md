@@ -16,9 +16,11 @@ provenance live in the concepts, not in this directory listing.
 * [Change table presentation](architecture/location-table-formatting.md) — source-pinned layout, presentation assets, and fallbacks, separate from encounter facts.
 * [Change map interaction](requirements/r03-overworld-map.md) — outdoor region selection and viewport behavior.
 * [Rebuild map assets](workflow/overworld-map-assets.md) — offline builder prerequisites, commands, and validation.
+* [Maintain table artwork or format catalogs](workflow/location-table-presentation-assets.md) — pinned presentation references and offline validation, not encounter extraction.
 * [Change build identity](requirements/r01-version-endpoint.md) — running binary identity and its verification oracle.
 * [Review performance evidence](architecture/performance-budget.md) — metrics, thresholds, measured scope, and attestation links.
-* [Work on the project or maintain this bundle](workflow/) — work triggers, completion evidence, reference reading, and OKF policy.
+* [Work on the project](workflow/) — work triggers, completion evidence, and required reference reading.
+* [Maintain documentation](workflow/okf-policy.md) — concept ownership, progressive discovery, provenance, and validation limits.
 * [Find a rule's rationale](decisions/) — binding trade-offs; the [reference audit](audits/reference-audit.md) maps adopted claims to their mechanisms.
 
 # Browse the bundle
@@ -30,7 +32,7 @@ provenance live in the concepts, not in this directory listing.
 * [Workflow](workflow/) — work triggers, roles, completion evidence, and bundle policy.
 * [Computations](computations/) — sanctioned measurements and deterministic attesters.
 * [Prototypes](prototypes/) — measurement-backed design results.
-* [Suppressions](suppressions/) — scoped lint relief and its justification.
+* [Suppressions](suppressions/) — checker scopes, individual lint relief, and its justification.
 * [Audits](audits/) — external reference claims and their adopted or omitted mechanisms.
 
 # Reading the record

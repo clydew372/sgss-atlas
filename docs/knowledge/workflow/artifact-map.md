@@ -4,7 +4,20 @@ title: Artifact Map
 description: Project work triggers mapped to the native mechanism, its actual enforcement level, path, and owner.
 tags: [workflow, artifacts]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
+sources:
+  - id: instructions
+    resource: ../../../AGENTS.md
+    title: Work triggers and human gates
+  - id: verification
+    resource: ../../../scripts/verify.sh
+    title: Executed local verification sequence
+  - id: ci
+    resource: ../../../.github/workflows/ci.yml
+    title: CI invocation and installed prerequisites
+  - id: roles
+    resource: role-map.md
+    title: Role selection and native configuration ownership
 ---
 
 # Artifacts
@@ -44,4 +57,8 @@ CI-enforced check unless the row says so. For completion evidence, use
 Reviewer roles use fresh contexts, but the repository does not configure model
 provider diversity. A role's availability or trigger does not prove it ran;
 record actual review findings separately when review was requested.
+
+The CI workflow invokes the same verification script but does not provision
+the sibling producer dependency. A checked-in job or hook is a mechanism, not
+evidence that a clean checkout passed it; see [local prerequisites](local-development.md#prerequisites).
 

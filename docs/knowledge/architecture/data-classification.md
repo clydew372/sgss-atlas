@@ -5,13 +5,29 @@ description: Ownership, access, and lifetime classes for the data this system mo
 tags: [architecture, performance, concurrency, ownership]
 status: draft
 generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
+sources:
+  - id: importer
+    resource: ../../../crates/api/src/importer.rs
+    title: Dataset validation, transaction, and publication
+  - id: api
+    resource: ../../../crates/api/src/main.rs
+    title: API state and pooled database access
+  - id: map-builder
+    resource: ../../../tools/overworld-map/extract.py
+    title: Offline ROM-backed map asset builder
+  - id: migration
+    resource: ../../../migrations/20261004000000_published_datasets.sql
+    title: Per-hack publication pointer migration
 ---
+# Start here
 
-# Why this exists
+Use the [classification table](#classes) for datum ownership and lifetime, and
+[Rules](#rules) for the boundaries that follow from it. Import and serving
+details belong to [Dataset Ingestion and Area Serving](dataset-ingestion-and-area-serving.md).
 
-Muddled ownership is the usual cause of excessive copying, and retrofitted
-thread safety is the usual cause of a rewrite. Every datum gets a class, an
-owner, and a lifetime before the interface that carries it is written.
+Ownership and access decisions are explicit so import, serving, and offline
+asset-building responsibilities do not blur. This is a contract for current
+data flow, not a claim that every runtime buffer has a classified owner.
 
 # Classes
 

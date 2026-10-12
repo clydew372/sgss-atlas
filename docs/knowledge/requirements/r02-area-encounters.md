@@ -4,17 +4,29 @@ title: R-02 Area Encounter Data Vertical Slice
 description: Atlas validates producer-attested datasets, publishes the area/encounter projection, and compares the two published hacks in independent location/floor charts.
 tags: [requirement, data, api, accessibility]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-04T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
 sources:
   - id: user-requirement
     resource: "scope: implementation requirement in the current Atlas development session; outside this repository"
     title: First real Atlas data vertical slice
     author: human:clydew372
-  - id: producer-schema
-    resource: "scope: current schema model and conformance implementation in the sibling sgss-data repository"
-    title: Producer-supported dataset schema, versions, and consumer expectations
+  - id: producer-model
+    resource: "../../../../sgss-data/crates/dataset/src/model.rs"
+    title: Producer-supported dataset model
+    author: human:clydew372
+  - id: producer-attester
+    resource: "../../../../sgss-data/crates/dataset/src/conformance.rs"
+    title: Producer complete-document conformance attester
     author: human:clydew372
 ---
+
+# Start here
+
+Use the [acceptance table](#acceptance) for required observable checks. The
+[ingestion and serving architecture](../architecture/dataset-ingestion-and-area-serving.md)
+owns the HTTP/persistence contract; the [area encounter model](../models/area-encounters.md)
+owns decision partitions and browser transitions. The [map requirement](r03-overworld-map.md)
+owns map and time-view behavior.
 
 # Requirement
 
@@ -26,21 +38,20 @@ without pooling source-zone data or inventing identities. Source provenance
 remains inspectable through the scoped API. ROM extraction and schema ownership
 remain with `sgss-data`.
 
-The [ingestion and serving architecture](../architecture/dataset-ingestion-and-area-serving.md)
-is the detailed contract for persistence, HTTP, and presentation. The
-[area encounter model](../models/area-encounters.md) records behavioral
-partitions and transitions used to derive verification.
+The detailed persistence, HTTP, and consumer boundaries live in the
+[ingestion and serving architecture](../architecture/dataset-ingestion-and-area-serving.md);
+the [area encounter model](../models/area-encounters.md) partitions the cases
+used to derive verification.
 
 # Oracle
 
 The producer's supported parser and full-document attester are the acceptance
 oracle. For Atlas behavior, compare persisted and served values field by field
-with the producer document, including provenance; this proves faithful
+with the producer document, including provenance. This proves faithful
 consumption, not semantic correctness of every producer source span. Database
 state before and after a rejected import establishes atomicity. HTTP status and
-JSON establish API behavior; the running browser establishes user-visible and
-accessible behavior. Known producer-origin limits and current measurement
-limits are recorded in the architecture and linked attestations.
+JSON establish API behavior; the running browser establishes user-visible
+behavior. The architecture records producer-origin and measurement limits.
 
 # Acceptance
 
@@ -50,7 +61,7 @@ limits are recorded in the architecture and linked attestations.
 | AC-2 | Imported identities and projected facts remain dataset-scoped, preserve source values and provenance, and coexist across distinct schema-version identities. | Query imported fixtures and retail data; compare a populated projection with its source document. |
 | AC-3 | Re-import replaces the same identity's projection without duplicates; importing a distinct identity preserves existing datasets. | Repeat and cross-identity import against an isolated PostgreSQL database. |
 | AC-4 | Publication changes atomically on successful import, preserves history, and never guesses among ambiguous historical identities. | Import success/rollback, history, and migration cases. |
-| AC-5 | Dataset, area, and canonical-location routes require explicit identity scope, return deliberate JSON 400/404 responses, and do not fall through to static HTML. | Exercise route boundary cases against the running API. |
+| AC-5 | Dataset, area, and canonical-location routes require explicit identity scope, return deliberate JSON 400/404 responses (and 503 where canonical history is unavailable), and do not fall through to static HTML. | Exercise malformed and mismatched scope, unknown identities, unavailable historical catalog, and unmatched API routes. |
 | AC-6 | Missing publication/page/member/table, published-empty data, zero-share slots, failures, retries, and late responses retain distinct behavior; retry refreshes publication and index, and stale responses cannot replace the current selection. | API fixtures and running-browser state transitions. |
 | AC-7 | The browser uses the published pair and flat Area selector; page-level content and each visible floor/range render as independent encounter tables, with floor/range headings above rather than inside their tables, while source-member facts and provenance remain distinct. | Compare selector and rendered rows with scoped APIs; exercise floor grouping, external headings, repeated table headers, labeled horizontal scroll regions, page states, and keyboard navigation in the running browser. |
 | AC-8 | Atlas has no competing ROM extraction/schema owner; imports use the sibling `sgss-data` producer. | Workspace and command review. |

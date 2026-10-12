@@ -1,20 +1,18 @@
 ---
 type: Attested Computation
 title: Response Encoding Attestation
-description: The sanctioned measurement of the response-encoding hot path, with the check that confirms a reported number came from it.
+description: Sanctioned synthetic encoding measurement and baseline comparison; not an attestation of production HTTP serialization.
 tags: [performance, attestation, hot-path]
 status: draft
 runtime: rust-bench
-parameters:
-  - { name: areas, type: integer, required: false }
-  - { name: iterations, type: integer, required: false }
+parameters: []
 computation: ../../../crates/bench/benches/encode.rs
 executor:
   resource: ../../../crates/bench/benches/encode.rs
   receipt: [benchmark, areas, iterations, payload_bytes, strategies]
 attester:
   resource: ../../../scripts/bench-attest.ts
-generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-22T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
 stale_after: 2026-12-22T00:00:00Z
 sources:
   - id: baseline
@@ -22,6 +20,12 @@ sources:
     title: Committed benchmark baseline
     author: process:bench-baseline
     last_modified: 2026-09-22T00:00:00Z
+  - id: harness
+    resource: ../../../crates/bench/benches/encode.rs
+    title: Fixed workload, warm-up, allocator counting, and receipt
+  - id: comparator
+    resource: ../../../scripts/bench-attest.ts
+    title: Allocation upper bounds and median timing thresholds
 ---
 
 # Computation
@@ -32,13 +36,18 @@ Run the benchmark harness:
 
 The harness encodes a synthetic payload of 256 areas and reports, per encoding
 strategy, an exact allocation count over 200 calls and a median/p95 wall-clock
-time. `areas` and `iterations` are the only bindable parameters.
+time. `AREAS` and `ITERATIONS` are compiled constants, not CLI or environment
+parameters. Run the committed workload unchanged; changing it or its baseline
+is a separately reviewed computation change.
 
 # What the number means
 
-* `allocations` is deterministic and machine-independent. It is the metric the
-  gate enforces, compared against
-  [the committed baseline](../../../scripts/baseline/bench-encode.json).
+* `allocations` is an exact count observed by the benchmark's instrumented
+  allocator over its fixed workload. The gate rejects counts above
+  [the committed baseline](../../../scripts/baseline/bench-encode.json);
+  it does not require equality for a strategy whose count decreases. Exact
+  counting does not establish identical behavior across toolchains or prove
+  zero allocations in the API's production serializer.
 * `median_ns` and `p95_ns` are wall-clock evidence for the design decision. On
   an unpinned machine they carry a noise floor, so the gate only rejects a gross
   regression here.
@@ -62,5 +71,7 @@ reviewed change through `scripts/bench-baseline.ts`.
 
 # Testability
 
-Both metrics are read from a single JSON receipt on stdout, so the attestation
-is a pure comparison and can be re-run by a reviewer at any commit.
+The harness emits a JSON receipt on stdout. The attester runs the harness and
+compares its measurements with the committed baseline; it does not accept an
+arbitrary receipt as a CLI argument or verify every reported field. Neither
+structural OKF validation nor successful timing proves production-path behavior.

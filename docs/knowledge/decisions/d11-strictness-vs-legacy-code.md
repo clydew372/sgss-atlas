@@ -4,7 +4,14 @@ title: Max-strictness with recorded, scoped relief
 description: The strict gates stay on for the whole tree; partially conforming code gets a scoped, recorded suppression, never a lowered global bar.
 tags: [workflow, decision]
 status: draft
-generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-22T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
+sources:
+  - id: recording-rule
+    resource: ../../../.omp/rules/no-suppression-without-record.md
+    title: Edit-time interruption and recording guidance
+  - id: ledger
+    resource: ../suppressions/index.md
+    title: Language-specific suppression records
 ---
 
 ## Winner
@@ -17,4 +24,8 @@ Leniency's purpose (letting known-imperfect code exist without constant noise) s
 
 ## Enforced where
 
-`.omp/rules/no-suppression-without-record.md` (a TTSR `condition` fires on an unannotated allow) and the ledger in `docs/knowledge/suppressions/rust-lints.md` and `docs/knowledge/suppressions/typescript-lints.md`.
+The [suppression rule](../../../.omp/rules/no-suppression-without-record.md)
+interrupts selected Rust/TypeScript edits matching its patterns; it does not
+parse all lint configurations or compare the [ledger](../suppressions/) with
+source. Rust, TypeScript, and Python checkers enforce their configured scopes;
+reviewers check individually justified relief and recording.

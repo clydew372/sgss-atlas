@@ -28,9 +28,9 @@ evidence expected at completion.
 
 # Workflow references
 
-* [Role Map](role-map.md) — responsibilities and available review roles.
+* [Role Map](role-map.md) — role selection, output responsibilities, and native configuration ownership.
 * [Artifact Map](artifact-map.md) — triggers, mechanisms, and owners.
 * [Definition of Done](definition-of-done.md) — completion evidence by change class, linked to the project gate and release contract.
 * [Reference-First Work](reference-reading.md) — select and read applicable source chapters.
 * [Defect Taxonomy](defect-taxonomy.md) — classify escaped defects and inform future obligations.
-* [Bundle Policy](okf-policy.md) — project conventions layered on OKF v0.2.
+* [Bundle Policy](okf-policy.md) — concept ownership, progressive discovery, provenance, and the limits of project validation beyond OKF v0.2.

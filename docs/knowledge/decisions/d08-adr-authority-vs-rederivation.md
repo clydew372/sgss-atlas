@@ -4,7 +4,14 @@ title: Recorded decisions over rederivation
 description: A landed decision concept is authoritative; agents cite it or record a new one instead of re-deriving design each session.
 tags: [workflow, decision]
 status: draft
-generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-22T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
+sources:
+  - id: instructions
+    resource: ../../../AGENTS.md
+    title: Binding knowledge and human approval instructions
+  - id: design-review
+    resource: ../../../.omp/skills/design-review/SKILL.md
+    title: Cite or explicitly supersede significant decisions
 ---
 
 ## Winner
@@ -17,4 +24,8 @@ Architecture authority's purpose (stability across time) survives exactly becaus
 
 ## Enforced where
 
-The "Knowledge bundle" section of `AGENTS.md`, which requires agents to consult the bundle before designing, and `scripts/okf-validate.ts`, which keeps the decision concepts it points to well-formed.
+[AGENTS.md](../../../AGENTS.md) directs agents to read the knowledge bundle
+and treats its decisions as binding. The [design-review skill](../../../.omp/skills/design-review/SKILL.md)
+requires citing or explicitly superseding a recorded decision. The
+[validator](../../../scripts/okf-validate.ts) checks structural validity, not
+whether an implementation follows a winner or whether a supersession was approved.

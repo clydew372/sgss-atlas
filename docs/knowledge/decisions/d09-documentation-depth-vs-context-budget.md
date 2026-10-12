@@ -4,12 +4,26 @@ title: Context budget bounds documentation depth
 description: Documentation depth is bounded by the reader's context budget; concepts state the contract and link outward.
 tags: [workflow, decision]
 status: draft
-generated: { by: oh-my-pi/deepseek-v4.1-flash, at: 2026-09-22T00:00:00Z }
+generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
+sources:
+  - id: okf
+    resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md
+    title: OKF v0.2 concepts and progressive-disclosure indexes
+  - id: policy
+    resource: ../workflow/okf-policy.md
+    title: Project concept ownership and discovery review
+  - id: rust-doc-shape
+    resource: ../../../.omp/rules/rust-doc-shape.md
+    title: Separate Rust comment-shape guidance
 ---
 
 ## Winner
 
-The context budget wins: every concept states its contract in a few sentences and links outward for detail, instead of accumulating exhaustive prose that no agent session can afford to read. Depth is paid for only when a reader actually needs it.
+The context budget wins: a concept states its contract briefly before exposing
+the detailed sections or linked concepts a task needs. Indexes preview concepts
+instead of copying their contracts. Depth is paid for only when a reader needs
+it; acceptance criteria, exceptions, and provenance are not discarded to meet
+an arbitrary page length.
 
 ## How the loser's purpose survives
 
@@ -17,4 +31,8 @@ Documentation rigor survives as structure: typed frontmatter, stable titles, and
 
 ## Enforced where
 
-`.omp/rules/rust-doc-shape.md` bounds doc comment shape on the code side, and `docs/knowledge/architecture/interface-information-budget.md` fixes the per-artifact budget this concept itself follows.
+[Bundle Policy](../workflow/okf-policy.md#maintenance-and-ownership) makes
+discovery and single ownership review obligations. The validator checks index
+entries and direct-concept coverage, not prose length or navigation quality.
+The [Rust documentation rule](../../../.omp/rules/rust-doc-shape.md) separately
+bounds code comments; the HTTP information budget is not a Markdown line budget.
