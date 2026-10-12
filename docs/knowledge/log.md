@@ -2,6 +2,52 @@
 
 ## 2026-10-12
 
+* **Integrated map and encounter-time browsing:** Combined the map and selected
+  area's paired SG/SS tables into desktop adjacent panels and a narrow stacked
+  view. Added explicit Morning/Day/Night radios, initially Day, with an equally
+  visible Compare all times choice. Day-first is an intentional lookup default,
+  not a game-clock value or a measured usability preference. Kept map tiles,
+  region eligibility, request keys, API/schema and producer data unchanged.
+  Filter original slots before hack-row comparison, but after complete-source
+  floor grouping; preserve zero shares, all-day/Headbutt rows, qualified unknown
+  literals and distinct source/publication feedback.
+  Recorded the options and reference-grounded rationale in
+  [Overworld Map](architecture/overworld-map.md#integrated-area-and-time-interaction)
+  and R-03 AC-7–AC-9. Added three meaningful renderer regressions and deleted
+  the exact-wording vanilla-legend test. The footer now describes published rows
+  rather than inferred in-game availability. UI review's legend-wrapping,
+  color-only game applicability and mouse-only guidance findings were corrected:
+  indivisible legend items, visible nonmatching-game dashes and neutral gesture
+  guidance. Fixed the unfocused skip link appearing over the Area control.
+  Final `bun run gate` passed: format, lint, typecheck, 143 Bun tests and OKF
+  validation of 64 files; the production browser build passed with the existing
+  large-chunk warning. Actual Axum-served browser used existing local v11
+  publications: desktop 1440 px adjacency; 320 px stacking and local 500 px table
+  scrolling with document width 320; keyboard map/radio selection; active period
+  across area changes, delayed loading and intercepted failure/retry; skip/detail
+  focus; full comparison and stable Bell Tower floor boundaries. Time-only
+  changes issued zero API requests and retained the map node/pane transform.
+  Route 29 Night rates/levels/game labels matched both scoped APIs. Domain
+  review independently exercised Route 30 periods and Bell Tower, found no new
+  renderer defect, and confirmed regression failure mechanisms. UI specialist
+  reviewed actual runtime screenshots, not independently issued interactions,
+  and confirmed its three visible corrections.
+  Domain review also found the old unqualified Bell Tower interval example stale;
+  replaced it with the dataset-dependent grouping invariant. It reported an
+  existing Route 30 fishing disagreement: shipped `Pokemon Locations.pdf` p. 4
+  gives rod shares 60/30/10, while both scoped APIs publish 40/30/30 with ordinary
+  provenance `a/0/3/7`, member 3, offset 0, length 192. No producer correction
+  was inferred or applied. No ROM extraction/import or user usability study ran.
+  Reference reading: Tidwell *Designing Interfaces* chs. 7 (Two-Panel Selector)
+  and 9 (Dynamic Queries/coordinated views); Norman *The Design of Everyday
+  Things* ch. 3; Krug *Don't Make Me Think* ch. 3; Wiegers/Beatty *Software
+  Requirements* ch. 11; McConnell *Code Complete* ch. 5; Richards/Ford
+  *Fundamentals of Software Architecture* ch. 21; Beizer *Software Testing
+  Techniques* chs. 6 and 11 across the session/review; Fowler *Refactoring*
+  ch. 3 for the boundary drift audit. The audit kept documented build/work
+  triggers aligned; no unrelated refactor, suppression, performance baseline,
+  harness change, concept promotion or commit was made.
+
 * **Progressive-discovery documentation refactor:** Kept existing concept paths,
   requirement IDs, and decision outcomes. Made README and bundle/category indexes
   route by task; added canonical [local startup/import](workflow/local-development.md),

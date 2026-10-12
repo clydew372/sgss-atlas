@@ -320,22 +320,110 @@ button {
   }
 }
 
+.time-controls {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.time-controls legend {
+  font-weight: 650;
+  margin-bottom: 0.35rem;
+  padding: 0;
+}
+
+.time-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.time-option {
+  align-items: center;
+  border: 1px solid #647385;
+  border-radius: 0.3rem;
+  cursor: pointer;
+  display: flex;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  padding-inline: 0.5rem;
+}
+
+.time-option:has(input:checked) {
+  background: #e3effa;
+  border-color: #23476c;
+  box-shadow: inset 0 0 0 1px #23476c;
+}
+
+.time-option input {
+  accent-color: #23476c;
+  margin: 0;
+}
+
+.encounter-browser {
+  align-items: start;
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.encounter-browser > section {
+  border-bottom: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.encounter-browser h2 {
+  margin-top: 0;
+}
+
+.encounter-panel {
+  border: 1px solid #b7c1cc;
+  border-radius: 0.5rem;
+  padding: 1rem;
+}
+
+.time-view-summary {
+  font-weight: 650;
+  margin-block: 0 1rem;
+}
+
+@media (min-width: 70rem) {
+  .encounter-browser {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 34rem);
+  }
+
+  .encounter-browser > .overworld-section {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
 .overworld-section {
   position: relative;
 }
 
 .skip-map-link {
-  left: 0;
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
   position: absolute;
-  top: -10rem;
+  white-space: nowrap;
+  width: 1px;
   z-index: 1000;
 }
 
 .skip-map-link:focus {
   background: #ffffff;
+  clip-path: none;
+  height: auto;
+  left: 0;
+  overflow: visible;
   outline: 3px solid #1c252f;
   padding: 0.5rem;
   top: 0;
+  width: auto;
 }
 
 .overworld-map-section {
@@ -347,6 +435,17 @@ button {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 0.5rem;
+  margin-block: 0 0.5rem;
+}
+
+.overworld-legend-item {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+
+.overworld-gesture-hint {
   margin-block: 0 0.5rem;
 }
 

@@ -27,6 +27,24 @@ sources:
   - id: runbook
     resource: ../workflow/overworld-map-assets.md
     title: Rebuild and validate generated map assets
+  - id: atlas-browser
+    resource: ../../../src/App.tsx
+    title: Shared area and encounter-time selection
+  - id: encounter-renderer
+    resource: ../../../src/pageCharts.tsx
+    title: Selected-period and complete comparison tables
+  - id: reference-interaction
+    resource: "scope: /home/clydew372/projects/refs/pkmnmap4/public/main.js lines 5-39 and 126-202; functions.js lines 26-37"
+    title: Shared mapTime and selected-region encounter panel
+  - id: tidwell
+    resource: "scope: /mnt/data12/library/books/design/designing-interfaces/chapters/chapter-07.md lines 111-132 and chapter-09.md lines 133-152,240-297"
+    title: Designing Interfaces — Two-Panel Selector, Dynamic Queries, coordinated views
+  - id: norman
+    resource: "scope: /mnt/data12/library/books/design/design-of-everyday-things/chapters/chapter-03.md sections 6, 8, and 9"
+    title: The Design of Everyday Things — Knowledge in the Head and in the World
+  - id: krug
+    resource: "scope: /mnt/data12/library/books/design/dont-make-me-think/chapters/chapter-03.md sections 1-6"
+    title: Don't Make Me Think — Billboard Design 101
 ---
 
 # Boundary
@@ -101,6 +119,78 @@ The observable user contract and acceptance evidence belong to [R-03](../require
 Encounter table layout is presentation-only and documented separately in
 [Location Table Formatting](location-table-formatting.md); producer encounter
 facts and provenance remain in the [serving architecture](dataset-ingestion-and-area-serving.md).
+
+# Integrated area and time interaction
+
+## Context and options
+
+The player's task is to select a place and inspect what is published for a
+chosen encounter period, while retaining the ability to compare periods.
+`pkmnmap4` provides the useful interaction precedent: one geographic map,
+selected-region detail, and shared time state indexing time-dependent rates and
+levels. Its time functions do not reload tiles or change region eligibility.
+Atlas retains its producer-bound paired hacks and floor tables instead of
+adopting that reference's vanilla facts, item/entrance layers, hidden icon-only
+time controls, or floating panel.
+
+| Option | Useful task | Cost and performance disposition |
+| --- | --- | --- |
+| Always show Morning/Day/Night columns for the selected area | Discover every published period and decide when to visit; direct side-by-side comparison | No time mode to remember, but every lookup scans the complete period projection. Uses the existing complete detail response. |
+| Select Morning/Day/Night and show only that area's matching period | Inspect a chosen period while browsing locations | Other-period-only species are hidden; serial toggling is unsuitable for comparison. Can filter the existing response locally; a time-scoped API would unnecessarily couple presentation to serving and require refetching. |
+| Selected-period view plus equally visible Compare all times | Support both lookup and comparison without duplicating maps | Adds one explicit view choice and preserves, but does not give the same initial discoverability as, always-visible comparison. Keeps the existing response and request keys. |
+
+## Decision
+
+Use the third option. Morning, Day, Night and Compare all times are native
+radios in one visible **Encounter time** group. Day is the intentional initial
+view, matching the reference's index-1 initial state, **not** the game clock or
+a default proven better by user research. The active view is also named above
+the detail, including loading/failure states. It persists across area changes
+and retries. The map's geography, viewport and publication-based availability
+do not depend on time.
+
+On wide displays the map and detail are adjacent, with the map staying in view
+while scrolling long floor tables. At narrow widths they stack, retaining the
+map-to-detail link, focusable skip target, flat Area selector, and local table
+scrolling. The selector remains necessary for interiors and caves outside the
+overworld artifact.
+
+This applies Tidwell ch. 7's **Two-Panel Selector**: stable context and detail,
+only where both panels fit. Ch. 9's **Dynamic Queries** explicitly supports
+single-value radios plus an All metavalue; **coordinated views** supports using
+the map as the selector for another representation of the same area.
+Norman ch. 3 supports visible state rather than remembered modes, but also
+exposes the cost of redisplaying hidden information: Compare must remain a
+peer choice, not an advanced disclosure. Krug ch. 3 supports visually grouping
+related map/results and conventional labelled controls, while retaining
+conventional navigation alongside spatial navigation.
+
+These are source-grounded design heuristics, not observed usability gains.
+Day-first favors time-specific lookup at a discovery cost. If representative
+users primarily decide when to visit or overlook other-period species, Compare
+is the better initial view; this session did not conduct such a user study.
+
+## Consequences and invariants
+
+App owns one local `EncounterTimeView`; it is absent from request keys and map
+props. There is no new HTTP interface, cache, schema, extraction or tile
+variant. Both alternatives above remain cheap to change at the browser boundary;
+no response-latency or memory improvement is claimed.
+
+Complete-source floor grouping precedes time projection. The renderer filters
+original split-time slots before combining hack display rows, so games equal
+for Day may share a row even if Night differs, and selected levels cannot
+borrow another period. Published zero survives; all-day methods remain
+labelled All day in selected views; unknown literals retain their own text.
+No matching rows is publication-scoped feedback, not in-game unavailability.
+The game-cell legend likewise describes published rows, not vanilla availability.
+Compare restores the existing full-period projection and equal-rate colspans.
+
+R-03 AC-7–AC-9 and the [time-view model](../models/area-encounters.md#map-linked-time-view)
+own the verification obligations: observe real request/viewport stability,
+keyboard transitions, route and multi-floor volume, desktop adjacency and
+320 px stacking; renderer regressions supplement source/API comparison.
+
 
 # Testability
 

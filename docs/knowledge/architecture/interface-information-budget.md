@@ -85,6 +85,14 @@ consumers of the grouping helpers; structural assignments expose drift at
 compile time. Keep these types at the shared location-page boundary rather
 than promising additional server data.
 
+`EncounterTimeView` is another frontend-only contract: it selects Morning,
+Day, Night or full comparison for renderer consumers. Bottleneck likelihood
+is low: filtering uses already requested area/page slots and adds no request
+or wire field. Blast radius is limited to App and the paired chart renderers;
+it does not change producer facts, complete-source floor grouping, or HTTP
+contracts. Keep time local to presentation rather than adding an unneeded
+time-scoped serving promise.
+
 Neither response promises ordering outside stored producer ordinals, a count,
 positive-rate availability, or encounter completeness.
 

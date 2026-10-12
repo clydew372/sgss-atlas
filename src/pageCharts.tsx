@@ -13,6 +13,7 @@ import {
   SPLIT_TIMES,
   type CombinedEncounterChart,
   type CombinedEncounterChartRow,
+  type EncounterTimeView,
 } from "./encounterCharts";
 import {
   isOverlayMethod,
@@ -81,8 +82,12 @@ function PokemonSprite({
 const OVERLAY_DESCRIPTION =
   "Partial replacement slot shares, not encounter frequency or per-rod probability.";
 
-/** Pokémon, one Games cell per hack, Location, Levels, then one Rate cell per split time. */
-const ENCOUNTER_COLUMN_COUNT = 1 + HACKS.length + 1 + 1 + SPLIT_TIMES.length;
+/** Pokémon, one Games cell per hack, Location, Levels, then the visible rate columns. */
+const ENCOUNTER_FIXED_COLUMN_COUNT = 1 + HACKS.length + 1 + 1;
+
+function rateColumnCount(timeView: EncounterTimeView): number {
+  return timeView === "compare" ? SPLIT_TIMES.length : 1;
+}
 
 function paletteStyle(name: string, prefix: string): React.CSSProperties {
   const palette = locationPalette(name);
@@ -160,14 +165,15 @@ function EncounterRateCells({
   row,
   chart,
   cellHeaders,
+  timeView,
 }: {
   readonly row: CombinedEncounterChartRow;
   readonly chart: Pick<CombinedEncounterChart, "method" | "timeFamily" | "times">;
   readonly cellHeaders: (column: string, time?: string) => string;
+  readonly timeView: EncounterTimeView;
 }): React.JSX.Element {
-  const equalTimeRate = sharedTimeRate(row, chart);
   const rateTitle = isOverlayMethod(chart.method) ? OVERLAY_DESCRIPTION : undefined;
-
+  const equalTimeRate = timeView === "compare" ? sharedTimeRate(row, chart) : null;
   if (equalTimeRate !== null) {
     return (
       <td
@@ -181,55 +187,52 @@ function EncounterRateCells({
       </td>
     );
   }
-
+  const visibleTimes = timeView === "compare" ? SPLIT_TIMES : [timeView];
   if (chart.timeFamily === "split") {
     return (
       <>
-        {SPLIT_TIMES.map((time) => {
+        {visibleTimes.map((time) => {
           const cell = row.cells[time];
-          return cell == null ? (
+          return (
             <td
               className={`rate-cell ${time}-rate`}
               key={time}
               headers={cellHeaders("rate", time)}
-              aria-label={`${timeLabel(time)}: 0%`}
+              aria-label={`${timeLabel(time)}: ${cell == null ? "0%" : formatChartRate(cell.rateBp)}`}
+              title={cell == null ? undefined : rateTitle}
             >
-              0%
-            </td>
-          ) : (
-            <td
-              className={`rate-cell ${time}-rate`}
-              headers={cellHeaders("rate", time)}
-              key={time}
-              title={rateTitle}
-            >
-              {formatChartRate(cell.rateBp)}
+              {cell == null ? "0%" : formatChartRate(cell.rateBp)}
             </td>
           );
         })}
       </>
     );
   }
-
   if (chart.timeFamily === "all") {
     return (
       <td
         className="rate-cell all-day-rate"
         headers={cellHeaders("rate")}
-        colSpan={SPLIT_TIMES.length}
         title={rateTitle}
+        colSpan={rateColumnCount(timeView)}
+        aria-label={`All day: ${formatChartRate(row.cells["all"]?.rateBp ?? 0)}`}
       >
         {formatChartRate(row.cells["all"]?.rateBp ?? 0)}
+        {timeView !== "compare" && (
+          <>
+            <br />
+            <small>All day</small>
+          </>
+        )}
       </td>
     );
   }
-
   const time = otherTimeLiteral(chart);
   return (
     <td
       className="rate-cell unknown-time-rate"
       headers={cellHeaders("rate")}
-      colSpan={SPLIT_TIMES.length}
+      colSpan={rateColumnCount(timeView)}
       title={rateTitle}
     >
       {`${timeLabel(time)}: ${formatChartRate(row.cells[time]?.rateBp ?? 0)}`}
@@ -241,10 +244,12 @@ function EncounterChartRow({
   row,
   chart,
   walking,
+  timeView,
   headerContext,
 }: {
   readonly row: CombinedEncounterChartRow;
   readonly chart: Pick<CombinedEncounterChart, "method" | "timeFamily" | "times">;
+  readonly timeView: EncounterTimeView;
   readonly walking: TableFormat["walking"];
   readonly headerContext: {
     readonly tableId: string;
@@ -317,7 +322,7 @@ function EncounterChartRow({
             aria-label={title}
             title={title}
           >
-            {label}
+            {published ? label : `${label} —`}
           </td>
         );
       })}
@@ -327,21 +332,23 @@ function EncounterChartRow({
       <td className="levels-cell" headers={cellHeaders("levels")}>
         {levels}
       </td>
-      <EncounterRateCells row={row} chart={chart} cellHeaders={cellHeaders} />
+      <EncounterRateCells row={row} chart={chart} cellHeaders={cellHeaders} timeView={timeView} />
     </tr>
   );
 }
 
 function MethodDividerRow({
   divider,
+  timeView,
 }: {
   readonly divider: NonNullable<AssociatedChart["divider"]>;
+  readonly timeView: EncounterTimeView;
 }): React.JSX.Element {
   return (
     <tr className="method-row" data-div={divider.type}>
       <th
         id={divider.id}
-        colSpan={ENCOUNTER_COLUMN_COUNT}
+        colSpan={ENCOUNTER_FIXED_COLUMN_COUNT + rateColumnCount(timeView)}
         style={paletteStyle(divider.type, "div")}
       >
         {divider.label}
@@ -366,25 +373,47 @@ interface PreparedSection extends EncounterSection {
   readonly charts: readonly CombinedEncounterChart[];
 }
 
-function prepareSectionCharts(sections: readonly EncounterSection[]): readonly PreparedSection[] {
+function prepareSectionCharts(
+  sections: readonly EncounterSection[],
+  timeView: EncounterTimeView,
+): readonly PreparedSection[] {
   return sections.map((section) => ({
     ...section,
     charts: orderChartsForLocation(
-      buildCombinedEncounterCharts(section.entries.map(areaChartEntry)),
+      buildCombinedEncounterCharts(
+        section.entries.map((entry) => {
+          const projection = areaChartEntry(entry);
+          return {
+            ...projection,
+            slots:
+              timeView === "compare"
+                ? projection.slots
+                : projection.slots.filter(
+                    ({ time_of_day }) =>
+                      time_of_day === timeView ||
+                      time_of_day === "all" ||
+                      !(SPLIT_TIMES as readonly string[]).includes(time_of_day),
+                  ),
+          };
+        }),
+      ),
       section.format,
     ),
   }));
 }
 
-function needsTimeRow(prepared: readonly PreparedSection[]): boolean {
-  return prepared.some(
-    ({ format, charts }) =>
-      format.timeRow ||
-      charts.some(
-        (chart) =>
-          chart.timeFamily === "split" &&
-          chart.rows.some((row) => sharedTimeRate(row, chart) === null),
-      ),
+function needsTimeRow(prepared: readonly PreparedSection[], timeView: EncounterTimeView): boolean {
+  return (
+    timeView === "compare" &&
+    prepared.some(
+      ({ format, charts }) =>
+        format.timeRow ||
+        charts.some(
+          (chart) =>
+            chart.timeFamily === "split" &&
+            chart.rows.some((row) => sharedTimeRate(row, chart) === null),
+        ),
+    )
   );
 }
 
@@ -403,9 +432,11 @@ function chartsByCategory(section: PreparedSection): readonly {
 function EncounterTableHead({
   tableId,
   timeRow,
+  timeView,
 }: {
   readonly tableId: string;
   readonly timeRow: boolean;
+  readonly timeView: EncounterTimeView;
 }): React.JSX.Element {
   const headingRows = timeRow ? 2 : 1;
   return (
@@ -425,13 +456,13 @@ function EncounterTableHead({
         </th>
         <th
           id={`${tableId}-rate`}
-          scope="colgroup"
-          colSpan={SPLIT_TIMES.length}
+          scope={timeView === "compare" ? "colgroup" : "col"}
+          colSpan={rateColumnCount(timeView)}
           className="rate-heading"
-          aria-label="Rate: published slot share, not encounter frequency"
+          aria-label={`${timeView === "compare" ? "Rate" : `${timeLabel(timeView)} rate`}: published slot share, not encounter frequency`}
           title="Published slot share, not encounter frequency"
         >
-          Rate
+          {timeView === "compare" ? "Rate" : `${timeLabel(timeView)} rate`}
         </th>
       </tr>
       {timeRow && (
@@ -464,14 +495,17 @@ function EncounterCharts({
   areaName,
   sections,
   heading,
+  timeView,
 }: {
   readonly areaName: string;
   readonly sections: readonly EncounterSection[];
   readonly heading?: string;
+  readonly timeView: EncounterTimeView;
 }): React.JSX.Element {
   const tableId = useId();
-  const prepared = prepareSectionCharts(sections);
-  const timeRow = needsTimeRow(prepared);
+  const prepared = prepareSectionCharts(sections, timeView);
+  const timeRow = needsTimeRow(prepared, timeView);
+  const columnCount = ENCOUNTER_FIXED_COLUMN_COUNT + rateColumnCount(timeView);
 
   return (
     <>
@@ -493,9 +527,9 @@ function EncounterCharts({
             <col span={HACKS.length} />
             <col />
             <col />
-            <col span={SPLIT_TIMES.length} />
+            <col span={rateColumnCount(timeView)} />
           </colgroup>
-          <EncounterTableHead tableId={tableId} timeRow={timeRow} />
+          <EncounterTableHead tableId={tableId} timeRow={timeRow} timeView={timeView} />
           {prepared.map((section, sectionIndex) => {
             const floorId = `${tableId}-floor-${sectionIndex}`;
             const categoryCharts = chartsByCategory(section);
@@ -510,7 +544,7 @@ function EncounterCharts({
                     <th
                       scope="rowgroup"
                       id={floorId}
-                      colSpan={ENCOUNTER_COLUMN_COUNT}
+                      colSpan={columnCount}
                       style={paletteStyle(section.format.theme, "location")}
                     >
                       {section.heading}
@@ -519,9 +553,18 @@ function EncounterCharts({
                 )}
                 {section.feedback?.map((message, feedbackIndex) => (
                   <tr className="feedback-row" key={`${message}-${feedbackIndex}`}>
-                    <td colSpan={ENCOUNTER_COLUMN_COUNT}>{message}</td>
+                    <td colSpan={columnCount}>{message}</td>
                   </tr>
                 ))}
+                {timeView !== "compare" &&
+                  section.charts.length === 0 &&
+                  section.entries.some((entry) => areaChartEntry(entry).slots.length > 0) && (
+                    <tr className="feedback-row">
+                      <td colSpan={columnCount}>
+                        No encounter rows published for {timeLabel(timeView)}.
+                      </td>
+                    </tr>
+                  )}
                 {categoryCharts.map(({ category, charts }) => (
                   <Fragment key={category ?? "all"}>
                     {associateMethodHeaders(
@@ -531,13 +574,16 @@ function EncounterCharts({
                       section.heading !== undefined ? floorId : null,
                     ).map(({ chart, divider, groups }, chartIndex) => (
                       <Fragment key={chartIdentity(chart)}>
-                        {divider !== null && <MethodDividerRow divider={divider} />}
+                        {divider !== null && (
+                          <MethodDividerRow divider={divider} timeView={timeView} />
+                        )}
                         {chart.rows.map((row, rowIndex) => (
                           <EncounterChartRow
                             key={`${methodKey(chart.method)}-${row.species.id}-${row.species.form}-${rowIndex}`}
                             row={row}
                             chart={chart}
                             walking={section.format.walking}
+                            timeView={timeView}
                             headerContext={{
                               tableId,
                               rowId: `${tableId}-row-${sectionIndex}-${category ?? "all"}-${chartIndex}-${rowIndex}`,
@@ -555,12 +601,12 @@ function EncounterCharts({
           })}
           <tfoot>
             <tr>
-              <td colSpan={ENCOUNTER_COLUMN_COUNT}>
+              <td colSpan={columnCount}>
                 <small>
                   <strong>
-                    A colored background means that the Pokémon can be found in this location in the
-                    specified game. A white background with a colored letter means that the Pokémon
-                    cannot be found here.
+                    SG/SS identifies a published encounter row for that game in this view. SG/SS —
+                    means no matching row is published, not confirmed in-game unavailability. Rates
+                    are published slot shares, not encounter frequency.
                   </strong>
                 </small>
               </td>
@@ -577,11 +623,13 @@ export function MemberCharts({
   label,
   datasets,
   format,
+  timeView = "compare",
 }: {
   readonly group: ZoneGroup;
   readonly label: string;
   readonly datasets: readonly DatasetIdentity[];
   readonly format: TableFormat;
+  readonly timeView?: EncounterTimeView;
 }): React.JSX.Element {
   const feedback = memberFeedback(group, label, datasets);
   const hasEncounters = group.entries.some(({ detail }) => hasEncounterSlots(detail));
@@ -593,7 +641,11 @@ export function MemberCharts({
         </p>
       ))}
       {hasEncounters && (
-        <EncounterCharts areaName={label} sections={[{ label, entries: group.entries, format }]} />
+        <EncounterCharts
+          areaName={label}
+          sections={[{ label, entries: group.entries, format }]}
+          timeView={timeView}
+        />
       )}
     </div>
   );
@@ -603,10 +655,12 @@ export function PageCharts({
   groups,
   page,
   datasets,
+  timeView = "compare",
 }: {
   readonly groups: LocationPageGroups;
   readonly page: LocationSummary;
   readonly datasets: readonly DatasetIdentity[];
+  readonly timeView?: EncounterTimeView;
 }): React.JSX.Element | null {
   const chartGroups = pageEncounterSections(groups, page, datasets);
   const entries = [
@@ -641,6 +695,7 @@ export function PageCharts({
           areaName={chartGroup.label}
           {...(chartGroup.heading === undefined ? {} : { heading: chartGroup.heading })}
           sections={chartGroup.sections}
+          timeView={timeView}
         />
       ))}
     </>

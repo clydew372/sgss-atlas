@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { fetchDatasets, type DatasetIdentity } from "./api";
 import { type LoadState, useAsyncResource } from "./asyncResource";
+import { type EncounterTimeView } from "./encounterCharts";
 import { HACKS, hackName } from "./hacks";
 import { type LocationChoice } from "./locationPages";
 import { MemberCharts, PageCharts } from "./pageCharts";
@@ -11,21 +12,39 @@ import { FALLBACK_FORMAT } from "./tableFormats";
 
 const EMPTY_DATASETS: readonly DatasetIdentity[] = [];
 
+const TIME_VIEWS = [
+  { value: "morning", label: "Morning" },
+  { value: "day", label: "Day" },
+  { value: "night", label: "Night" },
+  { value: "compare", label: "Compare all times" },
+] as const;
+
 function EncounterDetailSection({
   detailState,
   datasets,
   choice,
   onRetry,
+  timeView,
 }: {
   readonly detailState: LoadState<PairedDetail>;
   readonly datasets: readonly DatasetIdentity[];
   readonly choice: LocationChoice | null;
   readonly onRetry: () => void;
+  readonly timeView: EncounterTimeView;
 }): React.JSX.Element {
   const ready = choice !== null && detailState.kind === "ready" ? detailState.value : null;
   return (
-    <section aria-labelledby="detail-heading">
-      <h2 id="detail-heading">Wild Pokémon</h2>
+    <section className="encounter-panel" aria-labelledby="detail-heading">
+      <div className="encounter-panel-heading">
+        <h2 id="detail-heading" tabIndex={-1}>
+          Wild Pokémon
+        </h2>
+        <p className="time-view-summary" role="status">
+          {timeView === "compare"
+            ? "Morning · Day · Night comparison"
+            : `${TIME_VIEWS.find((view) => view.value === timeView)?.label} encounters`}
+        </p>
+      </div>
       {choice !== null && ready === null && detailState.kind !== "failed" && (
         <p role="status">Loading encounter tables…</p>
       )}
@@ -47,7 +66,12 @@ function EncounterDetailSection({
             )}
           </h3>
           {choice.kind === "page" && ready.kind === "page" && (
-            <PageCharts groups={ready.groups} page={choice.page} datasets={datasets} />
+            <PageCharts
+              groups={ready.groups}
+              page={choice.page}
+              datasets={datasets}
+              timeView={timeView}
+            />
           )}
           {choice.kind === "zone" && ready.kind === "zone" && (
             <MemberCharts
@@ -55,6 +79,7 @@ function EncounterDetailSection({
               label={`${choice.area.rom_name} — Zone ${String(choice.area.id)}`}
               datasets={datasets}
               format={FALLBACK_FORMAT}
+              timeView={timeView}
             />
           )}
         </div>
@@ -77,6 +102,7 @@ function choiceLabel(choice: LocationChoice, titleCounts: ReadonlyMap<string, nu
 
 export function App(): React.JSX.Element {
   const [selectedKey, setSelectedKey] = useState("");
+  const [timeView, setTimeView] = useState<EncounterTimeView>("day");
   const [refreshEpoch, setRefreshEpoch] = useState(0);
   const retry = useCallback(() => {
     setRefreshEpoch((current) => current + 1);
@@ -148,6 +174,25 @@ export function App(): React.JSX.Element {
               ))}
             </select>
           </label>
+          <fieldset className="time-controls">
+            <legend>Encounter time</legend>
+            <div className="time-options">
+              {TIME_VIEWS.map((view) => (
+                <label key={view.value} className="time-option">
+                  <input
+                    type="radio"
+                    name="encounter-time"
+                    value={view.value}
+                    checked={timeView === view.value}
+                    onChange={() => {
+                      setTimeView(view.value);
+                    }}
+                  />
+                  {view.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
         </div>
         {datasets.length > 0 && (
           <p>
@@ -197,33 +242,36 @@ export function App(): React.JSX.Element {
           )}
         </div>
       </section>
-      <section className="overworld-section" aria-labelledby="overworld-heading">
-        <a className="skip-map-link" href="#detail-heading">
-          Skip map
-        </a>
-        <h2 id="overworld-heading">Overworld map</h2>
-        <OverworldMap
-          targets={regionTargets}
-          selectedKey={choice?.key ?? ""}
-          selectedLabel={choice === null ? null : choiceLabel(choice, titleCounts)}
-          setSelectedKey={setSelectedKey}
-          regionStatus={
-            datasetState.kind === "failed" || locationState.kind === "failed"
-              ? "failed"
-              : datasetState.kind === "ready" && datasets.length === 0
-                ? "empty"
-                : locationsReady
-                  ? "ready"
-                  : "loading"
-          }
+      <div className="encounter-browser">
+        <section className="overworld-section" aria-labelledby="overworld-heading">
+          <a className="skip-map-link" href="#detail-heading">
+            Skip map
+          </a>
+          <h2 id="overworld-heading">Overworld map</h2>
+          <OverworldMap
+            targets={regionTargets}
+            selectedKey={choice?.key ?? ""}
+            selectedLabel={choice === null ? null : choiceLabel(choice, titleCounts)}
+            setSelectedKey={setSelectedKey}
+            regionStatus={
+              datasetState.kind === "failed" || locationState.kind === "failed"
+                ? "failed"
+                : datasetState.kind === "ready" && datasets.length === 0
+                  ? "empty"
+                  : locationsReady
+                    ? "ready"
+                    : "loading"
+            }
+          />
+        </section>
+        <EncounterDetailSection
+          detailState={detailState}
+          datasets={datasets}
+          choice={choice}
+          onRetry={retry}
+          timeView={timeView}
         />
-      </section>
-      <EncounterDetailSection
-        detailState={detailState}
-        datasets={datasets}
-        choice={choice}
-        onRetry={retry}
-      />
+      </div>
     </main>
   );
 }

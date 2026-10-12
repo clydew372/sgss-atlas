@@ -11,6 +11,7 @@ import {
 } from "./encounterMethods";
 import { compareHacks } from "./hacks";
 export const SPLIT_TIMES = ["morning", "day", "night"] as const;
+export type EncounterTimeView = (typeof SPLIT_TIMES)[number] | "compare";
 
 export interface ChartSlot extends Omit<EncounterSlot, "method"> {
   readonly method: ChartMethod;

@@ -137,18 +137,6 @@ describe("wild encounter chart categories", () => {
     expect(markup).toContain("Heracross");
   });
 
-  test("renders the Bulbapedia game-availability legend in encounter tables", () => {
-    const markup = renderToStaticMarkup(
-      <PageCharts
-        groups={{ pageLevel: [swarmGroup], sections: [] }}
-        page={page}
-        datasets={[dataset("sacred_gold")]}
-      />,
-    );
-    expect(markup).toContain(
-      "<small><strong>A colored background means that the Pokémon can be found in this location in the specified game. A white background with a colored letter means that the Pokémon cannot be found here.</strong></small>",
-    );
-  });
   test("renders an unregistered prototype-like method without catalogue treatment", () => {
     const unknownDetail: AreaDetail = {
       ...swarmDetail,
@@ -837,5 +825,95 @@ describe("encounter table header associations", () => {
     expect(rateHeaders).toContain(rateColumnId);
     expect(rateHeaders).toContain(timeId);
     expect(rateHeaders).toContain(methodId);
+  });
+});
+
+describe("selected encounter time", () => {
+  function markupFor(
+    entries: ZoneGroup["entries"],
+    timeView: "morning" | "day" | "night" | "compare",
+  ): string {
+    return renderToStaticMarkup(
+      <PageCharts
+        groups={{ pageLevel: [{ key: "selected-time", entries }], sections: [] }}
+        page={page}
+        datasets={entries.map(({ dataset: owner }) => owner)}
+        timeView={timeView}
+      />,
+    );
+  }
+
+  function detailWith(slots: readonly EncounterSlot[]): AreaDetail {
+    return {
+      ...swarmDetail,
+      encounters: { provenance: [], slots },
+      headbutt_encounters: null,
+    };
+  }
+
+  test("pairs equal selected facts despite differences in another period", () => {
+    const day = { ...swarmSlot, method: "grass", time_of_day: "day", rate_bp: 2000 };
+    const night = { ...day, slot: 1, time_of_day: "night", min_level: 25, max_level: 25 };
+    const entries = [
+      { dataset: dataset("sacred_gold"), detail: detailWith([day, night]) },
+      { dataset: dataset("storm_silver"), detail: detailWith([day, { ...night, rate_bp: 3000 }]) },
+    ];
+    const selected = markupFor(entries, "day");
+    const comparison = markupFor(entries, "compare");
+    expect(selected.match(/class="pokemon-cell"/g)).toHaveLength(1);
+    expect(selected).toContain('class="game-cell sacred_gold"');
+    expect(selected).toContain('class="game-cell storm_silver"');
+    expect(selected).toMatch(/class="levels-cell"[^>]*>12-14<\/td>/);
+    expect(selected).toMatch(/class="rate-cell day-rate"[^>]*>20%<\/td>/);
+    expect(selected).not.toContain(">25</td>");
+    expect(comparison.match(/class="pokemon-cell"/g)).toHaveLength(3);
+    const selectedNight = markupFor(entries, "night");
+    expect(selectedNight.match(/class="pokemon-cell"/g)).toHaveLength(2);
+    expect(selectedNight).toMatch(/class="levels-cell"[^>]*>25<\/td>/);
+    expect(selectedNight).toMatch(/class="rate-cell night-rate"[^>]*>30%<\/td>/);
+  });
+
+  test("excludes absent periods but keeps zero, all-day, unknown and Headbutt facts", () => {
+    const detail: AreaDetail = {
+      ...swarmDetail,
+      encounters: {
+        provenance: [],
+        slots: [
+          swarmSlot,
+          { ...soundSlot, time_of_day: "day", rate_bp: 0 },
+          { ...soundSlot, slot: 2, species: { ...soundSlot.species, id: 60, name: "Poliwag" } },
+          {
+            ...soundSlot,
+            slot: 3,
+            time_of_day: "dusk",
+            species: { ...soundSlot.species, id: 61, name: "Poliwhirl" },
+          },
+        ],
+      },
+    };
+    const markup = markupFor([{ dataset: dataset("sacred_gold"), detail }], "day");
+    expect(markup).not.toContain("Whiscash");
+    expect(markup).toContain("Growlithe");
+    expect(markup).toMatch(/class="rate-cell day-rate"[^>]*>0%<\/td>/);
+    expect(markup).toContain("Poliwag");
+    expect(markup).toMatch(/class="rate-cell all-day-rate"[^>]*>20%<br\/><small>All day<\/small>/);
+    expect(markup).toContain("Poliwhirl");
+    expect(markup).toMatch(/class="rate-cell unknown-time-rate"[^>]*>Dusk: 20%<\/td>/);
+    expect(markup).toContain("Aipom");
+    expect(markup).toMatch(/class="rate-cell all-day-rate"[^>]*>50%<br\/><small>All day<\/small>/);
+    const ids = new Set([...markup.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id));
+    const referenced = [...markup.matchAll(/\sheaders="([^"]+)"/g)].flatMap(
+      ([, value]) => value?.split(/\s+/) ?? [],
+    );
+    expect(referenced.every((id) => ids.has(id))).toBe(true);
+  });
+
+  test("reports a filtered-empty view without inventing zero-rate species rows", () => {
+    const entries = [{ dataset: dataset("sacred_gold"), detail: detailWith([swarmSlot]) }];
+    const markup = markupFor(entries, "night");
+    expect(markup).not.toContain("Whiscash");
+    expect(markup).not.toContain('class="pokemon-cell"');
+    expect(markup).toContain("No encounter rows published for Night.");
+    expect(markupFor(entries, "morning")).toMatch(/class="rate-cell morning-rate"[^>]*>40%<\/td>/);
   });
 });

@@ -1,7 +1,7 @@
 ---
 type: Requirement
 title: R-03 Overworld Map
-description: A pan-and-zoom Johto and Kanto map whose published outdoor regions select the existing location view, without marking interiors, items, or trainers.
+description: A coordinated Johto and Kanto map and selected-area encounter browser with explicit time filtering and all-times comparison, without marking interiors, items, or trainers.
 tags: [requirement, map, ui, accessibility]
 status: draft
 generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
@@ -19,6 +19,12 @@ sources:
   - id: asset-runbook
     resource: ../workflow/overworld-map-assets.md
     title: Map asset rebuild and manifest validation
+  - id: interaction-reference
+    resource: "scope: local reference checkout at /home/clydew372/projects/refs/pkmnmap4/public/main.js and functions.js"
+    title: pkmnmap4 selected-region encounter panel and shared mapTime
+  - id: design-references
+    resource: "scope: workstation design corpus at /mnt/data12/library/books/design"
+    title: Tidwell chapters 7 and 9; Norman chapter 3; Krug chapter 3
 ---
 
 # Requirement
@@ -40,6 +46,22 @@ choice-bearing regions and bring them into view when the selection changes.
 The map MUST show regions only after the location index is ready; an artifact
 region with no corresponding indexed area has no available label or target and
 is not drawn.
+
+The map and selected-area wild encounter tables MUST form one coordinated
+browser: adjacent panels when both fit, stacked panels on narrow screens.
+The conventional Area selector MUST retain access to interiors and other
+locations not represented on the overworld. A visible, labelled time selector
+MUST offer Morning, Day, Night, and Compare all times, initially Day.
+Selecting a period MUST update the selected area's published split-time rows
+and their levels, shares, and hack labels without a new request or map reset.
+All-day methods remain visible; unknown source time literals remain explicitly
+qualified rather than interpreted as a period. Compare all times restores the
+complete existing three-period tables. The chosen view MUST survive area
+changes and retries and MUST be named above the detail content.
+
+This is a presentation filter, not an encounter-model or game-clock change.
+It MUST NOT recolor map tiles, change region eligibility, infer in-game
+unavailability, pool rates, or regroup floors using a partial time projection.
 
 # Oracle
 
@@ -67,3 +89,6 @@ Use distinct evidence for the offline artifact and browser behavior:
 | AC-4 | Changing the Area selector marks and frames its matching choice-bearing regions; an indexed area absent from the map is reported as not an overworld region rather than assigned invented map data. | Running browser with served location index. |
 | AC-5 | Regions are keyboard-operable with visible focus, accessible names and pressed state. Encounter availability is distinguished by outline style and text as well as color, and a skip link bypasses the map. | Running browser keyboard and screen-reader-name inspection. |
 | AC-6 | Users can pan, zoom, and reset to the whole map; it remains usable at 320 px width and on touch without hover. | Running browser at 320 px and desktop widths; touch activation without hover. |
+| AC-7 | Map and selected-area detail are visible beside each other on a wide desktop and stacked at 320 px without page-level horizontal overflow; the Area selector still reaches non-overworld locations. | Running browser at desktop and 320 px, selecting a route and a cave/tower. |
+| AC-8 | A labelled keyboard-operable selector starts at Day; Morning/Night immediately update the detail, Compare all times restores three-period comparison, and an area change or retry retains the chosen view without resetting the map or fetching for a time-only change. | Running browser: Day → Morning → Night → area change → Compare; inspect active choice, detail period, viewport and requests. |
+| AC-9 | A selected period displays exact published levels, shares and hack labels, excluding nonselected-only rows but retaining published zero and all-day rows; unknown time literals remain qualified, and no matching rows gives publication-scoped feedback. Floor grouping and missing/empty/source states remain based on the complete source. | Compare scoped API values with the browser; paired-hack, level-change, zero, unknown-time and filtered-empty renderer regressions derived from the [area encounter model](../models/area-encounters.md). |

@@ -92,15 +92,23 @@ followed by Rock Smash, then Headbutt, then the source-ordered non-water section
 Surfing, Fishing, and Special Pokémon. Missing source categories use deterministic order;
 intra-category chart order stays stable. Overlays remain separate method groups
 and their shares are unchanged.
-A source format that omits time headings collapses to one header row only
-when every split-time row in the rendered table has three present, equal
-shares. A missing or unequal share in any split chart keeps Morning/Day/Night
-columns for the whole rendered table; missing cells render as 0%. The two game
-columns remain Sacred Gold and Storm Silver.
-The exact Bulbapedia availability legend appears as small, bold, left-justified
-text in every table footer, matching the Pallet Town source markup
-(`<small><b>…</b></small>`). This describes the displayed hack-specific
-availability labels; the data remains ROM-derived.
+In **Compare all times**, a source format that omits time headings collapses to
+one header row only when every split-time row in the rendered table has three
+present, equal shares. A missing or unequal share keeps Morning/Day/Night
+columns for the whole rendered table; missing comparison cells render as 0%.
+The two game columns remain Sacred Gold and Storm Silver.
+In a selected-period view, one explicitly named rate column replaces the
+three-period layout; source slots are filtered before paired row comparison.
+All-day cells retain their share and display an All day qualifier; unknown
+time literals remain explicitly named. Complete-source floor grouping remains
+unchanged. See the [integrated map/time decision](overworld-map.md#integrated-area-and-time-interaction).
+The small, bold, left-justified table footer describes SG/SS cell filling as
+publication of a matching row in the current view. A nonmatching game's cell
+also carries a visible dash, so applicability does not depend on color. Neither
+an unfilled cell nor a dash proves in-game unavailability; rates are slot shares,
+not encounter frequency.
+This deliberately replaces the vanilla Bulbapedia availability wording; source
+styling never establishes SGSS gameplay facts.
 
 `groupFloorTables` compares each member's complete paired visible chart
 projection, including ordinary and Headbutt slots, dataset/source states, and
@@ -110,10 +118,11 @@ table with its floor/range heading above the table. Section coverage must be
 verified. Unresolved guide-block applicability does not invalidate a verified
 floor name or change published ROM facts. Only consecutive, identical,
 complete, nonempty inspected floors group; B1F immediately precedes 1F.
-Bell Tower therefore renders 2F–3F, 4F–5F, 6F, 7F–9F, and 10F as independent
-tables, not vanilla's single 2F–10F display: 5F/6F swarm species and 9F/10F
-levels differ. Member slots, source evidence, and rates stay separate; grouping
-only places the original member sections under one floor-range chart.
+Floor intervals are dataset-dependent, not a hard-coded vanilla range.
+Differences in swarm species, levels, source state or any other complete paired
+chart fact keep adjacent floors separate. Member slots, source evidence, and
+rates stay separate; grouping only places the original member sections under
+one floor-range chart.
 Location headings are rendered only when a page has multiple floor/room chart
 groups; a lone room keeps its table without a redundant heading. The source
 path remains available in the table's accessible label.

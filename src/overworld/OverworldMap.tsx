@@ -323,7 +323,7 @@ export function OverworldMap({
             : selectedTarget !== null
               ? `Selected: ${selectedTarget.label}`
               : selectedLabel !== null
-                ? `${selectedLabel} is not an overworld region; its encounters are shown below.`
+                ? `${selectedLabel} is not an overworld region; its encounters are shown in the Wild Pokémon panel.`
                 : "Select a region to view its published wild encounters.";
 
   return (
@@ -348,12 +348,19 @@ export function OverworldMap({
         </button>
       </div>
       <p className="overworld-legend">
-        <span className="overworld-legend-line" aria-hidden="true" /> Wild encounters published
-        <span className="overworld-legend-line overworld-legend-dashed" aria-hidden="true" /> None
-        published
-        <span className="overworld-legend-line overworld-legend-selected" aria-hidden="true" />{" "}
-        Selected · Click the map to zoom with the mouse wheel
+        <span className="overworld-legend-item">
+          <span className="overworld-legend-line" aria-hidden="true" /> Wild encounters published
+        </span>
+        <span className="overworld-legend-item">
+          <span className="overworld-legend-line overworld-legend-dashed" aria-hidden="true" /> None
+          published
+        </span>
+        <span className="overworld-legend-item">
+          <span className="overworld-legend-line overworld-legend-selected" aria-hidden="true" />{" "}
+          Selected
+        </span>
       </p>
+      <p className="overworld-gesture-hint">Drag to pan; use the zoom buttons or pinch to zoom.</p>
       <div
         ref={containerRef}
         className="overworld-map"

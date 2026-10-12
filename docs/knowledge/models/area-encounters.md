@@ -9,6 +9,9 @@ sources:
   - id: requirement
     resource: /requirements/r02-area-encounters.md
     title: R-02 Area Encounter Data Vertical Slice
+  - id: map-requirement
+    resource: /requirements/r03-overworld-map.md
+    title: R-03 coordinated map and time-filtered encounters
 ---
 
 # Model
@@ -121,7 +124,7 @@ the producer-published location text appears below “Headbutt” in place of th
 group label, attributed in the scoped detail response's provenance.
 
 
-## Equal split-time rate presentation
+## Equal split-time rates in Compare all times
 
 Within an existing display row, compare the exact integer basis-point shares,
 not formatted percentage strings. This is a rendering-only colspan decision;
@@ -132,7 +135,7 @@ unchanged.
 | --- | --- |
 | Split-time row has published Morning, Day, and Night cells with identical shares | One white rate cell spans all three time columns and shows the share once; its accessible label identifies all three times. |
 | All three cells publish zero | Merge as above and show `0%`, never an absence dash. |
-| Any split-time rate within one chart is unequal or missing | Show a time header for that chart so the distinction is visible for every section in that chart; retain separate time cells and explicit absence dashes on affected rows. |
+| Any split-time rate within one chart is unequal or missing | Show a time header for that chart so the distinction is visible for every section in that chart; retain separate time cells and explicit 0% cells for missing comparison periods. |
 | All displayed split-time rows within a chart have three present, identical shares and its source format omits time headings | A single header row is sufficient; each equal rate may span the three time columns. |
 | Row uses `all` or an unknown time literal | Retain the existing rendering; do not reclassify it as equal split-time data. |
 
@@ -141,6 +144,37 @@ the scoped API; inspect white background, `colspan=3`, unchanged levels/game
 labels, and time accessibility. Supplemental interception exercises equal zero,
 each missing time, and each unequal time per chart, plus all/unknown-time preservation.
 Inspect the built surface at desktop and 320px widths.
+
+## Map-linked time view
+
+For R-03 AC-7–AC-9, browser state is `(area choice, time view, load state)`.
+Time view is Morning, Day, Night, or Compare all times, initially Day.
+Area selection and retry change only their existing request state; time changes
+only the presentation projection. A time change while loading applies to the
+eventual current-area result, never a stale result. The map's selected region,
+geometry, viewport and publication-based availability do not depend on time.
+
+| Input partition | Selected-period result | Compare result |
+| --- | --- | --- |
+| Split-time slot matches selected period | Exact source share, levels and hack label | Complete three-period projection |
+| Split-time slot belongs only to another period | Excluded; never relabelled or shown as a fabricated zero | Original period cell |
+| Matching slot has published zero share | Retained as zero | Retained as zero |
+| Source time is `all`, including Headbutt | Retained unchanged | Retained unchanged |
+| Source time is an unknown literal | Retained with explicit literal; never interpreted as selected period | Retained with explicit literal |
+| SG/SS agree for selected time but differ at another time | May share one identical selected-time row | Keep differing complete projections separate |
+| A species changes level intervals between periods | Only selected-period levels | Original level-specific rows |
+| Complete nonempty source has no rows matching the view | Publication-scoped no-matching-row feedback | Original complete source |
+| Source member/table is missing, empty or uninspected | Existing distinct feedback; no inference about in-game availability | Existing distinct feedback |
+
+Filtering precedes hack-row comparison, but follows complete-source floor
+grouping. Verify Day → Morning → Night → another area → Compare, and time
+changes during loading/failure followed by success/retry. Check each intermediate
+period and area, not just the final table. Renderer regressions sensitize
+equal-selected/different-other-period hacks, period-specific levels, absent
+versus published-zero cells, all-day and unknown literals, and filtered-empty
+content. Browser evidence additionally checks no time-only request or map
+movement, keyboard radio operation, desktop adjacency and 320 px stacking.
+
 
 ## Browser state graph
 
@@ -189,8 +223,8 @@ and divider fidelity; gameplay facts continue to use the producer oracle.
 | No section match; source tables agree on theme | Use the article's first table format. |
 | No section match; source table themes differ | Use the article's infobox type; do not invent subarea bindings. |
 | Unknown revision/page or no HGSS table | Use the template's documented road default. |
-| Source includes the time header, or any split-time rate in that chart is unequal/missing | Keep the chart's Morning/Day/Night header and exact per-row cells; do not hide hack distinctions. |
-| Source omits the time header and all displayed split-time rows in that chart have three equal, present shares | A single header row is sufficient; equal row rates may span three columns. |
+| Compare all times: source includes the time header, or any split-time rate in that chart is unequal/missing | Keep the chart's Morning/Day/Night header and exact per-row cells; do not hide hack distinctions. |
+| Compare all times: source omits the time header and all displayed split-time rows in that chart have three equal, present shares | A single header row is sufficient; equal row rates may span three columns. |
 | Consecutive verified numeric floors; complete nonempty member tables; all paired visible facts, source states, and formats match | Render one independent table labelled with actual floor coverage; retain source sections and zone IDs. B1F may combine with 1F. |
 | Missing floor, differing ordinary or Headbutt chart, dataset presence, rate, time, levels, species/form, or format | Render separate labeled tables; never add rates or fabricate contiguous coverage. |
 | Empty/uninspected tables or non-floor section leaves | Preserve each visible section's heading and feedback in its own appropriate chart; do not collapse the location-level no-table/missing/empty distinction. |
