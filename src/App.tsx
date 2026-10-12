@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { fetchDatasets, type DatasetIdentity } from "./api";
 import { type LoadState, useAsyncResource } from "./asyncResource";
@@ -103,6 +103,22 @@ function choiceLabel(choice: LocationChoice, titleCounts: ReadonlyMap<string, nu
 export function App(): React.JSX.Element {
   const [selectedKey, setSelectedKey] = useState("");
   const [timeView, setTimeView] = useState<EncounterTimeView>("day");
+  const [controlsOpen, setControlsOpen] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const browseButtonRef = useRef<HTMLButtonElement>(null);
+  const detailButtonRef = useRef<HTMLButtonElement>(null);
+  const selectArea = useCallback((key: string) => {
+    setSelectedKey(key);
+    setDetailOpen(true);
+  }, []);
+  const showDetail = useCallback(() => {
+    setDetailOpen(true);
+    requestAnimationFrame(() => document.getElementById("detail-heading")?.focus());
+  }, []);
+  const closeDetail = (): void => {
+    setDetailOpen(false);
+    detailButtonRef.current?.focus();
+  };
   const [refreshEpoch, setRefreshEpoch] = useState(0);
   const retry = useCallback(() => {
     setRefreshEpoch((current) => current + 1);
@@ -149,60 +165,94 @@ export function App(): React.JSX.Element {
   }
 
   return (
-    <main>
-      <header className="site-header">
-        <p className="site-name">SGSS Atlas</p>
-        <h1>Wild encounters</h1>
-      </header>
-      <section aria-labelledby="browse-heading">
-        <h2 id="browse-heading">Browse an area</h2>
-        <div className="controls">
-          <label>
-            Area
-            <select
-              value={choice?.key ?? ""}
-              disabled={!locationsReady || choices.length === 0}
-              onChange={(event) => {
-                setSelectedKey(event.currentTarget.value);
-              }}
-            >
-              {choices.length === 0 && <option value="">Choose an area</option>}
-              {choices.map((candidate) => (
-                <option key={candidate.key} value={candidate.key}>
-                  {choiceLabel(candidate, titleCounts)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <fieldset className="time-controls">
-            <legend>Encounter time</legend>
-            <div className="time-options">
-              {TIME_VIEWS.map((view) => (
-                <label key={view.value} className="time-option">
-                  <input
-                    type="radio"
-                    name="encounter-time"
-                    value={view.value}
-                    checked={timeView === view.value}
-                    onChange={() => {
-                      setTimeView(view.value);
-                    }}
-                  />
-                  {view.label}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        </div>
-        {datasets.length > 0 && (
-          <p>
-            {datasets
-              .map(
-                (dataset) => `${hackName(dataset.game.hack)} version ${dataset.game.hack_version}`,
-              )
-              .join(" · ")}
-          </p>
-        )}
+    <main className="map-atlas">
+      <a className="skip-map-link" href="#detail-heading" onClick={showDetail}>
+        Skip map to wild Pokémon
+      </a>
+      <div className="map-navigation map-overlay">
+        <header className="site-header">
+          <button
+            ref={browseButtonRef}
+            type="button"
+            aria-expanded={controlsOpen}
+            aria-controls="browse-controls"
+            onClick={() => {
+              setControlsOpen((open) => !open);
+            }}
+          >
+            <span aria-hidden="true">☰</span> Areas &amp; time
+          </button>
+          <div>
+            <p className="site-name">SGSS Atlas</p>
+            <h1>Interactive map</h1>
+          </div>
+        </header>
+        <p className="active-time">
+          Johto &amp; Kanto · {TIME_VIEWS.find((view) => view.value === timeView)?.label}
+        </p>
+        <section
+          id="browse-controls"
+          aria-labelledby="browse-heading"
+          hidden={!controlsOpen}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              setControlsOpen(false);
+              browseButtonRef.current?.focus();
+            }
+          }}
+        >
+          <h2 id="browse-heading">Browse an area</h2>
+          <div className="controls">
+            <label>
+              Area
+              <select
+                value={choice?.key ?? ""}
+                disabled={!locationsReady || choices.length === 0}
+                onChange={(event) => {
+                  selectArea(event.currentTarget.value);
+                  setControlsOpen(false);
+                  browseButtonRef.current?.focus();
+                }}
+              >
+                {choices.length === 0 && <option value="">Choose an area</option>}
+                {choices.map((candidate) => (
+                  <option key={candidate.key} value={candidate.key}>
+                    {choiceLabel(candidate, titleCounts)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <fieldset className="time-controls">
+              <legend>Encounter time</legend>
+              <div className="time-options">
+                {TIME_VIEWS.map((view) => (
+                  <label key={view.value} className="time-option">
+                    <input
+                      type="radio"
+                      name="encounter-time"
+                      value={view.value}
+                      checked={timeView === view.value}
+                      onChange={() => {
+                        setTimeView(view.value);
+                      }}
+                    />
+                    {view.label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </div>
+          {datasets.length > 0 && (
+            <p className="dataset-summary">
+              {datasets
+                .map(
+                  (dataset) =>
+                    `${hackName(dataset.game.hack)} version ${dataset.game.hack_version}`,
+                )
+                .join(" · ")}
+            </p>
+          )}
+        </section>
         <div className="feedback" aria-live="polite">
           {datasetState.kind === "loading" && <p role="status">Loading published datasets…</p>}
           {datasetState.kind === "failed" && (
@@ -241,36 +291,56 @@ export function App(): React.JSX.Element {
             </p>
           )}
         </div>
-      </section>
-      <div className="encounter-browser">
-        <section className="overworld-section" aria-labelledby="overworld-heading">
-          <a className="skip-map-link" href="#detail-heading">
-            Skip map
-          </a>
-          <h2 id="overworld-heading">Overworld map</h2>
-          <OverworldMap
-            targets={regionTargets}
-            selectedKey={choice?.key ?? ""}
-            selectedLabel={choice === null ? null : choiceLabel(choice, titleCounts)}
-            setSelectedKey={setSelectedKey}
-            regionStatus={
-              datasetState.kind === "failed" || locationState.kind === "failed"
-                ? "failed"
-                : datasetState.kind === "ready" && datasets.length === 0
-                  ? "empty"
-                  : locationsReady
-                    ? "ready"
-                    : "loading"
-            }
-          />
-        </section>
-        <EncounterDetailSection
-          detailState={detailState}
-          datasets={datasets}
-          choice={choice}
-          onRetry={retry}
-          timeView={timeView}
+      </div>
+      <section className="overworld-section" aria-label="Overworld map">
+        <OverworldMap
+          targets={regionTargets}
+          selectedKey={choice?.key ?? ""}
+          selectedLabel={choice === null ? null : choiceLabel(choice, titleCounts)}
+          setSelectedKey={selectArea}
+          onShowDetail={showDetail}
+          detailOpen={detailOpen}
+          regionStatus={
+            datasetState.kind === "failed" || locationState.kind === "failed"
+              ? "failed"
+              : datasetState.kind === "ready" && datasets.length === 0
+                ? "empty"
+                : locationsReady
+                  ? "ready"
+                  : "loading"
+          }
         />
+      </section>
+      <div className="encounter-drawer-shell">
+        <button
+          ref={detailButtonRef}
+          type="button"
+          className="detail-toggle map-overlay"
+          aria-expanded={detailOpen}
+          aria-controls="encounter-drawer"
+          onClick={() => {
+            if (detailOpen) closeDetail();
+            else showDetail();
+          }}
+        >
+          {detailOpen ? "Close wild Pokémon" : "Wild Pokémon"}
+        </button>
+        <div
+          id="encounter-drawer"
+          className="encounter-drawer map-overlay"
+          hidden={!detailOpen}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") closeDetail();
+          }}
+        >
+          <EncounterDetailSection
+            detailState={detailState}
+            datasets={datasets}
+            choice={choice}
+            onRetry={retry}
+            timeView={timeView}
+          />
+        </div>
       </div>
     </main>
   );

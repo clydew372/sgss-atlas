@@ -9,28 +9,93 @@
   line-height: 1.5;
 }
 
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+}
+
 body {
   font-size: 0.9375rem;
   margin: 0;
-  padding: clamp(0.75rem, 3vw, 2rem);
+  overflow: hidden;
 }
 
-main {
-  margin: 0 auto;
-  max-width: 76rem;
+.map-atlas {
+  height: 100dvh;
+  isolation: isolate;
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+}
+
+.map-overlay {
+  background: rgb(255 255 255 / 0.95);
+  border: 1px solid rgb(28 37 47 / 0.2);
+  border-radius: 5px;
+  box-shadow: 0 2px 15px rgb(0 0 0 / 0.2);
+  font-size: 0.875rem;
+}
+
+.map-navigation {
+  left: max(10px, env(safe-area-inset-left));
+  max-height: calc(100dvh - 20px);
+  overflow-y: auto;
+  padding: 8px;
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  width: min(22rem, calc(100% - 38px));
+  z-index: 1100;
 }
 
 .site-header {
-  border-bottom: 1px solid currentColor;
-  margin-bottom: 2rem;
-  padding-bottom: 1rem;
+  align-items: center;
+  display: flex;
+  gap: 0.75rem;
 }
 
 .site-name {
-  font-size: 0.9rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  margin: 0;
+}
+
+.site-header h1 {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.active-time {
+  color: #435367;
+  margin: 6px 0 0;
+}
+
+.map-navigation section {
+  margin: 0.75rem 0 0;
+}
+
+.map-navigation h2 {
+  font-size: 1rem;
+  margin: 0 0 0.75rem;
+}
+
+.map-navigation button,
+.overworld-map-controls button,
+.detail-toggle {
+  background: #ffffff;
+  border: 1px solid #8c99a6;
+  border-radius: 3px;
+  color: #1c252f;
+}
+
+button:hover:not(:disabled) {
+  background: #eaf1f7;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
 }
 
 h1,
@@ -42,15 +107,12 @@ h4 {
 }
 
 section {
-  border-bottom: 1px solid currentColor;
-  margin-block: 1.5rem;
-  padding-bottom: 1.5rem;
+  min-width: 0;
 }
 
 .controls {
   display: grid;
   gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
 }
 
 label {
@@ -83,8 +145,13 @@ button {
   outline-offset: 3px;
 }
 
-.feedback {
-  margin-top: 1rem;
+.feedback:empty {
+  display: none;
+}
+
+.feedback p,
+.dataset-summary {
+  margin: 0.5rem 0 0;
 }
 
 .feedback [role="alert"],
@@ -314,12 +381,6 @@ button {
   font-weight: 600;
 }
 
-@media (max-width: 22rem) {
-  body {
-    padding: 0.75rem;
-  }
-}
-
 .time-controls {
   border: 0;
   margin: 0;
@@ -361,47 +422,51 @@ button {
   margin: 0;
 }
 
-.encounter-browser {
-  align-items: start;
-  display: grid;
-  gap: 1.5rem;
-  grid-template-columns: minmax(0, 1fr);
+.encounter-drawer-shell {
+  position: absolute;
+  right: max(10px, env(safe-area-inset-right));
+  top: max(10px, env(safe-area-inset-top));
+  width: min(34rem, 42vw);
+  z-index: 1000;
 }
 
-.encounter-browser > section {
-  border-bottom: 0;
-  margin: 0;
-  min-width: 0;
+.detail-toggle {
+  display: block;
+  margin-left: auto;
 }
 
-.encounter-browser h2 {
-  margin-top: 0;
+.encounter-drawer {
+  box-sizing: border-box;
+  margin-top: 8px;
+  max-height: calc(100dvh - 82px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .encounter-panel {
-  border: 1px solid #b7c1cc;
-  border-radius: 0.5rem;
   padding: 1rem;
 }
 
+.encounter-panel h2 {
+  font-size: 1.15rem;
+  margin: 0 0 0.4rem;
+}
+
 .time-view-summary {
+  color: #435367;
   font-weight: 650;
-  margin-block: 0 1rem;
+  margin: 0;
 }
 
-@media (min-width: 70rem) {
-  .encounter-browser {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 34rem);
-  }
-
-  .encounter-browser > .overworld-section {
-    position: sticky;
-    top: 1rem;
-  }
+.overworld-section,
+.overworld-map-section {
+  height: 100%;
+  margin: 0;
+  width: 100%;
 }
 
-.overworld-section {
-  position: relative;
+[hidden] {
+  display: none !important;
 }
 
 .skip-map-link {
@@ -411,31 +476,38 @@ button {
   position: absolute;
   white-space: nowrap;
   width: 1px;
-  z-index: 1000;
+  z-index: 1200;
 }
 
 .skip-map-link:focus {
   background: #ffffff;
   clip-path: none;
   height: auto;
-  left: 0;
+  left: 10px;
   overflow: visible;
   outline: 3px solid #1c252f;
   padding: 0.5rem;
-  top: 0;
+  top: 10px;
   width: auto;
 }
 
-.overworld-map-section {
-  width: 100%;
+.overworld-map-info {
+  bottom: max(28px, env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  left: max(10px, env(safe-area-inset-left));
+  max-width: min(40rem, calc(100% - 20px));
+  padding: 8px 10px;
+  position: absolute;
+  z-index: 900;
 }
 
 .overworld-legend {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 0.5rem;
-  margin-block: 0 0.5rem;
+  font-size: 0.75rem;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
 }
 
 .overworld-legend-item {
@@ -446,7 +518,9 @@ button {
 }
 
 .overworld-gesture-hint {
-  margin-block: 0 0.5rem;
+  color: #435367;
+  font-size: 0.75rem;
+  margin: 4px 0 0;
 }
 
 .overworld-legend-line {
@@ -464,18 +538,35 @@ button {
 }
 
 .overworld-map-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-block: 0.75rem;
+  display: grid;
+  gap: 4px;
+  left: max(10px, env(safe-area-inset-left));
+  padding: 4px;
+  position: absolute;
+  top: 112px;
+  z-index: 900;
+}
+
+.overworld-map-controls button {
+  font-weight: 700;
+}
+
+.overworld-zoom-readout {
+  align-self: center;
+  font-size: 0.75rem;
+  padding-inline: 4px;
+  text-align: center;
+  white-space: nowrap;
 }
 
 .overworld-map {
   background: #1f2328;
-  height: clamp(280px, 60vh, 720px);
-  max-width: 100%;
+  height: 100%;
+  inset: 0;
+  position: absolute;
   overflow: hidden;
   width: 100%;
+  z-index: 0;
 }
 
 .overworld-map .overworld-tile {
@@ -501,11 +592,77 @@ button {
 }
 
 .overworld-map-status {
-  margin-block: 0.75rem 0;
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
 }
 
-@media (max-width: 22rem) {
-  .overworld-map-controls > button {
-    flex: 1 1 auto;
+.text-button {
+  background: none;
+  border: 0;
+  color: #23476c;
+  min-height: 2.75rem;
+  padding: 0;
+  text-decoration: underline;
+}
+
+@media (min-width: 70rem) {
+  .map-atlas:has(.encounter-drawer:not([hidden])) .overworld-map-info {
+    max-width: calc(100% - min(34rem, 42vw) - 40px);
+  }
+}
+
+@media (max-width: 69.999rem) {
+  .map-atlas {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+  }
+
+  .overworld-section,
+  .overworld-map-section {
+    display: contents;
+  }
+
+  .encounter-drawer-shell {
+    grid-row: 2;
+    margin: 8px 10px;
+    position: relative;
+    inset: auto;
+    width: auto;
+  }
+
+  .encounter-drawer {
+    max-height: 32dvh;
+  }
+
+  .encounter-panel {
+    padding: 0.75rem;
+  }
+
+  .overworld-map-info {
+    grid-row: 3;
+    margin: 0 10px max(28px, env(safe-area-inset-bottom));
+    max-height: 24dvh;
+    max-width: none;
+    overflow-y: auto;
+    position: relative;
+    inset: auto;
+  }
+
+  .map-atlas:has(.encounter-drawer:not([hidden])) .overworld-gesture-hint,
+  .map-atlas:has(.encounter-drawer:not([hidden])) .overworld-map-status .text-button {
+    display: none;
+  }
+
+  .overworld-map-controls {
+    display: flex;
+  }
+
+  .overworld-map-controls button {
+    min-width: 2.75rem;
+  }
+
+  .map-navigation {
+    max-height: calc(100dvh - 100px);
   }
 }

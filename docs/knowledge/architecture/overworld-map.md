@@ -45,6 +45,15 @@ sources:
   - id: krug
     resource: "scope: /mnt/data12/library/books/design/dont-make-me-think/chapters/chapter-03.md sections 1-6"
     title: Don't Make Me Think — Billboard Design 101
+  - id: full-window-reference
+    resource: "scope: /home/clydew372/projects/refs/pkmnmap4/public/main.css lines 1-45,97-116 and public/index.html lines 14-39"
+    title: Full-window map and compact floating controls with light panels
+  - id: tidwell-layout
+    resource: "scope: /mnt/data12/library/books/design/designing-interfaces/chapters/chapter-04.md lines 195-215,315-338"
+    title: Designing Interfaces — Center Stage and Collapsible Panels
+  - id: krug-navigation
+    resource: "scope: /mnt/data12/library/books/design/dont-make-me-think/chapters/chapter-06.md lines 144-190,246-286"
+    title: Don't Make Me Think — persistent identity, page names and you-are-here
 ---
 
 # Boundary
@@ -130,8 +139,8 @@ chosen encounter period, while retaining the ability to compare periods.
 selected-region detail, and shared time state indexing time-dependent rates and
 levels. Its time functions do not reload tiles or change region eligibility.
 Atlas retains its producer-bound paired hacks and floor tables instead of
-adopting that reference's vanilla facts, item/entrance layers, hidden icon-only
-time controls, or floating panel.
+adopting that reference's vanilla facts, item/entrance layers, or icon-only
+time controls. The full-window layout now adopts its light floating panels.
 
 | Option | Useful task | Cost and performance disposition |
 | --- | --- | --- |
@@ -142,18 +151,39 @@ time controls, or floating panel.
 ## Decision
 
 Use the third option. Morning, Day, Night and Compare all times are native
-radios in one visible **Encounter time** group. Day is the intentional initial
+radios in one labelled **Encounter time** group inside **Areas & time**. Day is the intentional initial
 view, matching the reference's index-1 initial state, **not** the game clock or
 a default proven better by user research. The active view is also named above
 the detail, including loading/failure states. It persists across area changes
 and retries. The map's geography, viewport and publication-based availability
 do not depend on time.
 
-On wide displays the map and detail are adjacent, with the map staying in view
-while scrolling long floor tables. At narrow widths they stack, retaining the
-map-to-detail link, focusable skip target, flat Area selector, and local table
-scrolling. The selector remains necessary for interiors and caves outside the
-overworld artifact.
+The map occupies `100dvh` and the full window width. Supporting UI overlays it,
+using the reference's compact, lightly bordered white panels, 5 px corners and
+subtle shadows rather than a document header consuming map space. The upper-left
+panel retains site identity, page name and the active time outside its disclosure.
+Area and all four time choices remain native labelled controls inside it.
+Zoom/reset, a native-tile-scale percentage (100% is native resolution), and a
+text/line-style legend remain visible on the map. Wheel zoom is immediately
+available because there is no outer document to scroll past.
+
+Eligible region activation or Area selection opens the encounter panel; its
+explicit toggle, Escape and the skip link support opening/closing and focus
+return. The right-side desktop panel scrolls independently. At widths below
+70 rem, it stacks above the legend/status at the bottom of the same full-window
+map, with local horizontal table scrolling and a bounded 32dvh detail height.
+Closing panels changes visibility only; the map remains mounted, preserving
+pan/zoom, selected area and encounter-time view. Selection framing reserves the
+detail's expanded height before async tables arrive and leaves pan-bound space
+for edge regions to remain visible above/beside the overlay.
+
+Tidwell ch. 4's **Center Stage** prioritizes the geographic task; **Collapsible
+Panels** makes secondary controls/detail reclaimable without removing capability.
+Krug chs. 3 and 6 grounds consistent grouping, conventional button shapes,
+upper-left identity, explicit page naming and visible current state. Norman
+ch. 3 grounds the persistent active time/selection cues; the disclosure costs
+one click but does not hide the chosen mode. This is a tactical, reversible
+browser layout change, with no new serving contract or performance claim.
 
 This applies Tidwell ch. 7's **Two-Panel Selector**: stable context and detail,
 only where both panels fit. Ch. 9's **Dynamic Queries** explicitly supports
@@ -188,8 +218,8 @@ Compare restores the existing full-period projection and equal-rate colspans.
 
 R-03 AC-7–AC-9 and the [time-view model](../models/area-encounters.md#map-linked-time-view)
 own the verification obligations: observe real request/viewport stability,
-keyboard transitions, route and multi-floor volume, desktop adjacency and
-320 px stacking; renderer regressions supplement source/API comparison.
+keyboard transitions, route and multi-floor volume, desktop overlays and
+320 px bounded panel stacking; renderer regressions supplement source/API comparison.
 
 
 # Testability

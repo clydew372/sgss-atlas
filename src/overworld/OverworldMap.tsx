@@ -54,12 +54,35 @@ function styleRegion(layer: RegionLayer, look: RegionLook): void {
   }
 }
 
+/** Keep framed selections clear of the encounter overlay. */
+function selectionPadding(map: L.Map, detailOpen: boolean): L.FitBoundsOptions {
+  const { x: width, y: height } = map.getSize();
+  const wide = window.matchMedia("(min-width: 70rem)").matches;
+  const atlas = map.getContainer().closest(".map-atlas");
+  const drawerTop = atlas?.querySelector(".encounter-drawer-shell")?.getBoundingClientRect().top;
+  const drawer = atlas?.querySelector<HTMLElement>(".encounter-drawer");
+  // Reserve the expanded height before an area's async tables arrive.
+  const growth =
+    detailOpen && drawer && !wide
+      ? Math.max(0, Number.parseFloat(getComputedStyle(drawer).maxHeight) - drawer.offsetHeight)
+      : 0;
+  return {
+    paddingTopLeft: L.point(24, wide ? 120 : 176),
+    paddingBottomRight: L.point(
+      detailOpen && wide ? Math.min(544, width * 0.42) + 40 : 24,
+      !wide && drawerTop !== undefined ? height - drawerTop + growth + 24 : 100,
+    ),
+  };
+}
+
 export function OverworldMap({
   targets,
   selectedKey,
   selectedLabel,
   setSelectedKey,
   regionStatus,
+  onShowDetail,
+  detailOpen,
 }: {
   readonly targets: readonly RegionTarget[];
   readonly selectedKey: string;
@@ -67,13 +90,21 @@ export function OverworldMap({
   readonly selectedLabel: string | null;
   readonly setSelectedKey: (key: string) => void;
   readonly regionStatus: RegionStatus;
+  readonly onShowDetail: () => void;
+  readonly detailOpen: boolean;
 }): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const [layers, setLayers] = useState<readonly RegionLayer[]>([]);
-  const [zoomLimits, setZoomLimits] = useState({ atMin: true, atMax: false });
+  const [zoomLimits, setZoomLimits] = useState({
+    atMin: true,
+    atMax: false,
+    percent: 0,
+  });
   const selectedKeyRef = useRef(selectedKey);
   const panFromKeyRef = useRef<string | null>(null);
+  const detailOpenRef = useRef(detailOpen);
+  detailOpenRef.current = detailOpen;
   const [emptySelection, setEmptySelection] = useState<{
     readonly label: string;
     readonly whileSelected: string;
@@ -92,13 +123,12 @@ export function OverworldMap({
       crs: L.CRS.Simple,
       zoomControl: false,
       keyboard: true,
-      // Wheel zoom waits until the map is engaged, so scrolling the page past
-      // the map does not zoom it.
-      scrollWheelZoom: false,
+      scrollWheelZoom: true,
       // The map is far wider than tall; quarter-step zoom lets the whole map fit.
       zoomSnap: 0.25,
       maxZoom: image.maxNativeZoom + 2,
-      maxBounds: bounds.pad(0.05),
+      // Edge regions need room to sit above/beside the floating detail panel.
+      maxBounds: bounds.pad(0.5),
       maxBoundsViscosity: 1,
     });
     mapRef.current = map;
@@ -106,6 +136,7 @@ export function OverworldMap({
       setZoomLimits({
         atMin: map.getZoom() <= map.getMinZoom(),
         atMax: map.getZoom() >= map.getMaxZoom(),
+        percent: Math.round(100 * 2 ** (map.getZoom() - image.maxNativeZoom)),
       });
     };
     const fitWhole = (): void => {
@@ -134,17 +165,6 @@ export function OverworldMap({
       className: "overworld-tile",
       attribution: ATTRIBUTION,
     }).addTo(map);
-    const engage = (): void => {
-      map.scrollWheelZoom.enable();
-    };
-    const release = (event: FocusEvent): void => {
-      if (!(event.relatedTarget instanceof Node) || !container.contains(event.relatedTarget)) {
-        map.scrollWheelZoom.disable();
-      }
-    };
-    container.addEventListener("focusin", engage);
-    container.addEventListener("pointerdown", engage);
-    container.addEventListener("focusout", release);
     const observer = new ResizeObserver(() => {
       map.invalidateSize({ pan: false });
       fitWhole();
@@ -152,9 +172,6 @@ export function OverworldMap({
     observer.observe(container);
     return () => {
       observer.disconnect();
-      container.removeEventListener("focusin", engage);
-      container.removeEventListener("pointerdown", engage);
-      container.removeEventListener("focusout", release);
       map.remove();
       mapRef.current = null;
     };
@@ -214,11 +231,11 @@ export function OverworldMap({
       // Keyboard focus on a region outside the view brings it into view.
       const reveal = (): void => {
         if (map.getBounds().contains(regionBounds)) return;
-        if (map.getBoundsZoom(regionBounds) >= map.getZoom()) {
-          map.panTo(regionBounds.getCenter(), { animate: animate() });
-        } else {
-          map.fitBounds(regionBounds, { padding: [24, 24], animate: animate() });
-        }
+        map.fitBounds(regionBounds, {
+          ...selectionPadding(map, detailOpenRef.current),
+          maxZoom: map.getZoom(),
+          animate: animate(),
+        });
       };
       // A region split into several rings (cells at different ground heights)
       // gets one label and one keyboard stop, on its first ring; the other
@@ -292,12 +309,21 @@ export function OverworldMap({
     panFromKeyRef.current = selectedKey;
     if (previous === null || previous === selectedKey || selected.length === 0) return;
     const selectedBounds = L.featureGroup(selected).getBounds();
-    const onScreen =
-      map.latLngToContainerPoint(selectedBounds.getNorthEast()).x -
-      map.latLngToContainerPoint(selectedBounds.getSouthWest()).x;
-    if (!map.getBounds().contains(selectedBounds) || onScreen < MIN_REGION_PX) {
+    const padding = selectionPadding(map, detailOpenRef.current);
+    const northEast = map.latLngToContainerPoint(selectedBounds.getNorthEast());
+    const southWest = map.latLngToContainerPoint(selectedBounds.getSouthWest());
+    const size = map.getSize();
+    const topLeft = L.point(padding.paddingTopLeft ?? [0, 0]);
+    const bottomRight = L.point(padding.paddingBottomRight ?? [0, 0]);
+    if (
+      northEast.x > size.x - bottomRight.x ||
+      southWest.x < topLeft.x ||
+      northEast.y < topLeft.y ||
+      southWest.y > size.y - bottomRight.y ||
+      northEast.x - southWest.x < MIN_REGION_PX
+    ) {
       map.fitBounds(selectedBounds, {
-        padding: [24, 24],
+        ...padding,
         maxZoom: OVERWORLD_REGIONS.image.maxNativeZoom,
         animate: animate(),
       });
@@ -315,7 +341,7 @@ export function OverworldMap({
     regionStatus === "loading"
       ? "Loading map regions…"
       : regionStatus === "failed"
-        ? "Map regions are unavailable. Retry loading areas above."
+        ? "Map regions are unavailable. Use Retry in the Areas & time panel."
         : regionStatus === "empty"
           ? "No published datasets, so the map has no regions."
           : empty !== null
@@ -328,54 +354,71 @@ export function OverworldMap({
 
   return (
     <div className="overworld-map-section">
-      <div className="overworld-map-controls">
-        <button
-          type="button"
-          disabled={zoomLimits.atMax}
-          onClick={() => mapRef.current?.zoomIn(1, { animate: animate() })}
-        >
-          Zoom in
-        </button>
-        <button
-          type="button"
-          disabled={zoomLimits.atMin}
-          onClick={() => mapRef.current?.zoomOut(1, { animate: animate() })}
-        >
-          Zoom out
-        </button>
-        <button type="button" onClick={showWholeMap}>
-          Show whole map
-        </button>
-      </div>
-      <p className="overworld-legend">
-        <span className="overworld-legend-item">
-          <span className="overworld-legend-line" aria-hidden="true" /> Wild encounters published
-        </span>
-        <span className="overworld-legend-item">
-          <span className="overworld-legend-line overworld-legend-dashed" aria-hidden="true" /> None
-          published
-        </span>
-        <span className="overworld-legend-item">
-          <span className="overworld-legend-line overworld-legend-selected" aria-hidden="true" />{" "}
-          Selected
-        </span>
-      </p>
-      <p className="overworld-gesture-hint">Drag to pan; use the zoom buttons or pinch to zoom.</p>
       <div
         ref={containerRef}
         className="overworld-map"
         role="region"
         aria-label="Johto and Kanto overworld map; arrow keys pan, plus and minus zoom"
       />
-      <p className="overworld-map-status" role="status" aria-live="polite">
-        {status}
-        {ready && empty === null && selectedLabel !== null && (
-          <>
-            {" · "}
-            <a href="#detail-heading">Show wild Pokémon</a>
-          </>
-        )}
-      </p>
+      <div className="overworld-map-controls map-overlay" aria-label="Map zoom controls">
+        <button
+          type="button"
+          aria-label="Zoom in"
+          title="Zoom in"
+          disabled={zoomLimits.atMax}
+          onClick={() => mapRef.current?.zoomIn(1, { animate: animate() })}
+        >
+          <span aria-hidden="true">+</span>
+        </button>
+        <button
+          type="button"
+          aria-label="Zoom out"
+          title="Zoom out"
+          disabled={zoomLimits.atMin}
+          onClick={() => mapRef.current?.zoomOut(1, { animate: animate() })}
+        >
+          <span aria-hidden="true">−</span>
+        </button>
+        <button type="button" onClick={showWholeMap}>
+          Whole map
+        </button>
+        <span
+          className="overworld-zoom-readout"
+          title="100% is the native map tile scale"
+          aria-live="polite"
+        >
+          Zoom {zoomLimits.percent}%
+        </span>
+      </div>
+      <div className="overworld-map-info map-overlay">
+        <p className="overworld-legend">
+          <span className="overworld-legend-item">
+            <span className="overworld-legend-line" aria-hidden="true" /> Wild encounters published
+          </span>
+          <span className="overworld-legend-item">
+            <span className="overworld-legend-line overworld-legend-dashed" aria-hidden="true" />{" "}
+            None published
+          </span>
+          <span className="overworld-legend-item">
+            <span className="overworld-legend-line overworld-legend-selected" aria-hidden="true" />{" "}
+            Selected
+          </span>
+        </p>
+        <p className="overworld-gesture-hint">
+          Drag to pan; use the zoom buttons or pinch to zoom.
+        </p>
+        <p className="overworld-map-status" role="status" aria-live="polite">
+          {status}
+          {ready && empty === null && selectedLabel !== null && (
+            <>
+              {" "}
+              <button type="button" className="text-button" onClick={onShowDetail}>
+                Show wild Pokémon
+              </button>
+            </>
+          )}
+        </p>
+      </div>
     </div>
   );
 }

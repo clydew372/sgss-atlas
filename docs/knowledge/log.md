@@ -2,6 +2,49 @@
 
 ## 2026-10-12
 
+* **Full-window map UI:** Replaced the document header and bounded map/table
+  columns with a viewport-sized map and compact light overlays styled from
+  `pkmnmap4`'s `public/main.css` and `index.html`. Area/time controls disclose
+  from the upper-left identity panel; active time stays visible. Selecting an
+  eligible area opens dismissible wild encounters on the desktop right side or
+  above the mobile legend/status. Preserved native controls, Compare as a peer,
+  interior access, local table scrolling, keyboard regions and skip/detail focus.
+  Kept map mounted across panel/time changes; made wheel zoom immediately usable.
+  Browser smoke exposed and fixed mobile control overlap, async-detail/edge-region
+  occlusion, transformed-pane page overflow and desktop-to-mobile canvas shrinkage.
+  Added a persistent native-scale zoom percentage after visual review.
+  Built and ran Axum against existing paired local publications. Observed exact
+  1440×900 and 320×640 map bounds with matching document width, including touch
+  emulation after desktop resize; touch region activation, 200 px local table
+  scrolling, non-overlapping mobile controls/detail/status and a visible selected
+  Route 29. Exercised keyboard Route 30 activation, pan/zoom/reset, panel toggles,
+  Escape focus return, skip-link focus, Sprout Tower access and time retention.
+  Night → Compare left the map transform unchanged and issued zero API requests
+  (comparison icons did load). Intercepted dataset 503 and empty responses kept
+  the map and recovery feedback visible; Retry restored real map regions.
+  UI reviewer independently inspected runtime screenshots, not browser actions:
+  confirmed overlap correction and identified the missing zoom cue, now fixed.
+  Final captures confirmed the zoom cue. Review also noted that existing narrow
+  table scrolling moves Pokémon names out of view when reading the rate columns;
+  source-pinned table presentation remains intentionally unchanged in this
+  map-layout task.
+  No producer, API, schema, encounter facts or table-format changes; no new tests,
+  suppressions, commit, import or deployment. Updated R-03 and map architecture.
+  Design sources read: Tidwell *Designing Interfaces* chs. 4 (Center Stage,
+  Collapsible Panels), 7 (Two-Panel Selector), 9 (navigation, legends, coordinated
+  views); Norman *The Design of Everyday Things* ch. 3; Krug *Don't Make Me Think*
+  chs. 3 and 6. Construction/testing: McConnell *Code Complete* ch. 5; Beizer
+  *Software Testing Techniques* chs. 6 and 11. Scoped boundary drift audit read
+  Fowler *Refactoring* ch. 3 and the workflow artifact map: removed superseded
+  column/sticky/scroll-engagement styling; no unrelated refactor or new mechanism.
+  Build/work triggers, recorded producer boundaries, performance claims and
+  suppression policy remain unchanged.
+  Final `bun run gate` passed formatting, lint, typecheck, 143 tests and OKF
+  validation of 64 files. Production build passed with Vite's large-chunk warning.
+  Final browser smoke reopened/collapsed controls, applied Morning, and observed
+  zoom readout change from 5% to 11%, with no captured browser errors.
+
+
 * **Integrated map and encounter-time browsing:** Combined the map and selected
   area's paired SG/SS tables into desktop adjacent panels and a narrow stacked
   view. Added explicit Morning/Day/Night radios, initially Day, with an equally

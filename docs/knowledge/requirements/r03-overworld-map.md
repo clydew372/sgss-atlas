@@ -24,7 +24,10 @@ sources:
     title: pkmnmap4 selected-region encounter panel and shared mapTime
   - id: design-references
     resource: "scope: workstation design corpus at /mnt/data12/library/books/design"
-    title: Tidwell chapters 7 and 9; Norman chapter 3; Krug chapter 3
+    title: Tidwell chapters 4, 7 and 9; Norman chapter 3; Krug chapters 3 and 6
+  - id: full-window-request
+    resource: "scope: human request in the 2026-10-12 Atlas session; no durable source artifact"
+    title: Full-window interactive map styled like the local pkmnmap4 reference
 ---
 
 # Requirement
@@ -47,11 +50,16 @@ The map MUST show regions only after the location index is ready; an artifact
 region with no corresponding indexed area has no available label or target and
 is not drawn.
 
-The map and selected-area wild encounter tables MUST form one coordinated
-browser: adjacent panels when both fit, stacked panels on narrow screens.
+The map MUST occupy the full browser viewport, with compact floating controls
+and a dismissible selected-area encounter panel. The panel overlays the right
+side on wide desktops and stacks above the map legend/status on narrow screens;
+its tables scroll locally rather than enlarging the page. Activating an eligible
+map region or choosing an Area MUST open that area's detail. Closing a panel
+MUST retain selection, time view and map position, and provide a way to reopen it.
 The conventional Area selector MUST retain access to interiors and other
-locations not represented on the overworld. A visible, labelled time selector
-MUST offer Morning, Day, Night, and Compare all times, initially Day.
+locations not represented on the overworld. The labelled **Areas & time**
+disclosure MUST expose Morning, Day, Night, and Compare all times as peers,
+initially Day; the active time MUST remain visible when the controls are closed.
 Selecting a period MUST update the selected area's published split-time rows
 and their levels, shares, and hack labels without a new request or map reset.
 All-day methods remain visible; unknown source time literals remain explicitly
@@ -89,6 +97,6 @@ Use distinct evidence for the offline artifact and browser behavior:
 | AC-4 | Changing the Area selector marks and frames its matching choice-bearing regions; an indexed area absent from the map is reported as not an overworld region rather than assigned invented map data. | Running browser with served location index. |
 | AC-5 | Regions are keyboard-operable with visible focus, accessible names and pressed state. Encounter availability is distinguished by outline style and text as well as color, and a skip link bypasses the map. | Running browser keyboard and screen-reader-name inspection. |
 | AC-6 | Users can pan, zoom, and reset to the whole map; it remains usable at 320 px width and on touch without hover. | Running browser at 320 px and desktop widths; touch activation without hover. |
-| AC-7 | Map and selected-area detail are visible beside each other on a wide desktop and stacked at 320 px without page-level horizontal overflow; the Area selector still reaches non-overworld locations. | Running browser at desktop and 320 px, selecting a route and a cave/tower. |
+| AC-7 | The map's bounds match the browser viewport, with no page-level horizontal overflow at desktop and 320 px. Floating Area/time controls and a dismissible detail panel retain non-overworld selection, local table scrolling, visible selection/time/legend and keyboard opening/closing; selecting an eligible area opens its detail without remounting the map. | Running browser at desktop and 320 px; route/cave/tower selection, time changes, panel toggles, Escape and skip-target focus. |
 | AC-8 | A labelled keyboard-operable selector starts at Day; Morning/Night immediately update the detail, Compare all times restores three-period comparison, and an area change or retry retains the chosen view without resetting the map or fetching for a time-only change. | Running browser: Day → Morning → Night → area change → Compare; inspect active choice, detail period, viewport and requests. |
 | AC-9 | A selected period displays exact published levels, shares and hack labels, excluding nonselected-only rows but retaining published zero and all-day rows; unknown time literals remain qualified, and no matching rows gives publication-scoped feedback. Floor grouping and missing/empty/source states remain based on the complete source. | Compare scoped API values with the browser; paired-hack, level-change, zero, unknown-time and filtered-empty renderer regressions derived from the [area encounter model](../models/area-encounters.md). |
