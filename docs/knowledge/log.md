@@ -2,6 +2,25 @@
 
 ## 2026-10-12
 
+* **CSS-owned drawer framing:** Scoped the desktop width and clearance to
+  `.map-atlas` custom properties and replaced the JavaScript width estimate and
+  viewport breakpoint with measured shell geometry and computed positioning.
+  Retained the 40px clearance and stacked loading-height reservation. On the
+  live surface, a 700px CSS width produced a 700px shell and selected-area center
+  x=362 as predicted; 1920×1080 with a 20px root font produced a 680px shell and
+  matching measured framing. The 1119/1120px breakpoint resolved to relative/
+  absolute positioning; 320px views had no horizontal overflow, and enlarged-text
+  controls remained reachable by local scrolling. Intercepted real Route 47
+  requests showed the loading reservation holding the selected region at the
+  reserved boundary; releasing them loaded 75 tables without moving the region.
+  Keyboard Tab focus revealed the off-screen region; Enter and Space changed the
+  selection. Frontend format/lint/typecheck, 143 tests, and production build
+  passed; the build retains its existing large-chunk warning. Following the
+  user's rendered-layout choice permits the deliberate deviation from the old
+  544px estimate when root font sizing changes.
+  Independent UI review could not be performed because the reviewer had no
+  browser-control or command-execution tools; no independent review pass is claimed.
+
 * **OKF progressive-discovery and source-alignment sweep:** Preserved the
   existing 64-document v0.2 bundle, concept paths, criterion IDs, and statuses.
   Added task/section routes, explicit concern ownership, followable implementation

@@ -51,30 +51,59 @@ function styleRegion(layer: RegionLayer, look: RegionLook): void {
   layer.polygon.getElement()?.setAttribute("aria-pressed", String(look === "selected"));
 }
 
+function measureDrawerLayout(
+  atlas: Element | null,
+  detailOpen: boolean,
+): {
+  readonly sideOverlay: boolean;
+  readonly width: number;
+  readonly clearance: number;
+  readonly top: number | undefined;
+  readonly growth: number;
+} {
+  const shell = atlas?.querySelector<HTMLElement>(".encounter-drawer-shell");
+  if (atlas === null || shell === null || shell === undefined) {
+    return { sideOverlay: false, width: 0, clearance: 0, top: undefined, growth: 0 };
+  }
+  const shellRect = shell.getBoundingClientRect();
+  const shellStyle = getComputedStyle(shell);
+  const clearanceValue = Number.parseFloat(
+    shellStyle.getPropertyValue("--encounter-drawer-clearance"),
+  );
+  const drawer = atlas.querySelector<HTMLElement>(".encounter-drawer");
+  // Reserve the expanded height before an area's async tables arrive.
+  const growth =
+    detailOpen && drawer !== null && shellStyle.position !== "absolute"
+      ? Math.max(0, Number.parseFloat(getComputedStyle(drawer).maxHeight) - drawer.offsetHeight)
+      : 0;
+  return {
+    sideOverlay: shellStyle.position === "absolute",
+    width: shellRect.width,
+    clearance: Number.isFinite(clearanceValue) && clearanceValue >= 0 ? clearanceValue : 0,
+    top: shellRect.top,
+    growth,
+  };
+}
+
 /** Keep framed selections clear of the encounter overlay. */
 function selectionPadding(map: L.Map, detailOpen: boolean): L.FitBoundsOptions {
-  const { x: width, y: height } = map.getSize();
-  const wide = window.matchMedia("(min-width: 70rem)").matches;
+  const height = map.getSize().y;
   const atlas = map.getContainer().closest(".map-atlas");
   const mapTop = map.getContainer().getBoundingClientRect().top;
   const controlsBottom = atlas
     ?.querySelector(".overworld-map-controls")
     ?.getBoundingClientRect().bottom;
-  const drawerTop = atlas?.querySelector(".encounter-drawer-shell")?.getBoundingClientRect().top;
-  const drawer = atlas?.querySelector<HTMLElement>(".encounter-drawer");
-  // Reserve the expanded height before an area's async tables arrive.
-  const growth =
-    detailOpen && drawer && !wide
-      ? Math.max(0, Number.parseFloat(getComputedStyle(drawer).maxHeight) - drawer.offsetHeight)
-      : 0;
+  const layout = measureDrawerLayout(atlas, detailOpen);
   return {
     paddingTopLeft: L.point(
       24,
-      controlsBottom === undefined ? 120 : controlsBottom - mapTop + (wide ? 48 : 16),
+      controlsBottom === undefined ? 120 : controlsBottom - mapTop + (layout.sideOverlay ? 48 : 16),
     ),
     paddingBottomRight: L.point(
-      detailOpen && wide ? Math.min(544, width * 0.42) + 40 : 24,
-      !wide && drawerTop !== undefined ? height - (drawerTop - mapTop) + growth + 16 : 100,
+      detailOpen && layout.sideOverlay ? layout.width + layout.clearance : 24,
+      !layout.sideOverlay && layout.top !== undefined
+        ? height - (layout.top - mapTop) + layout.growth + 16
+        : 100,
     ),
   };
 }

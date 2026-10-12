@@ -45,6 +45,8 @@ body {
   overflow: hidden;
   position: relative;
   width: 100%;
+  --encounter-drawer-width: min(34rem, 42vw);
+  --encounter-drawer-clearance: 40px;
 }
 
 .map-overlay {
@@ -452,7 +454,7 @@ button {
   position: absolute;
   right: max(10px, env(safe-area-inset-right));
   top: max(10px, env(safe-area-inset-top));
-  width: min(34rem, 42vw);
+  width: var(--encounter-drawer-width);
   z-index: 1000;
 }
 
@@ -727,7 +729,7 @@ button {
 
 @media (min-width: 70rem) {
   .map-atlas:has(.encounter-drawer:not([hidden])) .overworld-map-info {
-    max-width: calc(100% - min(34rem, 42vw) - 40px);
+    max-width: calc(100% - var(--encounter-drawer-width) - var(--encounter-drawer-clearance));
   }
 }
 
