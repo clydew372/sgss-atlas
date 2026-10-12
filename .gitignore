@@ -25,7 +25,11 @@ dist/
 # TypeScript incremental build state
 *.tsbuildinfo
 
+# Python bytecode
+__pycache__/
+*.pyc
+*.pyo
+
 # Offline map build intermediates and virtual environment
 tools/overworld-map/build/
 tools/overworld-map/.venv/
-tools/overworld-map/__pycache__/
