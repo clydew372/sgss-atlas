@@ -603,18 +603,21 @@ button {
   white-space: nowrap;
 }
 
-.overworld-legend-line {
-  border-top: 3px solid #1c252f;
+.overworld-legend-selected {
+  background: #1f2328;
+  border: 0;
+  border-radius: 2px;
+  height: 0.75rem;
+  position: relative;
   display: inline-block;
   width: 1.75rem;
 }
 
-.overworld-legend-dashed {
-  border-top-style: dashed;
-}
-
-.overworld-legend-selected {
-  border-top: 5px solid #aa7620;
+.overworld-legend-selected::after {
+  border-top: 2px dashed #ffffff;
+  content: "";
+  inset: 50% 2px auto;
+  position: absolute;
 }
 
 .overworld-map-controls {
@@ -678,7 +681,8 @@ button {
   outline: none;
   stroke: #ffffff;
   stroke-opacity: 1;
-  stroke-width: 5px;
+  stroke-dasharray: none;
+  stroke-width: 3px;
 }
 
 .overworld-map .overworld-tooltip {

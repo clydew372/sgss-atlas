@@ -266,8 +266,8 @@
   ],
   "regions": {
     "path": "src/overworld/regions.json",
-    "sha256": "c7d90d229c8a1074271700eab52fe8f812e135bf158641ecc0ae4e4d3d44ed2c",
-    "bytes": 54690
+    "sha256": "8678854cb202124bd6da0d43958d2e0682cd480cbc21d524554a00c0b74d8c61",
+    "bytes": 54236
   },
   "files": [
     {

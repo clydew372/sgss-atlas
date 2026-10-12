@@ -346,28 +346,42 @@ def ground_height(model: Model, offset: np.ndarray) -> float:
     return max(weighted, key=weighted.__getitem__)
 
 
-def rectangle_outlines(cells: list[dict], y_offset: float) -> list[list[list[int]]]:
-    """Projected outline rings of edge-connected cells that share one groundY."""
-    by_key = {(cell["x"], cell["z"], cell["groundY"]) for cell in cells}
-    remaining = set(by_key)
+def projected_corners(cells: list[dict], y_offset: float) -> dict[tuple[int, int], tuple[int, int]]:
+    """One presentation vertex per matrix corner, averaged over incident eligible cells.
+
+    groundY remains the extracted map-model measurement; its corner mean is a
+    display convention, not an inferred terrain height.
+    """
+    heights: dict[tuple[int, int], list[float]] = {}
+    for cell in cells:
+        x, z = cell["x"], cell["z"]
+        for corner in ((x, z), (x + 1, z), (x + 1, z + 1), (x, z + 1)):
+            heights.setdefault(corner, []).append(cell["groundY"])
+    return {
+        (x, z): (x * CELL_SIZE, round(z * CELL_SIZE * SINE - math.fsum(values) / len(values) * COSINE + y_offset))
+        for (x, z), values in sorted(heights.items())
+    }
+
+
+def rectangle_outlines(cells: list[dict], corners: dict[tuple[int, int], tuple[int, int]]) -> list[list[list[int]]]:
+    """Trace matrix-cell boundaries before projection, retaining holes and separate components."""
+    remaining = {(cell["x"], cell["z"]) for cell in cells}
     outlines = []
     while remaining:
-        seed = remaining.pop()
+        seed = min(remaining)
+        remaining.remove(seed)
         component = [seed]
         pending = [seed]
         while pending:
-            x, z, ground_y = pending.pop()
-            for neighbor in ((x - 1, z, ground_y), (x + 1, z, ground_y), (x, z - 1, ground_y), (x, z + 1, ground_y)):
+            x, z = pending.pop()
+            for neighbor in ((x - 1, z), (x + 1, z), (x, z - 1), (x, z + 1)):
                 if neighbor in remaining:
                     remaining.remove(neighbor)
                     pending.append(neighbor)
                     component.append(neighbor)
         edges = set()
-        for x, z, ground_y in component:
-            left, right = x * CELL_SIZE, (x + 1) * CELL_SIZE
-            top, bottom = z * CELL_SIZE, (z + 1) * CELL_SIZE
-            points = [(left, top), (right, top), (right, bottom), (left, bottom)]
-            ring = [(px, round(pz * SINE - ground_y * COSINE + y_offset)) for px, pz in points]
+        for x, z in component:
+            ring = [(x, z), (x + 1, z), (x + 1, z + 1), (x, z + 1)]
             for start, end in zip(ring, ring[1:] + ring[:1], strict=True):
                 reverse = (end, start)
                 if reverse in edges:
@@ -375,18 +389,28 @@ def rectangle_outlines(cells: list[dict], y_offset: float) -> list[list[list[int
                 else:
                     edges.add((start, end))
         while edges:
-            start, current = next(iter(edges))
+            start, current = min(edges)
             edges.remove((start, current))
             ring = [start, current]
             while current != start:
-                next_edge = next((edge for edge in edges if edge[0] == current), None)
+                dx, dz = current[0] - ring[-2][0], current[1] - ring[-2][1]
+                # Split touching loops at a diagonal pinch instead of revisiting a vertex.
+                directions = ((dz, -dx), (dx, dz), (-dz, dx), (-dx, -dz))
+                next_edge = next(
+                    (
+                        (current, (current[0] + nx, current[1] + nz))
+                        for nx, nz in directions
+                        if (current, (current[0] + nx, current[1] + nz)) in edges
+                    ),
+                    None,
+                )
                 if next_edge is None:
-                    break
+                    raise ValueError(f"Unclosed region boundary at matrix corner {current}")
                 edges.remove(next_edge)
                 current = next_edge[1]
                 if current != start:
                     ring.append(current)
-            outlines.append([[int(px), int(py)] for px, py in ring])
+            outlines.append([list(corners[point]) for point in ring])
     return outlines
 
 
@@ -414,5 +438,10 @@ def apply_layout(regions: dict, layout: Layout, ground_by_cell: dict[tuple[int, 
     regions["image"]["width"] = layout.image_width
     regions["image"]["height"] = layout.image_height
     regions["camera"].update(_projection_metadata(layout.y_offset))
+    regions["camera"]["regionCornerMethod"] = (
+        "Presentation only: mean groundY of incident eligible region cells at each matrix corner; "
+        "shared corners projected and rounded once; boundaries traced in matrix coordinates before projection"
+    )
+    corners = projected_corners([cell for region in regions["regions"] for cell in region["cells"]], layout.y_offset)
     for region in regions["regions"]:
-        region["polygons"] = rectangle_outlines(region["cells"], layout.y_offset)
+        region["polygons"] = rectangle_outlines(region["cells"], corners)

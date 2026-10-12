@@ -11,12 +11,11 @@ const ATTRIBUTION =
 /** Whether the location index behind the region targets is usable. */
 export type RegionStatus = "loading" | "ready" | "failed" | "empty";
 
-type RegionLook = "rest" | "highlight" | "selected";
+type RegionLook = "rest" | "selected";
 
 const LOOKS: Record<RegionLook, L.PathOptions> = {
-  rest: { color: "#ffffff", weight: 1.5, opacity: 0.75, fillColor: "#ffffff", fillOpacity: 0 },
-  highlight: { color: "#ffffff", weight: 3, opacity: 1, fillColor: "#ffffff", fillOpacity: 0.22 },
-  selected: { color: "#ffd23f", weight: 4, opacity: 1, fillColor: "#ffd23f", fillOpacity: 0.3 },
+  rest: { color: "#ffffff", weight: 2, dashArray: "3", opacity: 0, fillOpacity: 0 },
+  selected: { color: "#ffffff", weight: 2, dashArray: "3", opacity: 1, fillOpacity: 0 },
 };
 
 /** Smallest on-screen width, in px, at which a framed region stays tappable. */
@@ -28,10 +27,10 @@ const MIN_REGION_PX = 24;
  */
 const MIN_OPENING_CELL_PX = 16;
 
-/** One region's Leaflet polygons and the location it selects. */
+/** One region's compound Leaflet shape and the location it selects. */
 interface RegionLayer {
   readonly target: RegionTarget;
-  readonly polygons: readonly L.Polygon[];
+  readonly polygon: L.Polygon;
 }
 
 function imageBounds(): L.LatLngBounds {
@@ -46,12 +45,10 @@ function animate(): boolean {
   return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** Apply the resting, highlighted, or selected look to one region's polygons. */
+/** Apply selection styling without changing the region's hit target. */
 function styleRegion(layer: RegionLayer, look: RegionLook): void {
-  for (const polygon of layer.polygons) {
-    polygon.setStyle(LOOKS[look]);
-    polygon.getElement()?.setAttribute("aria-pressed", String(look === "selected"));
-  }
+  layer.polygon.setStyle(LOOKS[look]);
+  layer.polygon.getElement()?.setAttribute("aria-pressed", String(look === "selected"));
 }
 
 /** Keep framed selections clear of the encounter overlay. */
@@ -223,32 +220,34 @@ export function OverworldMap({
           setSelectedKey(target.choiceKey);
         }
       };
-      const polygons = region.polygons.map((ring) =>
-        L.polygon(
+      // One SVG path per area; even-odd rings exclude holes from its hit target
+      // and retain disconnected components without inventing connecting cells.
+      const polygon = L.polygon(
+        region.polygons.map((ring) =>
           ring.map(([x, y]) => map.unproject(L.point(x, y), OVERWORLD_REGIONS.image.maxNativeZoom)),
-          {
-            ...LOOKS.rest,
-            dashArray: noEncounters ? "6 4" : undefined,
-            className: "overworld-region",
-            bubblingMouseEvents: false,
-          },
         ),
+        {
+          ...LOOKS.rest,
+          fillRule: "evenodd",
+          smoothFactor: 0,
+          className: "overworld-region",
+          bubblingMouseEvents: false,
+        },
       );
-      const layer: RegionLayer = { target, polygons };
-      const regionBounds = L.featureGroup([...polygons]).getBounds();
+      const layer: RegionLayer = { target, polygon };
+      const regionBounds = polygon.getBounds();
       const highlight = (): void => {
-        if (target.choiceKey !== selectedKeyRef.current) styleRegion(layer, "highlight");
-        for (const polygon of polygons) polygon.openTooltip();
+        polygon.openTooltip();
       };
       // Leaflet closes a tooltip on mouseout and blur; the selected region
       // keeps its label as the map's "you are here".
       const rest = (): void => {
         if (target.choiceKey === selectedKeyRef.current) {
-          for (const polygon of polygons) polygon.openTooltip();
+          polygon.openTooltip();
           return;
         }
         styleRegion(layer, "rest");
-        for (const polygon of polygons) polygon.closeTooltip();
+        polygon.closeTooltip();
       };
       // Keyboard focus also reveals regions hidden behind the supporting windows.
       const reveal = (): void => {
@@ -260,34 +259,24 @@ export function OverworldMap({
           animate: animate(),
         });
       };
-      // A region split into several rings (cells at different ground heights)
-      // gets one label and one keyboard stop, on its first ring; the other
-      // rings respond to the pointer the same way.
-      for (const [index, polygon] of polygons.entries()) {
-        if (index === 0) {
-          const tip = document.createElement("div");
-          const label = document.createElement("strong");
-          label.textContent = target.label;
-          const action = document.createElement("span");
-          action.className = "overworld-tooltip-action";
-          action.textContent = noEncounters ? "No encounters published" : "Encounters ▸";
-          tip.append(label, action);
-          polygon.bindTooltip(tip, {
-            direction: "top",
-            className: "overworld-tooltip",
-            opacity: 1,
-          });
-        }
-        polygon.on("mouseover", highlight);
-        polygon.on("mouseout", rest);
-        polygon.on("click", activate);
-        polygon.addTo(map);
-        const element = polygon.getElement();
-        if (!element) continue;
-        if (index > 0) {
-          element.setAttribute("aria-hidden", "true");
-          continue;
-        }
+      const tip = document.createElement("div");
+      const label = document.createElement("strong");
+      label.textContent = target.label;
+      const action = document.createElement("span");
+      action.className = "overworld-tooltip-action";
+      action.textContent = noEncounters ? "No encounters published" : "Encounters ▸";
+      tip.append(label, action);
+      polygon.bindTooltip(tip, {
+        direction: "auto",
+        className: "overworld-tooltip",
+        opacity: 1,
+      });
+      polygon.on("mouseover", highlight);
+      polygon.on("mouseout", rest);
+      polygon.on("click", activate);
+      polygon.addTo(map);
+      const element = polygon.getElement();
+      if (element) {
         element.setAttribute("tabindex", "0");
         element.setAttribute("role", "button");
         element.setAttribute(
@@ -312,7 +301,7 @@ export function OverworldMap({
     }
     setLayers(built);
     return () => {
-      for (const layer of built) for (const polygon of layer.polygons) polygon.remove();
+      for (const layer of built) layer.polygon.remove();
     };
   }, [regionStatus, setSelectedKey, targets]);
 
@@ -324,14 +313,13 @@ export function OverworldMap({
     for (const layer of layers) {
       const isSelected = layer.target.choiceKey !== null && layer.target.choiceKey === selectedKey;
       styleRegion(layer, isSelected ? "selected" : "rest");
-      for (const polygon of layer.polygons) {
-        const focused = polygon.getElement() === document.activeElement;
-        if (isSelected) {
-          selected.push(polygon);
-          polygon.openTooltip();
-        } else if (!focused) {
-          polygon.closeTooltip();
-        }
+      const polygon = layer.polygon;
+      const focused = polygon.getElement() === document.activeElement;
+      if (isSelected) {
+        selected.push(polygon);
+        polygon.openTooltip();
+      } else if (!focused) {
+        polygon.closeTooltip();
       }
     }
     // Frame the selection only when it changed after the regions first
@@ -361,7 +349,7 @@ export function OverworldMap({
     if (!map || selectedTarget === null) return;
     const polygons = layers
       .filter((layer) => layer.target.choiceKey === selectedKey)
-      .flatMap((layer) => layer.polygons);
+      .map((layer) => layer.polygon);
     map.fitBounds(L.featureGroup(polygons).getBounds(), {
       ...selectionPadding(map, detailOpen),
       maxZoom: OVERWORLD_REGIONS.image.maxNativeZoom,
@@ -425,15 +413,7 @@ export function OverworldMap({
       <div className="overworld-map-info map-overlay">
         <div className="overworld-legend">
           <span className="overworld-legend-item">
-            <span className="overworld-legend-line" aria-hidden="true" /> Published
-          </span>
-          <span className="overworld-legend-item">
-            <span className="overworld-legend-line overworld-legend-dashed" aria-hidden="true" />{" "}
-            None published
-          </span>
-          <span className="overworld-legend-item">
-            <span className="overworld-legend-line overworld-legend-selected" aria-hidden="true" />{" "}
-            Selected
+            <span className="overworld-legend-selected" aria-hidden="true" /> Selected
           </span>
           <details className="map-credits">
             <summary aria-label="Map credits" title="Map credits">

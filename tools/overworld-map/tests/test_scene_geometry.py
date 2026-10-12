@@ -33,26 +33,65 @@ def _flat_square(x: float, y: float, size: float, z: float) -> list[list[tuple[f
     return [[a, b, c], [a, c, d]]
 
 
+def _edges(ring):
+    return {(tuple(a), tuple(b)) for a, b in zip(ring, ring[1:] + ring[:1], strict=True)}
+
+
 class RectangleOutlinesTest(unittest.TestCase):
     def test_edge_sharing_cells_with_equal_ground_merge_into_one_ring(self):
         cells = [{"x": 0, "z": 0, "groundY": 0.0}, {"x": 1, "z": 0, "groundY": 0.0}]
-        outlines = sg.rectangle_outlines(cells, 0.0)
+        outlines = sg.rectangle_outlines(cells, sg.projected_corners(cells, 0.0))
         self.assertEqual(len(outlines), 1)
         xs = {point[0] for point in outlines[0]}
         self.assertEqual((min(xs), max(xs)), (0, 1024))
 
     def test_corner_touching_cells_stay_separate(self):
         cells = [{"x": 0, "z": 0, "groundY": 0.0}, {"x": 1, "z": 1, "groundY": 0.0}]
-        self.assertEqual(len(sg.rectangle_outlines(cells, 0.0)), 2)
+        self.assertEqual(len(sg.rectangle_outlines(cells, sg.projected_corners(cells, 0.0))), 2)
 
-    def test_height_step_splits_rings_and_shifts_projection(self):
+    def test_height_step_merges_without_an_internal_seam(self):
         cells = [{"x": 0, "z": 0, "groundY": 0.0}, {"x": 1, "z": 0, "groundY": 32.0}]
-        outlines = sorted(sg.rectangle_outlines(cells, 100.0), key=lambda ring: min(p[0] for p in ring))
+        corners = sg.projected_corners(cells, 100.0)
+        outlines = sg.rectangle_outlines(cells, corners)
+        self.assertEqual(len(outlines), 1)
+        self.assertEqual(
+            _edges(outlines[0]),
+            _edges([list(corners[point]) for point in ((0, 0), (1, 0), (2, 0), (2, 1), (1, 1), (0, 1))]),
+        )
+
+    def test_neighbor_regions_share_the_exact_projected_border(self):
+        cells = [{"x": 0, "z": 0, "groundY": 0.0}, {"x": 1, "z": 0, "groundY": 32.0}]
+        regions = {"image": {}, "camera": {}, "regions": [{"cells": [cell]} for cell in cells]}
+        sg.apply_layout(regions, sg.Layout(1024, 512, 100.0), {(0, 0): 0.0, (1, 0): 32.0})
+        left, right = (region["polygons"][0] for region in regions["regions"])
+        expected_top = [512, round(100.0 - 16.0 * sg.COSINE)]
+        expected_bottom = [512, round(512.0 * sg.SINE + 100.0 - 16.0 * sg.COSINE)]
+        self.assertIn((tuple(expected_top), tuple(expected_bottom)), _edges(left))
+        self.assertIn((tuple(expected_bottom), tuple(expected_top)), _edges(right))
+
+    def test_concavity_and_hole_are_not_filled_in(self):
+        cells = [{"x": x, "z": z, "groundY": 0.0} for z in range(3) for x in range(3) if (x, z) != (1, 1)]
+        corners = sg.projected_corners(cells, 0.0)
+        outlines = sg.rectangle_outlines(cells, corners)
         self.assertEqual(len(outlines), 2)
-        low_top = min(p[1] for p in outlines[0])
-        high_top = min(p[1] for p in outlines[1])
-        cosine = math.cos(math.radians(0x229E * 360 / 65536))
-        self.assertEqual(low_top - high_top, round(100.0) - round(100.0 - 32.0 * cosine))
+        hole = min(outlines, key=len)
+        self.assertEqual(_edges(hole), _edges([list(corners[point]) for point in ((1, 1), (1, 2), (2, 2), (2, 1))]))
+        l_cells = [{"x": x, "z": z, "groundY": 0.0} for x, z in ((0, 0), (1, 0), (0, 1))]
+        l_corners = sg.projected_corners(l_cells, 0.0)
+        self.assertEqual(
+            _edges(sg.rectangle_outlines(l_cells, l_corners)[0]),
+            _edges([list(l_corners[point]) for point in ((0, 0), (1, 0), (2, 0), (2, 1), (1, 1), (1, 2), (0, 2), (0, 1))]),
+        )
+
+    def test_hole_touching_outer_boundary_keeps_simple_rings(self):
+        cells = [{"x": x, "z": z, "groundY": 0.0} for z in range(3) for x in range(3) if (x, z) not in ((0, 0), (1, 1))]
+        corners = sg.projected_corners(cells, 0.0)
+        outlines = sg.rectangle_outlines(cells, corners)
+        self.assertEqual(len(outlines), 2)
+        for ring in outlines:
+            self.assertEqual(len({tuple(point) for point in ring}), len(ring))
+        hole = min(outlines, key=len)
+        self.assertEqual(_edges(hole), _edges([list(corners[point]) for point in ((1, 1), (1, 2), (2, 2), (2, 1))]))
 
 
 class GroundHeightTest(unittest.TestCase):

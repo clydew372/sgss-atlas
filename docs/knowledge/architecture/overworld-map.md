@@ -72,6 +72,15 @@ sources:
   - id: minimal-copy
     resource: "scope: /mnt/data12/library/books/design/dont-make-me-think/chapters/chapter-05.md"
     title: Don't Make Me Think — Omit needless words
+  - id: reference-outlines
+    resource: "scope: /home/clydew372/projects/refs/pkmnmap4/public/main.js lines 162-185"
+    title: White 2px dotted selection outline, no fill and invisible unselected borders
+  - id: continuity
+    resource: "scope: /mnt/data12/library/books/design/designing-interfaces/chapters/chapter-09.md sections Preattentive Variables and Datatips; chapter-05.md sections Composition and Don't rely on color alone"
+    title: Continuous aligned shapes, uncluttered contextual labels and redundant state cues
+  - id: selection-feedback
+    resource: "scope: /mnt/data12/library/books/design/design-of-everyday-things/chapters/chapter-01.md sections Signifiers and Feedback"
+    title: Visible action cues and unobtrusive feedback
 ---
 
 # Boundary
@@ -108,10 +117,16 @@ excluded matrix-0 zone is reported with its reason, including eligible zones
 with no matrix cells.
 
 The image uses an orthographic projection at the field camera pitch. Region
-outlines project each cell at its map-model ground height and merge only
-edge-sharing cells at equal ground height, so height changes can produce
-multiple rings for one area. Buildings use the game's model substitution when
-the selected model is absent from the area's build list; the wind billboard is
+boundaries are traced in matrix coordinates before projection: internal
+cell edges cancel irrespective of ground height. Each shared matrix corner
+uses the mean measured `groundY` of its incident eligible region cells, then
+projects and rounds once for every region using that corner. This produces
+one outer ring per connected area and exactly matching neighbor edges while
+retaining concavities, holes and disconnected components. The corner mean is
+a presentation convention, not a terrain measurement: original cell `groundY`,
+matrix membership and zone-byte provenance stay unchanged. `regionCornerMethod`
+records this distinction in the artifact's camera metadata. Buildings use the
+game's model substitution when the selected model is absent from the area's build list; the wind billboard is
 excluded. The renderer freezes the ground texture scroll and field texture
 transfer at frame 27, an aesthetic fit rather than a game constant. The
 manifest records that frame and basis, substitutions and exclusions, generator
@@ -132,15 +147,22 @@ not a claim that every polygon is currently visible: a missing area from the
 served index has no label or selection and is not drawn.
 
 A target with a choice activates the same selected key as the Area selector, so
-the existing encounter view remains authoritative. A target without one is
-still identified by label, dashed rather than solid outline, and activation
-reports that no wild encounters are published without changing the current
-selection. Selecting an area choice restyles and frames matching visible
-regions; off-screen keyboard focus also pans into view. The map provides one
-keyboard stop and label per multi-ring region, Enter/Space activation, pressed
-state, selected-region label, and reduced-motion-aware movement. Wheel zoom is
+the existing encounter view remains authoritative. Selected regions match
+pkmnmap4's white 2 px dotted outline (`dashArray: "3"`), opacity 1 and no fill;
+unselected regions have opacity 0, including on hover. Publication availability
+is communicated in datatips and accessible text, not a permanent solid/dashed
+outline distinction. Activation without a target choice reports no published
+wild encounters without changing selection. Hover reveals the label/action;
+keyboard focus has a separate solid white 3 px cue. Selecting an area choice
+restyles and frames matching visible regions; off-screen keyboard focus also
+pans into view. The map provides one keyboard stop and label per region,
+Enter/Space activation, pressed state, selected-region label, and reduced-motion-aware movement. Wheel zoom is
 enabled while the map is engaged; on narrow opening views it favors a usable
 map height over showing the unreadably small whole image.
+Each area renders as one compound Leaflet polygon with even-odd fill/hit
+semantics, excluding hole interiors and retaining disconnected subpaths.
+Ring simplification is disabled so adjacent shared borders cannot diverge
+independently at different zoom levels.
 
 The observable user contract and acceptance evidence belong to [R-03](../requirements/r03-overworld-map.md).
 Encounter table layout is presentation-only and documented separately in
@@ -182,7 +204,7 @@ minimal visual framework below rather than a document header consuming map
 space. The upper-left panel retains site identity and names the active time in
 the Areas disclosure button. Area and all four time choices remain native
 labelled controls inside it. Zoom/reset, a native-tile-scale percentage (100% is
-native resolution), and a text/line-style legend remain visible on the map.
+native resolution), and a white-dotted Selected swatch remain visible on the map.
 Wheel zoom is immediately available.
 
 Eligible region activation or Area selection opens the encounter panel; its
@@ -248,6 +270,26 @@ failed index). Whole map and Locate change only the viewport; time/detail/select
 remain invariant. Check the overview → focus pair, disabled partition, region
 pointer/keyboard/touch actions and bounded layout at desktop, 320 px and enlarged
 text. No measured performance or representative-user enjoyment gain is claimed.
+
+## Continuous selection boundaries
+
+The single white dotted selection replaces the earlier yellow fill and
+permanent availability outlines. pkmnmap4 supplies the exact stroke values;
+Krug ch. 3's hierarchy and noise guidance supports letting the geography remain
+dominant. Tidwell chs. 5 and 9 grounds continuous, aligned shapes and redundant
+selection cues: line texture, pressed state and selected-location text.
+Tidwell's Datatips and Norman ch. 1's signifiers/feedback ground the retained
+pointer cursor, contextual action labels and explicit keyboard focus.
+
+Shared-corner projection is preferable to a convex hull (which would claim
+unrelated cells) or separate height-dependent rectangles (which introduce
+gaps and internal seams). A corner mean can shift a boundary away from one
+side's measured ground plane at a height step; this is the explicit cost of a
+continuous selection partition over the unchanged rendered terrain. These
+are design heuristics, not measured usability gains. Borderless resting regions
+reduce at-a-glance discovery of click targets; the conventional Areas selector,
+hover/focus datatips and persistent selection remain available on pointer,
+keyboard and touch. R-03 AC-5 and AC-14 own the checks.
 
 ## Consequences and invariants
 

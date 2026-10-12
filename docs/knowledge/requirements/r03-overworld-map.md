@@ -34,6 +34,9 @@ sources:
   - id: minimal-ui-request
     resource: "scope: human request in the 2026-10-12 Atlas session; no durable source artifact"
     title: Minimalistic UI with the absolute minimum visible text
+  - id: region-outline-request
+    resource: "scope: human request in the 2026-10-12 Atlas session; no durable source artifact"
+    title: White dotted selected-region outlines, borderless unselected regions, single shapes and aligned borders
 ---
 
 # Requirement
@@ -90,6 +93,16 @@ On short screens or with enlarged text, chrome MUST remain reachable through
 bounded local scrolling without overlapping controls; the map canvas and outer
 document MUST retain viewport bounds.
 
+Selected regions MUST use the pkmnmap4 reference's white 2 px dotted outline
+(`dashArray: "3"`) without fill. Unselected regions MUST have no visible outline,
+including on pointer hover; hover/focus datatips retain their label and action.
+Keyboard focus MUST remain visibly distinguishable from selection. Connected
+cells of an area MUST form one outer shape regardless of ground-height changes,
+without filling holes or bridging disconnected source cells. Adjacent regions
+MUST reuse identical projected shared corners and edges. These are presentation
+boundaries, not newly extracted terrain facts; cell membership, measured ground
+heights, eligibility and ROM provenance MUST remain unchanged.
+
 This is for players exploring places and checking wild Pokémon, not a game
 simulation. Original ROM fonts/window assets, sound, decorative event markers,
 tile recoloring, persistent progress and new data/API contracts are out of scope.
@@ -119,7 +132,7 @@ Use distinct evidence for the offline artifact and browser behavior:
 | AC-2 | The base map has no seams, chunk boundaries, or baked-in event sprites; committed tiles and region geometry match their manifest entries. | Inspect generated overview and region overlay; `bun run scripts/check-overworld-assets.ts`. |
 | AC-3 | Activating a choice-bearing region selects the same eligible page or raw-zone choice as the Area selector; a region without a choice reports no published wild encounters and does not change the selection. | Running browser with served location index; target cases in `src/locationPages.test.ts`. |
 | AC-4 | Changing the Area selector marks and frames its matching choice-bearing regions; an indexed area absent from the map is reported as not an overworld region rather than assigned invented map data. | Running browser with served location index. |
-| AC-5 | Regions are keyboard-operable with visible focus, accessible names and pressed state. Encounter availability is distinguished by outline style and text as well as color, and a skip link bypasses the map. | Running browser keyboard and screen-reader-name inspection. |
+| AC-5 | Regions are keyboard-operable with visible focus, accessible names and pressed state. Selection uses a white dotted outline rather than color alone; datatips and accessible labels explicitly distinguish opening published encounters from no published encounters. Unselected regions have no outline on hover. A skip link bypasses the map. | Running browser keyboard, pointer and screen-reader-name inspection against pkmnmap4's `main.js` lines 162–185. |
 | AC-6 | Users can pan, zoom, and reset to the whole map; it remains usable at 320 px width and on touch without hover. | Running browser at 320 px and desktop widths; touch activation without hover. |
 | AC-7 | The map's bounds match the browser viewport, with no page-level horizontal overflow at desktop and 320 px. Floating Area/time controls and a dismissible detail panel retain non-overworld selection, local table scrolling, visible selection/time/legend and keyboard opening/closing; selecting an eligible area opens its detail without remounting the map. | Running browser at desktop and 320 px; route/cave/tower selection, time changes, panel toggles, Escape and skip-target focus. |
 | AC-8 | A labelled keyboard-operable selector starts at Day; Morning/Night immediately update the detail, All times restores three-period comparison, and an area change or retry retains the chosen view without resetting the map or fetching for a time-only change. | Running browser: Day → Morning → Night → area change → All times; inspect active choice, detail period, viewport and requests. |
@@ -128,6 +141,7 @@ Use distinct evidence for the offline artifact and browser behavior:
 | AC-11 | Whole map → Locate frames every selected ring without changing selection/time/detail or fetching; interior/loading/empty/failed selections disable Locate. | Running browser transition checks against the served location index and network log. |
 | AC-12 | Hover/focus datatips identify a region and its available action; touch/Enter/Space still selects or reports no publication; new visual feedback has no autonomous animation and reduced motion disables animated framing. | Running browser pointer, keyboard, touch and reduced-motion inspection. |
 | AC-13 | Closed browse controls show only site identity and an Areas button with active time; opening them reveals labelled area/time controls and publication versions without a repeated title. Detail shows the selected location and time once above its tables. Map chrome omits gesture prose and duplicate detail actions; its legend and publication/rate qualifiers remain concise and explicit. Map credits remain reachable in an info disclosure without overlapping controls. | Real-data desktop and 320 px screenshots; keyboard browse/detail/credit transitions and published, off-map, loading, empty and failed status inspection. |
+| AC-14 | Each connected region has one outer ring across height changes, preserving concavities, holes and separate components; every shared border uses exactly identical projected coordinates. Regeneration preserves cell membership, groundY, source provenance and tile bytes. | Geometry boundary regressions; actual-artifact regeneration comparison; manifest checker; running browser selection of a previously split region. |
 
 The [area encounter model](../models/area-encounters.md#browser-state-graph)
 and [map presentation architecture](../architecture/overworld-map.md) derive

@@ -2,6 +2,35 @@
 
 ## 2026-10-12
 
+* **Continuous region selection:** Matched pkmnmap4 `public/main.js:162–185`:
+  white 2 px dotted selection, no fill and no outline on unselected/hovered
+  regions. Kept datatips, pressed state and distinct keyboard focus; removed
+  obsolete availability-outline legend entries and yellow selection styling.
+  Traced cell boundaries before projection and reused averaged presentation
+  corners across neighbors. The 75 regions now have 75 rings instead of 122;
+  all 82 cross-region cell borders match exactly. Regeneration from retained
+  ground measurements preserved all 201 cells, provenance, image and tiles.
+  One compound even-odd polygon per area retains holes/disconnected components;
+  disabled ring simplification. Domain review exposed touching-hole traversal
+  and independent hole hit-target defects; fixed both with regression checks
+  and browser hit-testing of an outer ring, excluded hole and separate island.
+  Browser proof used the existing real-data Axum surface at 1440×900 and
+  320×740: Route 47 single perimeter, selection switching, borderless hover,
+  keyboard Enter/Space, unpublished Lavender Town retaining selection and
+  touch-only Route 48 activation without document overflow. Screenshot-based
+  UI review found a mobile tip under the toolbar; automatic tip placement
+  restored a fully visible name/action. Frontend gate passed 143 tests and
+  64-file OKF validation; Python checks passed 42 tests; asset checker verified
+  3290 assets. Production build retains its large-chunk warning.
+  Read Tidwell *Designing Interfaces* 5/9, Krug *Don't Make Me Think* 3,
+  Norman *The Design of Everyday Things* 1, McConnell *Code Complete* 7/24,
+  and Beizer *Software Testing Techniques* 6; the final contract/sweep pass read
+  Wiegers/Beatty *Software Requirements* 11 and Fowler *Refactoring* 3.
+  Scoped sweep removed multi-layer
+  region consumers and stale styling/comments; requirements/architecture now
+  distinguish derived presentation corners from extracted ground facts.
+  No API, schema, dataset import, suppression, performance claim or commit.
+
 * **Minimal map UI:** Replaced double frames, bevels and the ball emblem with
   compact single-border panels; VT323 remains only on site identity. Combined
   Areas and active time, made the selected location the detail heading, removed
