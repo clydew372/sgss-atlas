@@ -230,6 +230,8 @@ _SHARED: list[_SharedImages] = []
 def _encode_column(job: tuple[int, int, Path]) -> int:
     zoom, x, output = job
     level = _SHARED[0].levels[zoom]
+    # Preserve sharp native pixels; reduced levels favor compact overview downloads.
+    lossless = zoom == max(_SHARED[0].levels)
     width, height = level.size
     count = 0
     column = output / "tiles" / str(zoom) / str(x)
@@ -237,7 +239,7 @@ def _encode_column(job: tuple[int, int, Path]) -> int:
     for y in range((height + TILE_SIZE - 1) // TILE_SIZE):
         tile = Image.new("RGB", (TILE_SIZE, TILE_SIZE), BACKGROUND)
         tile.paste(level.crop((x * TILE_SIZE, y * TILE_SIZE, min((x + 1) * TILE_SIZE, width), min((y + 1) * TILE_SIZE, height))), (0, 0))
-        tile.save(column / f"{y}.webp", "WEBP", quality=TILE_QUALITY, method=TILE_METHOD)
+        tile.save(column / f"{y}.webp", "WEBP", quality=TILE_QUALITY, lossless=lossless, method=TILE_METHOD)
         count += 1
     return count
 
@@ -288,6 +290,7 @@ def publish_images(composite: np.ndarray, image_height: int, output: Path, regio
     """Encode the XYZ WebP pyramid and write the review images, all in one pool of forked workers.
 
     Levels are BOX downscales of the full padded composite, built before the fork.
+    The native level is lossless; reduced levels retain lossy WebP encoding.
     """
     image = Image.fromarray(composite)
     width, height = image.size
@@ -340,7 +343,13 @@ def manifest(output: Path, regions: Path, work: Path, renderer: dict) -> tuple[i
             "apicula": APICULA_COMMIT,
             "renderer": renderer,
             "pythonDependencies": python_dependencies(),
-            "tileEncoding": {"format": "WebP", "quality": TILE_QUALITY, "lossless": False, "method": TILE_METHOD},
+            "tileEncoding": {
+                "format": "WebP",
+                "quality": TILE_QUALITY,
+                "lossless": False,
+                "losslessNativeZoom": json.loads(regions_bytes)["image"]["maxNativeZoom"],
+                "method": TILE_METHOD,
+            },
         },
         "roms": json.loads(regions_bytes)["source"]["roms"],
         "archiveParity": f"byte-identical across hacks; archive parity digest {archive_hash}",

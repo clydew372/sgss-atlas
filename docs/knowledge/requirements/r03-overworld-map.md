@@ -37,6 +37,9 @@ sources:
   - id: region-outline-request
     resource: "scope: human request in the 2026-10-12 Atlas session; no durable source artifact"
     title: White dotted selected-region outlines, borderless unselected regions, single shapes and aligned borders
+  - id: crisp-render-request
+    resource: "scope: human request in the 2026-10-12 Atlas session; no durable source artifact"
+    title: Crisp close-up overworld images without huge distant-view images
 ---
 
 # Requirement
@@ -103,6 +106,11 @@ MUST reuse identical projected shared corners and edges. These are presentation
 boundaries, not newly extracted terrain facts; cell membership, measured ground
 heights, eligibility and ROM provenance MUST remain unchanged.
 
+Close-up tiles MUST preserve the game's sharp texture pixels rather than blur
+them through spatial reconstruction or lossy native encoding. Distant views
+MUST load reduced-resolution 256×256 pyramid tiles, not the full composite.
+Zooming beyond native resolution enlarges pixels; it does not invent detail.
+
 This is for players exploring places and checking wild Pokémon, not a game
 simulation. Original ROM fonts/window assets, sound, decorative event markers,
 tile recoloring, persistent progress and new data/API contracts are out of scope.
@@ -142,6 +150,7 @@ Use distinct evidence for the offline artifact and browser behavior:
 | AC-12 | Hover/focus datatips identify a region and its available action; touch/Enter/Space still selects or reports no publication; new visual feedback has no autonomous animation and reduced motion disables animated framing. | Running browser pointer, keyboard, touch and reduced-motion inspection. |
 | AC-13 | Closed browse controls show only site identity and an Areas button with active time; opening them reveals labelled area/time controls and publication versions without a repeated title. Detail shows the selected location and time once above its tables. Map chrome omits gesture prose and duplicate detail actions; its legend and publication/rate qualifiers remain concise and explicit. Map credits remain reachable in an info disclosure without overlapping controls. | Real-data desktop and 320 px screenshots; keyboard browse/detail/credit transitions and published, off-map, loading, empty and failed status inspection. |
 | AC-14 | Each connected region has one outer ring across height changes, preserving concavities, holes and separate components; every shared border uses exactly identical projected coordinates. Regeneration preserves cell membership, groundY, source provenance and tile bytes. | Geometry boundary regressions; actual-artifact regeneration comparison; manifest checker; running browser selection of a previously split region. |
+| AC-15 | Native tiles preserve exact rendered pixel values, including image-edge padding; close-ups through 400% retain sharp texture boundaries without tile seams. Whole-map and narrow views use reduced-resolution 256×256 tiles, never the full composite. | Native encoding boundary regression; generated manifest and image dimensions; running-browser close-up screenshots and tile requests at desktop and 320 px. |
 
 The [area encounter model](../models/area-encounters.md#browser-state-graph)
 and [map presentation architecture](../architecture/overworld-map.md) derive

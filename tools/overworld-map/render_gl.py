@@ -1,32 +1,19 @@
-"""Render the overworld composite on the GPU the way the former Blender 5.0.1 EEVEE render did.
+"""Render sharp ROM texture pixels into an orthographic overworld tile pyramid.
 
-The scene is unlit: every surface shows its texture times its vertex colour.
-What the machine has to do is rasterize ~361k textured triangles into a
-24064x6656 image. This module does exactly that with OpenGL 3.3 (moderngl,
-headless EGL) and reproduces the parts of EEVEE that decide the output bytes
-(Blender source tag v5.0.1, `~/projects/refs/blender`):
+Native pixels use one pixel-centred raster sample and nearest texture lookup:
+no jitter or film reconstruction blurs neighboring texels together. The
+publisher averages only the reduced-resolution pyramid levels for distant views.
 
-* 2048 px chunks, each rendered with 64 jittered samples; jitter is the
-  Halton (2, 3) sequence offset by (1/2, 2/3) (`eevee_sampling.cc` `Sampling::step`,
-  `eevee_film.cc` `Film::pixel_jitter_get`).
-* Film accumulation: a 1.5 px Gaussian gather in YCoCg with luma weights, stored
-  in half floats after mantissa rounding (`eevee_film.cc` `update_sample_table`,
-  `eevee_film_shared.hh` `film_filter_weight`, `shaders/eevee_film_lib.glsl`).
-* Opaque and alpha-clipped surfaces are depth tested; blended surfaces are drawn
-  after them, sorted by object origin along the camera axis, with
-  radiance + destination x transmittance (`eevee_pipeline.cc`
-  `ForwardPipeline::material_transparent_add`, `draw_pass.hh` `PassSortable::sort`).
-* Output: Standard view (piecewise sRGB), triangular dither of 0.0033 seeded by
-  chunk pixel coordinates from the bottom-left, then rounding to 8 bits
-  (`blenlib/intern/math_color_inline.cc` `dither_random_value`,
-  `imbuf/intern/conversion.cc`, `math_base_inline.cc` `unit_float_to_uchar_clamp`).
+Opaque and alpha-clipped surfaces are depth tested; blended surfaces follow
+in camera order with radiance + destination x transmittance. Colour conversion
+and save dither retain Blender 5.0.1's Standard view conventions
+(`blenlib/intern/math_color_inline.cc`, `imbuf/intern/conversion.cc`).
 """
 
 from __future__ import annotations
 
 import hashlib
 import importlib.metadata
-import math
 import os
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -39,9 +26,6 @@ from PIL import Image
 import scene_geometry as sg
 
 CHUNK = 2048
-SAMPLES = 64
-FILTER_RADIUS = np.float32(1.5)
-FILTER_TAPS = 9
 BACKGROUND_SRGB8 = (31, 35, 40)
 ATLAS_WIDTH = 4096
 GL_SRGB8_ALPHA8 = 0x8C43
@@ -143,67 +127,6 @@ def dither_offsets(width: int, height: int) -> np.ndarray:
     v = v * F32(2) - F32(1)
     v = np.sign(v) * (F32(1) - np.sqrt(F32(1) - np.abs(v)))
     return (v.astype(np.float32) * F32(0.0033)).astype(np.float32)
-
-
-# ---------------------------------------------------------------- EEVEE sampling
-
-
-def _halton(prime: int, n: int) -> float:
-    """`BLI_halton_2d` for one dimension: n iterations of `halton_ex` from offset 0."""
-    inverse = 1.0 / prime
-    offset = 0.0
-    for _ in range(n):
-        e = abs((1.0 - offset) - 1e-10)
-        if inverse >= e:
-            h = inverse
-            while True:
-                last = h
-                h *= inverse
-                if h < e:
-                    break
-            offset += (last + h) - 1.0
-        else:
-            offset += inverse
-    return offset
-
-
-@dataclass(frozen=True)
-class FilmSample:
-    jitter: np.ndarray  # (2,) float32, render-pixel offset in [-0.5, 0.5)
-    offsets: np.ndarray  # (9, 2) int32 neighbour texel offsets (GL axes)
-    weights: np.ndarray  # (9,) float32
-    weight_total: np.float32
-
-
-def film_sample(index: int) -> FilmSample:
-    """Jitter and gather table for render sample `index` (0-based)."""
-    u = F32(_halton(2, index + 1) + 0.5)
-    v = F32(_halton(3, index + 1) + 2.0 / 3.0)
-    jitter = np.array([u - np.floor(u), v - np.floor(v)], dtype=np.float32) - F32(0.5)
-    radius_sqr = FILTER_RADIUS * FILTER_RADIUS
-    sigma = F32(0.284)
-    factor = F32(-0.5 / float(sigma * sigma))
-    offsets, weights = [], []
-    total = F32(0)
-    closest, closest_distance = 0, F32(np.finfo(np.float32).max)
-    reach = math.ceil(float(FILTER_RADIUS))
-    for y in range(-reach, reach + 1):
-        for x in range(-reach, reach + 1):
-            dx, dy = F32(x) - jitter[0], F32(y) - jitter[1]
-            distance_sqr = F32(dx * dx + dy * dy)
-            if distance_sqr < radius_sqr:
-                weight = F32(np.exp(factor * F32(distance_sqr / radius_sqr)))
-                offsets.append((x, y))
-                weights.append(weight)
-                total = F32(total + weight)
-                if distance_sqr < closest_distance:
-                    closest_distance, closest = distance_sqr, len(offsets) - 1
-    offsets[0], offsets[closest] = offsets[closest], offsets[0]
-    weights[0], weights[closest] = weights[closest], weights[0]
-    while len(offsets) < FILTER_TAPS:
-        offsets.append((0, 0))
-        weights.append(F32(0))
-    return FilmSample(jitter, np.array(offsets, np.int32), np.array(weights, np.float32), total)
 
 
 # ---------------------------------------------------------------- scene upload
@@ -320,7 +243,6 @@ in vec2 in_uv;
 in vec3 in_color;
 in float in_material;
 uniform vec2 chunk_origin;   // left px, (yOffset - top) px
-uniform vec2 jitter;
 uniform vec3 screen_up;
 uniform vec3 view_direction;
 uniform vec2 depth_range;
@@ -332,8 +254,8 @@ void main() {
     float sy = chunk_origin.y - dot(in_position, screen_up);
     float depth = dot(in_position, view_direction);
     float half_chunk = @HALF_CHUNK@.0;
-    gl_Position = vec4((sx + jitter.x) / half_chunk - 1.0,
-                       1.0 - (sy - jitter.y) / half_chunk,
+    gl_Position = vec4(sx / half_chunk - 1.0,
+                       1.0 - sy / half_chunk,
                        (depth - depth_range.x) / (depth_range.y - depth_range.x) * 2.0 - 1.0,
                        1.0);
     uv = in_uv;
@@ -386,71 +308,6 @@ void main() {
 }
 """
 
-_FULLSCREEN_VERTEX = """
-#version 330
-in vec2 in_corner;
-void main() { gl_Position = vec4(in_corner, 0.0, 1.0); }
-"""
-
-# Port of eevee_film_lib.glsl render accumulation (no reprojection, scaling factor 1).
-_FILM_FRAGMENT = """
-#version 330
-uniform sampler2D combined_tx;
-uniform sampler2D film_tx;
-uniform sampler2D weight_tx;
-uniform ivec2 sample_offsets[@TAPS@];
-uniform float sample_weights[@TAPS@];
-uniform float samples_weight_total;
-uniform ivec2 extent;
-layout(location = 0) out vec4 out_film;
-layout(location = 1) out vec4 out_weight;
-
-vec3 ycocg_from_linear(vec3 rgb) {
-    const mat3 tx = transpose(mat3(vec3(1, 2, 1), vec3(2, 0, -2), vec3(-1, 2, -1)));
-    return tx * rgb;
-}
-vec3 linear_from_ycocg(vec3 c) {
-    vec3 rgb;
-    rgb.r = c.x + c.y - c.z;
-    rgb.g = c.x + c.z;
-    rgb.b = c.x - c.y - c.z;
-    return rgb * 0.25;
-}
-// eevee_film_lib.glsl weights samples by 1 / (4 + luma * exposure_scale). The reference render
-// is matched only with that term constant (exact pixels 99.8% vs 66.5% with exposure_scale 1 on a
-// dense chunk), and a constant power-of-two factor cancels exactly, so it is omitted.
-
-void main() {
-    ivec2 texel = ivec2(gl_FragCoord.xy);
-    float film_weight = texelFetch(weight_tx, texel, 0).x;
-    float weight_sum = film_weight + samples_weight_total;
-    vec4 accum = vec4(0.0);
-    float weight_accum = 0.0;
-    for (int i = @TAPS@ - 1; i >= 0; i--) {
-        ivec2 source = clamp(texel + sample_offsets[i], ivec2(0), extent - 1);
-        vec4 color = texelFetch(combined_tx, source, 0);
-        color.a = clamp(1.0 - color.a, 0.0, 1.0);
-        color.rgb = ycocg_from_linear(color.rgb);
-        float weight = sample_weights[i];
-        accum += color * weight;
-        weight_accum += weight;
-    }
-    vec4 color_src = accum / weight_accum;
-    vec4 color_dst = texelFetch(film_tx, texel, 0);
-    color_dst.rgb = ycocg_from_linear(color_dst.rgb);
-    float weight_dst = film_weight;
-    float weight_src = weight_accum;
-    vec4 color = color_dst * weight_dst + color_src * weight_src;
-    color /= weight_src + weight_dst;
-    color.rgb = linear_from_ycocg(color.rgb);
-    if (color.a > 0.995) color.a = 1.0;
-    if (any(isnan(color))) color = vec4(0.0, 0.0, 0.0, 1.0);
-    // film_patch_float_for_16f_storage, then truncation to the half-float mantissa as the hardware does.
-    out_film = uintBitsToFloat((floatBitsToUint(color) + uvec4(0x1000u)) & uvec4(0xFFFFE000u));
-    out_weight = vec4(weight_sum, 0.0, 0.0, 0.0);
-}
-""".replace("@TAPS@", str(FILTER_TAPS))
-
 
 class Renderer:
     """Owns the GL context and the uploaded scene; renders 2048 px chunks."""
@@ -462,7 +319,6 @@ class Renderer:
         self.ctx = moderngl.create_context(standalone=True, backend="egl")  # pyright: ignore[reportArgumentType]
         ctx = self.ctx
         self.scene_program = ctx.program(vertex_shader=_SCENE_VERTEX, fragment_shader=_SCENE_FRAGMENT)
-        self.film_program = ctx.program(vertex_shader=_FULLSCREEN_VERTEX, fragment_shader=_FILM_FRAGMENT)
         vbo = ctx.buffer(packed.vertices.tobytes())
         layout = [(vbo, "3f 2f 3f 1f", "in_position", "in_uv", "in_color", "in_material")]
         self.opaque_vao = ctx.vertex_array(
@@ -473,8 +329,6 @@ class Renderer:
             self.blended_vao = ctx.vertex_array(
                 self.scene_program, layout, index_buffer=ctx.buffer(packed.blended.tobytes()), index_element_size=4
             )
-        corners = np.array([-1, -1, 3, -1, -1, 3], np.float32)
-        self.fullscreen_vao = ctx.vertex_array(self.film_program, [(ctx.buffer(corners.tobytes()), "2f", "in_corner")])
         atlas = packed.atlas
         self.atlas = ctx.texture((atlas.shape[1], atlas.shape[0]), 4, atlas.tobytes(), internal_format=GL_SRGB8_ALPHA8)
         self.atlas.filter = (moderngl.NEAREST, moderngl.NEAREST)
@@ -486,30 +340,15 @@ class Renderer:
         self.combined.filter = (moderngl.NEAREST, moderngl.NEAREST)
         self.depth = ctx.depth_texture(size)
         self.scene_fbo = ctx.framebuffer(color_attachments=[self.combined], depth_attachment=self.depth)
-        self.film = [ctx.texture(size, 4, dtype="f2") for _ in range(2)]
-        self.weight = [ctx.texture(size, 1, dtype="f4") for _ in range(2)]
-        for texture in self.film + self.weight:
-            texture.filter = (moderngl.NEAREST, moderngl.NEAREST)
-        self.film_fbo = [ctx.framebuffer(color_attachments=[self.film[i], self.weight[i]]) for i in range(2)]
         self.background = background_linear()
-        self.samples = [film_sample(i) for i in range(SAMPLES)]
         scene = self.scene_program
         _uniform(scene, "atlas").value = 0
         _uniform(scene, "materials").value = 1
         _uniform(scene, "screen_up").value = (0.0, float(np.float32(sg.SINE)), float(np.float32(sg.COSINE)))
         _uniform(scene, "view_direction").value = (0.0, float(np.float32(sg.COSINE)), float(np.float32(-sg.SINE)))
         _uniform(scene, "depth_range").value = packed.depth_range
-        film = self.film_program
-        _uniform(film, "combined_tx").value = 2
-        _uniform(film, "film_tx").value = 3
-        _uniform(film, "weight_tx").value = 4
-        _uniform(film, "extent").value = size
         self.chunk_origin = _uniform(scene, "chunk_origin")
-        self.jitter = _uniform(scene, "jitter")
         self.blended_pass = _uniform(scene, "blended_pass")
-        self.sample_offsets = _uniform(film, "sample_offsets")
-        self.sample_weights = _uniform(film, "sample_weights")
-        self.samples_weight_total = _uniform(film, "samples_weight_total")
 
     def info(self) -> dict[str, str]:
         """Renderer identity for the manifest: output bytes depend on the GPU and driver."""
@@ -518,47 +357,33 @@ class Renderer:
             "moderngl": importlib.metadata.version("moderngl"),
             "glRenderer": str(self.ctx.info["GL_RENDERER"]),
             "glVersion": str(self.ctx.info["GL_VERSION"]),
+            "sampling": "single pixel-centred sample; nearest textures; no film filter",
         }
 
     def render_chunk(self, left: int, top: int) -> np.ndarray:
-        """Film colour of one chunk as raw half-float bits (uint16), rows bottom-up as GL stores them."""
+        """Scene colour as raw half-float bits (uint16), rows bottom-up as GL stores them."""
         ctx = self.ctx
         self.chunk_origin.value = (float(left), float(np.float64(self.y_offset) - top))
         self.atlas.use(0)
         self.materials.use(1)
-        for fbo in self.film_fbo:
-            fbo.clear(0.0, 0.0, 0.0, 0.0)
-        current = 0
-        for sample in self.samples:
-            self.jitter.value = (float(sample.jitter[0]), float(sample.jitter[1]))
-            self.scene_fbo.use()
+        self.scene_fbo.use()
+        ctx.disable(moderngl.BLEND)
+        ctx.enable(moderngl.DEPTH_TEST)
+        ctx.depth_func = "<="
+        self.scene_fbo.depth_mask = True
+        self.scene_fbo.clear(float(self.background[0]), float(self.background[1]), float(self.background[2]), 0.0, depth=1.0)
+        self.blended_pass.value = False
+        self.opaque_vao.render(moderngl.TRIANGLES)
+        if self.blended_vao is not None:
+            self.scene_fbo.depth_mask = False
+            ctx.enable(moderngl.BLEND)
+            ctx.blend_func = (moderngl.ONE, GL_SRC1_COLOR)
+            self.blended_pass.value = True
+            self.blended_vao.render(moderngl.TRIANGLES)
             ctx.disable(moderngl.BLEND)
-            ctx.enable(moderngl.DEPTH_TEST)
-            ctx.depth_func = "<="
             self.scene_fbo.depth_mask = True
-            self.scene_fbo.clear(float(self.background[0]), float(self.background[1]), float(self.background[2]), 0.0, depth=1.0)
-            self.blended_pass.value = False
-            self.opaque_vao.render(moderngl.TRIANGLES)
-            if self.blended_vao is not None:
-                self.scene_fbo.depth_mask = False
-                ctx.enable(moderngl.BLEND)
-                ctx.blend_func = (moderngl.ONE, GL_SRC1_COLOR)
-                self.blended_pass.value = True
-                self.blended_vao.render(moderngl.TRIANGLES)
-                ctx.disable(moderngl.BLEND)
-                self.scene_fbo.depth_mask = True
-            ctx.disable(moderngl.DEPTH_TEST)
-            target = 1 - current
-            self.combined.use(2)
-            self.film[current].use(3)
-            self.weight[current].use(4)
-            self.sample_offsets.value = [(int(x), int(y)) for x, y in sample.offsets]
-            self.sample_weights.value = [float(w) for w in sample.weights]
-            self.samples_weight_total.value = float(sample.weight_total)
-            self.film_fbo[target].use()
-            self.fullscreen_vao.render(moderngl.TRIANGLES)
-            current = target
-        return np.frombuffer(self.film[current].read(alignment=1), dtype=np.uint16).reshape(CHUNK, CHUNK, 4)
+        ctx.disable(moderngl.DEPTH_TEST)
+        return np.frombuffer(self.combined.read(alignment=1), dtype=np.uint16).reshape(CHUNK, CHUNK, 4)
 
     def release(self) -> None:
         self.ctx.release()
@@ -572,16 +397,16 @@ def _uniform(program: moderngl.Program, name: str) -> moderngl.Uniform:
 
 
 def display_table() -> np.ndarray:
-    """Standard-view sRGB encoding of every half-float film value, indexed by its bit pattern."""
+    """Standard-view sRGB encoding of every half-float scene value, indexed by its bit pattern."""
     halves = np.arange(65536, dtype=np.uint32).astype(np.uint16).view(np.float16).astype(np.float32)
-    # The table spans every bit pattern; its NaN/inf slots are never indexed because the film shader replaces NaN.
+    # The table spans every bit pattern; NaN/inf slots are not produced by valid scene colours.
     with np.errstate(invalid="ignore"):
         return linearrgb_to_srgb(halves)
 
 
-def display_bytes(film_bits: np.ndarray, table: np.ndarray, dither: np.ndarray) -> np.ndarray:
-    """Film half-float bits (bottom-up) to 8-bit sRGB with Blender's save dither; rows top-down."""
-    encoded = table[film_bits[::-1, :, :3]]
+def display_bytes(scene_bits: np.ndarray, table: np.ndarray, dither: np.ndarray) -> np.ndarray:
+    """Scene half-float bits (bottom-up) to 8-bit sRGB with save dither; rows top-down."""
+    encoded = table[scene_bits[::-1, :, :3]]
     encoded += dither[:, :, None]
     return unit_float_to_uchar_clamp(encoded)
 
@@ -596,10 +421,10 @@ def render_composite(
     dither = dither_offsets(CHUNK, CHUNK)
     table = display_table()
 
-    def place(left: int, top: int, film_bits: np.ndarray) -> None:
+    def place(left: int, top: int, scene_bits: np.ndarray) -> None:
         h = min(CHUNK, layout.image_height - top)
         w = min(CHUNK, layout.image_width - left)
-        composite[top : top + h, left : left + w] = display_bytes(film_bits, table, dither)[:h, :w]
+        composite[top : top + h, left : left + w] = display_bytes(scene_bits, table, dither)[:h, :w]
 
     renderer = Renderer(instances, models, layout.y_offset)
     try:

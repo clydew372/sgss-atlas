@@ -135,6 +135,24 @@ Generated ROM intermediates remain under the ignored build directory. Full
 prerequisites, command, destructive paths, and validation limits are in the
 [asset maintenance runbook](../workflow/overworld-map-assets.md).
 
+## Crisp raster and zoom levels
+
+The native renderer takes one pixel-centred raster sample with nearest texture
+lookup. It does not jitter geometry or gather neighboring pixels through
+EEVEE's Gaussian film reconstruction; that old filter blurred texture edges
+before the browser could display them. Native zoom 7 tiles use lossless WebP.
+Reduced levels 0–6 average the composite with BOX resampling and retain lossy
+WebP quality 95, method 6. The manifest records the sampling method and
+`tileEncoding.losslessNativeZoom`; `lossless: false` describes other levels.
+
+Leaflet already requests the viewport's XYZ tiles, clamps to native zoom 7,
+and uses `image-rendering: pixelated` for magnification through zoom 9 (400%).
+No giant composite is published to the browser. This preserves the existing
+24064×6656 coordinate system, 256×256 tile size, region JSON and provenance.
+The trade-off is larger native downloads/storage in exchange for exact pixels;
+distant views continue to request compact reduced-resolution tiles.
+
+
 # Browser selection contract
 
 `regions.json` is bundled into typed regions. `buildRegionTargets` joins by

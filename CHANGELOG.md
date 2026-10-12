@@ -2,6 +2,16 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-12 — Preserve crisp overworld pixels
+
+* Removed jittered Gaussian film reconstruction from the offline renderer;
+  native texture boundaries remain sharp instead of baking blur into tiles.
+* Encoded native tiles losslessly. Kept compact reduced-resolution WebP levels
+  and existing viewport-only XYZ loading for distant views.
+* Rebuilt tiles and manifest; region geometry, ROM provenance, image dimensions,
+  browser controls and encounter data are unchanged.
+* Added an exact-pixel regression covering tile boundaries and edge padding.
+
 ## 2026-10-12 — Minimize map UI chrome and text
 
 * Replaced decorative frames, bevels and the ball emblem with compact,

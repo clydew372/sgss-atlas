@@ -2,6 +2,35 @@
 
 ## 2026-10-12
 
+* **Crisp overworld rendering:** Classified Functional: the native asset's
+  64 jittered samples and Gaussian film gather baked blur into texture edges,
+  so browser `pixelated` styling could not recover sharp pixels. Replaced
+  film reconstruction with one pixel-centred nearest-texture raster sample
+  and lossless native WebP; kept BOX-averaged lossy reduced levels and existing
+  viewport tile loading. Human approved full regeneration. Rebuild: 20.40 s,
+  3289 tiles; region JSON remained byte-identical (SHA-256
+  `8678854cb202124bd6da0d43958d2e0682cd480cbc21d524554a00c0b74d8c61`).
+  Native tile storage grows from 37,125,104 to 60,665,382 bytes; zoom-3 overview
+  tiles total 115,510 bytes versus 114,140 before. Browser proof at 1440×900
+  compared old/new trees and shoreline at 400%, then whole-map zoom-3 tiles;
+  fresh 320×740 whole-map view used zoom 1 with no horizontal overflow.
+  Every observed tile was 256×256; no giant composite was requested.
+  The local server had no database; no region/encounter-selection proof claimed.
+  UI review inspected parent-driven actual-surface screenshots, not independent
+  browser actions. Domain review found stale d22 parity obligations; corrected
+  them to historical evidence and R-03 AC-15's sharp-pixel oracle.
+  Exact native-pixel/padding regression rejected old lossy encoding; final
+  Python format/lint/types/dead-code checks and 40 tests passed. Frontend gate
+  passed 143 tests and 64-file OKF validation; asset checker verified 3290
+  assets; production build retains its large-chunk warning.
+  Scoped sweep deleted superseded jitter/gather shaders, film buffers, sampling
+  helpers and film tests; no aliases, scaffolds, suppressions or prompt-artifact
+  changes. Build instructions and offline ownership remain unchanged.
+  Reference-first readings: Wiegers/Beatty *Software Requirements* 14,
+  McConnell *Code Complete* 23, Beizer *Software Testing Techniques* 6,
+  Tidwell *Designing Interfaces* 9, Pikus *The Art of Writing Efficient
+  Programs* 12 (design section), Fowler *Refactoring* 3.
+
 * **Continuous region selection:** Matched pkmnmap4 `public/main.js:162–185`:
   white 2 px dotted selection, no fill and no outline on unselected/hovered
   regions. Kept datatips, pressed state and distinct keyboard focus; removed

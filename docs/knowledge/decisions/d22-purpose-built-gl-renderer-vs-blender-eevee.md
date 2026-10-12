@@ -1,7 +1,7 @@
 ---
 type: Workflow Decision
 title: Purpose-built GL renderer vs Blender EEVEE
-description: The overworld composite is rasterized by a purpose-built OpenGL 3.3 pass that reproduces EEVEE's sampling, film filter, and save dither, replacing headless Blender; a full rebuild drops from 551.6 s to 13 s.
+description: Offline OpenGL rasterization replaces Blender; the original EEVEE-parity sampling is now intentionally superseded by crisp native pixels while retaining the reduced tile pyramid and 60-second rebuild budget.
 tags: [architecture, map, assets, performance, decision]
 status: draft
 generated: { by: oh-my-pi/anthropic-claude, at: 2026-10-08T00:00:00Z }
@@ -22,6 +22,9 @@ sources:
   - id: feathers
     resource: "scope: authoring-workstation notes; outside this repository at /mnt/data12/library/notes/working-with-legacy-code/"
     title: Working Effectively with Legacy Code (Feathers), chapter notes
+  - id: crisp-rendering
+    resource: ../requirements/r03-overworld-map.md
+    title: R-03 AC-15 sharp native pixels and reduced-resolution distant views
 ---
 
 ## Context
@@ -43,6 +46,9 @@ triangles from 1,354 placed models, with 5.3 M texels of unlit textures, into
 
 ## Options
 
+These measurements describe the original 2026-10-08 replacement, before
+the sharp-pixel requirement superseded EEVEE sampling parity.
+
 | Option | Rebuild | Output | Cost |
 | --- | --- | --- | --- |
 | Tune Blender (scratch-scene import, parallel Blender processes) | Prototype: import 132 s → 24 s; render time unpredictable | Byte-identical (prototype verified on 4 chunks) | Blender stays a 466 s-class dependency with unexplained render variance; well short of 60 s |
@@ -57,30 +63,32 @@ Blender's float32 rules, and it reproduces the previous `regions.json`
 byte for byte.
 
 `tools/overworld-map/render_gl.py` renders 2048 px chunks with moderngl over
-headless EGL. It reproduces EEVEE wherever the bytes depend on it: Halton
-(2, 3) jitter, the 1.5 px Gaussian film gather with half-float storage
-rounding, depth-tested alpha clip, sorted dual-source blending, Blender's byte
-vertex colours, the Standard view, and the triangular save dither. Each item
-cites its Blender source file in the module docstring. EEVEE's luma weighting
-is left out because the reference matches only without it: 99.8% against 66.5%
-exact pixels on a dense chunk.
+headless EGL. Depth-tested alpha clip, sorted dual-source blending, Blender's
+byte vertex colours, Standard view and triangular save dither remain. The
+2026-10-12 crisp-rendering change intentionally removes Halton jitter and
+Gaussian film gathering: one pixel-centred sample and nearest texture lookup
+preserve texture boundaries. Native tiles are lossless; BOX-averaged reduced
+levels remain compact lossy WebP. The renderer no longer promises EEVEE pixel
+parity; [R-03 AC-15](../requirements/r03-overworld-map.md) owns the new oracle.
 
 Tile encoding runs in 12 forked workers, which share the in-memory composite.
 WebP encoding stops scaling past the 6 performance cores.
 
 ## How the loser's purpose survives
 
-* **Blender EEVEE** set the look and served as the oracle. The new renderer
-  ports each EEVEE stage that decides the output bytes. The last EEVEE
-  composite is the characterization reference for every change: 99.25% of
-  pixels exact, and every larger difference is attributed above.
-* **Lower sample counts and larger chunks** aimed at speed. The GPU pass
-  already reaches that speed at 64 samples and the original 2048 px chunks,
-  so the image does not change.
+* **Blender EEVEE** established the initial projection and colour conventions.
+  The old composite and its 99.25% exact-pixel comparison are historical
+  characterization evidence for the original replacement, not a current
+  acceptance reference. The current oracle is sharp native texture boundaries,
+  exact native encoding, preserved geometry/provenance and seam-free browser
+  magnification.
+* **Lower sample counts and larger chunks** originally aimed at speed without
+  changing the look. The current single sample is a deliberate visual change
+  required for crisp pixel art, not a claim of faster rendering.
 
 ## Consequences
 
-* The output keeps EEVEE's look but not three EEVEE defects:
+* The renderer retains the original replacement's corrections to three Blender defects:
   * **Coplanar alpha-clip seams (85% of the >16-level differences).** These are
     the "thin dark gaps" the architecture recorded as unexplained.
   * **Misplaced skinned-building parts.** The old script did not re-target the
