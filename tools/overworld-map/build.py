@@ -237,21 +237,12 @@ def _regions_overlay(regions_path: Path) -> Path:
     font = ImageFont.load_default()
     for region in region_data["regions"]:
         for ring in region["polygons"]:
-            points = [(round(point[0]), round(point[1])) for point in ring]
-            if len(points) > 1:
-                draw.line([*points, points[0]], fill=(255, 64, 64), width=2)
-        if region["polygons"]:
-            first_ring = region["polygons"][0]
-            if first_ring:
-                x, y = first_ring[0]
-                draw.text(
-                    (round(x) + 3, round(y) + 3),
-                    str(region["areaId"]),
-                    fill=(255, 255, 0),
-                    font=font,
-                    stroke_width=1,
-                    stroke_fill=(0, 0, 0),
-                )
+            points = [(round(x), round(y)) for x, y in ring]
+            draw.line([*points, points[0]], fill=(255, 64, 64), width=2)
+        # Every region has at least one cell, so it has a first ring with a first corner.
+        x, y = region["polygons"][0][0]
+        label = str(region["areaId"])
+        draw.text((round(x) + 3, round(y) + 3), label, fill=(255, 255, 0), font=font, stroke_width=1, stroke_fill=(0, 0, 0))
     path = REVIEW_DIRECTORY / "overworld-regions-overlay.png"
     # A review aid in /tmp, not a committed asset: fast zlib level instead of the default.
     overlay.save(path, compress_level=1)
