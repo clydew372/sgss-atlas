@@ -39,29 +39,36 @@ REVIEW_DIRECTORY = Path("/tmp/sgss-map-research/OverworldRender")
 ENCODE_WORKERS = min(12, os.cpu_count() or 1)
 
 
+# Regex fragments and the line width pretty_json compacts to.
+JSON_NUMBER = r"-?\d+(?:\.\d+)?"
+JSON_STRING = r'"[^"\n]*"'
+COMPACT_LINE_LIMIT = 100
+
+
 def pretty_json(value: object) -> str:
+    """Two-space JSON with flat number and string arrays, point rings and single-ring polygons on one line when they fit."""
     text = json.dumps(value, indent=2)
     text = re.sub(
-        r"\[\n((?:[ \t]*-?\d+(?:\.\d+)?,\n)+[ \t]*-?\d+(?:\.\d+)?\n)[ \t]*\]",
-        lambda match: "[" + ", ".join(re.findall(r"-?\d+(?:\.\d+)?", match.group(0))) + "]",
+        rf"\[\n((?:[ \t]*{JSON_NUMBER},\n)+[ \t]*{JSON_NUMBER}\n)[ \t]*\]",
+        lambda match: "[" + ", ".join(re.findall(JSON_NUMBER, match.group(0))) + "]",
         text,
     )
     text = re.sub(
-        r'\[\n((?:[ \t]*"[^"\n]*",?\n)+)[ \t]*\]', lambda match: "[" + ", ".join(re.findall(r'"[^"\n]*"', match.group(1))) + "]", text
+        rf"\[\n((?:[ \t]*{JSON_STRING},?\n)+)[ \t]*\]", lambda match: "[" + ", ".join(re.findall(JSON_STRING, match.group(1))) + "]", text
     )
 
     def compact_ring(match: re.Match[str]) -> str:
         indent = match.group(1)
         points = re.findall(r"\[[^\[\]\n]+\]", match.group(2))
         compact = indent + "[" + ", ".join(points) + "]"
-        return compact if len(compact) <= 100 else match.group(0)
+        return compact if len(compact) <= COMPACT_LINE_LIMIT else match.group(0)
 
-    text = re.sub(r"(?m)^([ \t]*)\[\n((?:\1  \[-?\d+(?:\.\d+)?, -?\d+(?:\.\d+)?\],?\n)+)\1\]", compact_ring, text)
+    text = re.sub(rf"(?m)^([ \t]*)\[\n((?:\1  \[{JSON_NUMBER}, {JSON_NUMBER}\],?\n)+)\1\]", compact_ring, text)
 
     def compact_single_ring_polygon(match: re.Match[str]) -> str:
         indent, ring = match.group(1), match.group(2)
         compact = indent + '"polygons": [' + ring + "]"
-        return compact if len(compact) <= 100 else match.group(0)
+        return compact if len(compact) <= COMPACT_LINE_LIMIT else match.group(0)
 
     text = re.sub(r'(?m)^([ \t]*)"polygons": \[\n\1  (\[\[.*\]\])\n\1\]', compact_single_ring_polygon, text)
 
@@ -125,13 +132,13 @@ def apply_ground_animation(path: Path, offsets: dict[str, list[float]]) -> None:
 
 def convert_one(work: Path, apicula: str, kind: str, key: list, ground_animations: dict) -> tuple[str, Path]:
     """Convert one model/texture pair with apicula and post-process its glTF."""
-    source_dir, texture_dir = ("map-models", "map-textures") if kind == "maps" else ("building-models", "building-textures")
+    model_dir, texture_dir = ("map-models", "map-textures") if kind == "maps" else ("building-models", "building-textures")
     model_id, texture_id = key[0], key[1]
     ground_animation = key[2] if kind == "maps" else None
     suffix = "" if ground_animation is None else f"-anim{ground_animation}"
     output = work / "converted" / f"{kind}-{model_id}-{texture_id}{suffix}"
     output.parent.mkdir(parents=True, exist_ok=True)
-    model_path = work / "inputs" / source_dir / f"{model_id:04d}.nsbmd"
+    model_path = work / "inputs" / model_dir / f"{model_id:04d}.nsbmd"
     texture_path = work / "inputs" / texture_dir / f"{texture_id:04d}.nsbtx"
     subprocess.run(
         [apicula, "convert", str(model_path), str(texture_path), "-f", "gltf", "-o", str(output)], check=True, stdout=subprocess.DEVNULL
@@ -176,14 +183,14 @@ def render(work: Path, regions_path: Path, max_zoom: int) -> tuple[np.ndarray, i
     instances = scene_geometry.scene_instances(scene)
     models = {path: scene_geometry.load_model(path) for path in sorted({instance.model for instance in instances})}
     layout = scene_geometry.image_layout(instances, models, scene["matrix"]["width"])
-    ground = {
+    ground_by_cell = {
         instance.cell: scene_geometry.ground_height(models[instance.model], instance.offset) for instance in instances if instance.is_map
     }
     regions = json.loads((work / "regions.json").read_text())
-    scene_geometry.apply_layout(regions, layout, ground)
+    scene_geometry.apply_layout(regions, layout, ground_by_cell)
     # Pad right and bottom to a multiple of 2^maxZoom so every pyramid level stays registered.
-    pad = 1 << max_zoom
-    padded = ((layout.image_width + pad - 1) // pad * pad, (layout.image_height + pad - 1) // pad * pad)
+    alignment = 1 << max_zoom
+    padded = ((layout.image_width + alignment - 1) // alignment * alignment, (layout.image_height + alignment - 1) // alignment * alignment)
     regions["image"].update({"width": padded[0], "height": padded[1]})
     (work / "regions.json").write_text(json.dumps(regions, indent=2) + "\n")
     outlines = [{"areaId": region["areaId"], "polygons": region["polygons"]} for region in regions["regions"]]
@@ -205,23 +212,24 @@ _SHARED: list[_SharedImages] = []
 
 
 def _encode_column(job: tuple[int, int, Path]) -> int:
+    """Write one zoom level's tile column x as WebP files; returns the tile count."""
     zoom, x, output = job
     level = _SHARED[0].levels[zoom]
     # Preserve sharp native pixels; reduced levels favor compact overview downloads.
     lossless = zoom == max(_SHARED[0].levels)
     width, height = level.size
-    count = 0
+    tile_count = 0
     column = output / "tiles" / str(zoom) / str(x)
     column.mkdir(parents=True, exist_ok=True)
     for y in range((height + TILE_SIZE - 1) // TILE_SIZE):
         tile = Image.new("RGB", (TILE_SIZE, TILE_SIZE), BACKGROUND)
         tile.paste(level.crop((x * TILE_SIZE, y * TILE_SIZE, min((x + 1) * TILE_SIZE, width), min((y + 1) * TILE_SIZE, height))), (0, 0))
         tile.save(column / f"{y}.webp", "WEBP", quality=TILE_QUALITY, lossless=lossless, method=TILE_METHOD)
-        count += 1
-    return count
+        tile_count += 1
+    return tile_count
 
 
-def _overview() -> Path:
+def _write_overview() -> Path:
     """Review thumbnail of the unpadded render."""
     REVIEW_DIRECTORY.mkdir(parents=True, exist_ok=True)
     shared = _SHARED[0]
@@ -232,7 +240,7 @@ def _overview() -> Path:
     return path
 
 
-def _regions_overlay(regions_path: Path) -> Path:
+def _write_regions_overlay(regions_path: Path) -> Path:
     """Full-size review render with every region outline and area id drawn on it."""
     REVIEW_DIRECTORY.mkdir(parents=True, exist_ok=True)
     shared = _SHARED[0]
@@ -263,21 +271,21 @@ def publish_images(composite: np.ndarray, image_height: int, output: Path, regio
     image = Image.fromarray(composite)
     width, height = image.size
 
-    def level(zoom: int) -> tuple[int, Image.Image]:
+    def downscale(zoom: int) -> tuple[int, Image.Image]:
         scale = 1 << (max_zoom - zoom)
         return zoom, image if scale == 1 else image.resize(
             ((width + scale - 1) // scale, (height + scale - 1) // scale), Image.Resampling.BOX
         )
 
     with ThreadPoolExecutor(max_workers=max_zoom + 1) as threads:
-        levels = dict(threads.map(level, range(max_zoom + 1)))
+        levels = dict(threads.map(downscale, range(max_zoom + 1)))
     _SHARED.append(_SharedImages(composite, image_height, levels))
     jobs = [(zoom, x, output) for zoom in range(max_zoom, -1, -1) for x in range((levels[zoom].size[0] + TILE_SIZE - 1) // TILE_SIZE)]
     try:
         # multiprocessing.Pool forks every worker before starting its own threads.
         with multiprocessing.get_context("fork").Pool(ENCODE_WORKERS) as pool:
-            overlay = pool.apply_async(_regions_overlay, (regions_path,))
-            overview = pool.apply_async(_overview)
+            overlay = pool.apply_async(_write_regions_overlay, (regions_path,))
+            overview = pool.apply_async(_write_overview)
             tile_count = sum(pool.imap_unordered(_encode_column, jobs))
             return tile_count, overview.get(), overlay.get()
     finally:
@@ -288,7 +296,7 @@ def python_dependencies() -> list[str]:
     return tomllib.loads((TOOL_DIR / "pyproject.toml").read_text())["project"]["dependencies"]
 
 
-def manifest(output: Path, regions: Path, work: Path, renderer: dict) -> tuple[int, int]:
+def write_manifest(output: Path, regions: Path, work: Path, renderer_identity: dict) -> tuple[int, int]:
     """Record the build's provenance and one digest over every published file; returns (file count, bytes)."""
     published = {
         path.relative_to(ROOT).as_posix(): path.read_bytes()
@@ -299,11 +307,11 @@ def manifest(output: Path, regions: Path, work: Path, renderer: dict) -> tuple[i
     laid_out = json.loads((work / "regions.json").read_text())
     archive_hash = hashlib.sha256((work / "archive-parity.txt").read_bytes()).hexdigest()
     field_animation = json.loads((work / "scene.json").read_text())["fieldAnimation"]
-    payload = {
+    manifest = {
         "generator": {
             "name": "sgss-overworld-map",
             "apicula": APICULA_COMMIT,
-            "renderer": renderer,
+            "renderer": renderer_identity,
             "pythonDependencies": python_dependencies(),
             "tileEncoding": {
                 "format": "WebP",
@@ -334,7 +342,7 @@ def manifest(output: Path, regions: Path, work: Path, renderer: dict) -> tuple[i
             "method": "SHA-256 of the sha256sum lines of every published file, sorted by repository path",
         },
     }
-    (output / "manifest.json").write_text(pretty_json(payload))
+    (output / "manifest.json").write_text(pretty_json(manifest))
     return len(published), sum(map(len, published.values()))
 
 
@@ -350,28 +358,28 @@ def main() -> None:
     args = parser.parse_args()
     work, output, regions = args.work.resolve(), args.output.resolve(), args.regions.resolve()
     stages: list[tuple[str, float]] = []
-    started = mark = time.monotonic()
+    started = stage_started = time.monotonic()
 
-    def stage(name: str) -> None:
-        nonlocal mark
+    def end_stage(name: str) -> None:
+        nonlocal stage_started
         now = time.monotonic()
-        stages.append((name, now - mark))
-        mark = now
+        stages.append((name, now - stage_started))
+        stage_started = now
 
     for directory in (work, output):
         if directory.exists():
             shutil.rmtree(directory)
         directory.mkdir(parents=True)
     extract.run_extraction(args.sacred_gold, args.storm_silver, work, args.max_zoom)
-    stage("extract")
+    end_stage("extract")
     convert_assets(work, args.apicula)
-    stage("convert")
-    composite, image_height, renderer = render(work, regions, args.max_zoom)
-    stage("render")
+    end_stage("convert")
+    composite, image_height, renderer_identity = render(work, regions, args.max_zoom)
+    end_stage("render")
     tile_count, overview_path, overlay_path = publish_images(composite, image_height, output, regions, args.max_zoom)
-    stage("tiles and review images")
-    file_count, total_bytes = manifest(output, regions, work, renderer)
-    stage("manifest")
+    end_stage("tiles and review images")
+    file_count, total_bytes = write_manifest(output, regions, work, renderer_identity)
+    end_stage("manifest")
     print(f"Tiles: {tile_count}; committed assets: {file_count} files, {total_bytes} bytes")
     print(
         "Stage seconds: "
