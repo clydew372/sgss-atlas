@@ -169,11 +169,10 @@ class ExtractionTest(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.work = Path(directory.name)
-        self.regions = self.work / "regions.json"
 
     def extract(self, inputs):
         with nns_parsers(), mock.patch.object(ex, "load_and_verify_roms", return_value=inputs):
-            ex.run_extraction(Path("sg.nds"), Path("ss.nds"), self.work, self.regions, 7)
+            ex.run_extraction(Path("sg.nds"), Path("ss.nds"), self.work, 7)
 
     def read(self, name):
         return json.loads((self.work / name).read_text())
@@ -192,18 +191,11 @@ class ExtractionTest(unittest.TestCase):
         )
         self.assertEqual([zone["areaId"] for zone in self.read("excluded-zones.json")], [0, 4, 5])
         self.assertEqual(self.read("area-textures.json")["1"], {"building": 0, "map": 0, "groundAnimation": 0})
-        regions = json.loads(self.regions.read_text())
+        regions = self.read("regions.json")
         self.assertEqual(regions["source"]["zoneTable"], {"path": "arm9", "offset": 16, "recordBytes": 24})
         self.assertEqual(
             [(region["areaId"], region["cells"][0]["zoneOffset"]) for region in regions["regions"]], [(1, 10), (2, 8), (3, 12)]
         )
-
-    def test_report_write_failure_leaves_scene_but_does_not_publish_regions(self):
-        failing = mock.patch.object(ex, "write_extraction_reports", side_effect=OSError("report storage unavailable"))
-        with failing, self.assertRaisesRegex(OSError, "report storage unavailable"):
-            self.extract(world(self.work, [208, 209, 1, EMPTY], [0, 0, 0, 0]))
-        self.assertTrue((self.work / "scene.json").is_file())
-        self.assertFalse(self.regions.exists())
 
     def test_animation_checks_fail_in_order_and_write_only_what_preceded_them(self):
         cases = (

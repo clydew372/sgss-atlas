@@ -33,10 +33,11 @@ Ground texture scroll and VRAM texture animation are frozen at frame 27, an
 aesthetic fit to Bulbagarden's Cherrygrove screenshot, not a game constant.
 
 Output: a 24064×6656 image as 256×256 XYZ tiles in `public/overworld/` (native
-zoom 7 lossless WebP; levels 0–6 BOX-downsampled lossy WebP), region geometry in
-`src/overworld/regions.json`, and `public/overworld/manifest.json` with ROM
-hashes, tool and GL driver versions, frame choice, substitutions, exclusions and
-one SHA-256 over the `sha256sum` lines of every published file. Pixels depend on
+zoom 7 lossless WebP; levels 0–6 BOX-downsampled lossy WebP), the image size
+and region outlines the map reads in `src/overworld/regions.json`, and
+`public/overworld/manifest.json` with ROM hashes, tool and GL driver versions,
+camera, frame choice, region cells, substitutions, exclusions and one SHA-256
+over the `sha256sum` lines of every published file. Pixels depend on
 GPU and driver; one machine rebuilds byte-identically.
 
 # Regions
@@ -47,8 +48,8 @@ Boundaries are traced in matrix coordinates, so internal edges cancel whatever
 the ground height. Each shared corner takes the mean `groundY` of its eligible
 cells and is projected once, giving one outer ring per connected area, holes
 and separate parts kept, and identical edges between neighbours. The corner
-mean is a presentation convention, recorded as `regionCornerMethod`; cell
-membership and heights are unchanged.
+mean is a presentation convention, recorded as the manifest's
+`regionCornerMethod`; cell membership and heights are unchanged.
 
 # Browser
 
@@ -77,6 +78,6 @@ discoverability for an uncluttered map; selector, datatips and selection remain.
 # Testability
 
 Extraction and geometry unit tests use fixtures instead of ROMs. The manifest
-and region artifact expose inputs, exclusions and checksums, and
+exposes inputs, region cells, exclusions and the file digest, and
 `scripts/check-overworld-assets.ts` verifies committed bytes. Browser behavior
 is checked against the served location index without rebuilding assets.

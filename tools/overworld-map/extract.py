@@ -695,25 +695,16 @@ def ordered_regions(regions: dict[int, dict]) -> list[dict]:
     return regions_out
 
 
-def write_regions_json(inputs: RomInputs, matrix: MatrixInputs, regions: list[dict], path: Path, max_native_zoom: int) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
+def write_regions_json(work: Path, inputs: RomInputs, matrix: MatrixInputs, regions: list[dict], max_native_zoom: int) -> None:
     source = {
         "roms": [{"hack": hack, "sha1": sha1_file(path)} for hack, path, _ in inputs.roms],
         "matrix": {"path": MATRIX_PATH, "member": 0, "width": matrix.width, "height": matrix.height},
         "zoneTable": {"path": "arm9", "offset": inputs.zone_offset, "recordBytes": ZONE_RECORD_BYTES},
     }
-    path.write_text(
+    (work / "regions.json").write_text(
         json.dumps(
             {
-                "version": 1,
-                "image": {
-                    "width": 0,
-                    "height": 0,
-                    "tileSize": 256,
-                    "maxNativeZoom": max_native_zoom,
-                    "pixelsPerTile": 16,
-                    "background": "#1f2328",
-                },
+                "image": {"width": 0, "height": 0, "tileSize": 256, "maxNativeZoom": max_native_zoom},
                 "camera": {
                     "projection": "orthographic",
                     "pitchDegrees": 0x229E * 360 / 65536,
@@ -728,7 +719,7 @@ def write_regions_json(inputs: RomInputs, matrix: MatrixInputs, regions: list[di
     )
 
 
-def run_extraction(sacred_gold: Path, storm_silver: Path, work: Path, regions_path: Path, max_native_zoom: int) -> None:
+def run_extraction(sacred_gold: Path, storm_silver: Path, work: Path, max_native_zoom: int) -> None:
     inputs = load_and_verify_roms(sacred_gold, storm_silver)
     matrix = read_matrix_inputs(inputs)
     animation = prepare_animation_inputs(inputs, matrix, work)
@@ -736,5 +727,4 @@ def run_extraction(sacred_gold: Path, storm_silver: Path, work: Path, regions_pa
     regions, excluded = classify_regions(cells.scene_cells, inputs.records, matrix.placed_zones, matrix.width)
     write_scene_json(work, matrix, cells, animation)
     write_extraction_reports(work, excluded, cells.substitutions)
-    # Written last: a failed extraction leaves the committed regions.json untouched.
-    write_regions_json(inputs, matrix, ordered_regions(regions), regions_path, max_native_zoom)
+    write_regions_json(work, inputs, matrix, ordered_regions(regions), max_native_zoom)

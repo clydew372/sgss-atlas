@@ -168,7 +168,10 @@ def convert_assets(work: Path, apicula: str) -> None:
 
 
 def render(work: Path, regions_path: Path, max_zoom: int) -> tuple[np.ndarray, int, dict]:
-    """Lay out and render the scene; writes regions.json and returns the padded composite and unpadded height."""
+    """Lay out and render the scene, returning the padded composite and unpadded height.
+
+    The laid-out regions, with cells and camera for the manifest, stay in `work`; the map gets only image size and outlines.
+    """
     scene = json.loads((work / "scene.json").read_text())
     instances = scene_geometry.scene_instances(scene)
     models = {path: scene_geometry.load_model(path) for path in sorted({instance.model for instance in instances})}
@@ -176,13 +179,15 @@ def render(work: Path, regions_path: Path, max_zoom: int) -> tuple[np.ndarray, i
     ground = {
         instance.cell: scene_geometry.ground_height(models[instance.model], instance.offset) for instance in instances if instance.is_map
     }
-    regions = json.loads(regions_path.read_text())
+    regions = json.loads((work / "regions.json").read_text())
     scene_geometry.apply_layout(regions, layout, ground)
     # Pad right and bottom to a multiple of 2^maxZoom so every pyramid level stays registered.
     pad = 1 << max_zoom
     padded = ((layout.image_width + pad - 1) // pad * pad, (layout.image_height + pad - 1) // pad * pad)
     regions["image"].update({"width": padded[0], "height": padded[1]})
-    regions_path.write_text(pretty_json(regions))
+    (work / "regions.json").write_text(json.dumps(regions, indent=2) + "\n")
+    outlines = [{"areaId": region["areaId"], "polygons": region["polygons"]} for region in regions["regions"]]
+    regions_path.write_text(pretty_json({"image": regions["image"], "regions": outlines}))
     composite, renderer_info = render_gl.render_composite(instances, models, layout, padded)
     return composite, layout.image_height, renderer_info
 
@@ -291,7 +296,7 @@ def manifest(output: Path, regions: Path, work: Path, renderer: dict) -> tuple[i
         if path.is_file() and path.name != "manifest.json"
     }
     listing = "".join(f"{hashlib.sha256(published[path]).hexdigest()}  {path}\n" for path in sorted(published))
-    regions_bytes = regions.read_bytes()
+    laid_out = json.loads((work / "regions.json").read_text())
     archive_hash = hashlib.sha256((work / "archive-parity.txt").read_bytes()).hexdigest()
     field_animation = json.loads((work / "scene.json").read_text())["fieldAnimation"]
     payload = {
@@ -304,13 +309,19 @@ def manifest(output: Path, regions: Path, work: Path, renderer: dict) -> tuple[i
                 "format": "WebP",
                 "quality": TILE_QUALITY,
                 "lossless": False,
-                "losslessNativeZoom": json.loads(regions_bytes)["image"]["maxNativeZoom"],
+                "losslessNativeZoom": laid_out["image"]["maxNativeZoom"],
                 "method": TILE_METHOD,
             },
         },
-        "roms": json.loads(regions_bytes)["source"]["roms"],
+        "roms": laid_out["source"]["roms"],
         "archiveParity": f"byte-identical across hacks; archive parity digest {archive_hash}",
+        "matrix": laid_out["source"]["matrix"],
+        "zoneTable": laid_out["source"]["zoneTable"],
+        "camera": laid_out["camera"],
         "excludedZones": json.loads((work / "excluded-zones.json").read_text()),
+        "regionCells": [
+            {"areaId": region["areaId"], "mapType": region["mapType"], **cell} for region in laid_out["regions"] for cell in region["cells"]
+        ],
         "buildingSubstitutions": json.loads((work / "building-substitutions.json").read_text()),
         "fieldAnimation": field_animation,
         "renderExclusions": [
@@ -354,7 +365,7 @@ def main() -> None:
         if directory.exists():
             shutil.rmtree(directory)
         directory.mkdir(parents=True)
-    extract.run_extraction(args.sacred_gold, args.storm_silver, work, regions, args.max_zoom)
+    extract.run_extraction(args.sacred_gold, args.storm_silver, work, args.max_zoom)
     stage("extract")
     convert_assets(work, args.apicula)
     stage("convert")

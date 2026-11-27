@@ -29,6 +29,30 @@
     }
   ],
   "archiveParity": "byte-identical across hacks; archive parity digest e4c8a683a3d6957e82f489f0fce1ce5f189a38d0c300c56f78cee1edb9212c09",
+  "matrix": {
+    "path": "a/0/4/1",
+    "member": 0,
+    "width": 47,
+    "height": 17
+  },
+  "zoneTable": {
+    "path": "arm9",
+    "offset": 1010656,
+    "recordBytes": 24
+  },
+  "camera": {
+    "projection": "orthographic",
+    "pitchDegrees": 48.680419921875,
+    "source": "ROM overlay 1 +0x20B78 (angle -0x229e); pokemon_gs src/field/field_camera.dat preset 0",
+    "projectionFormula": "y_px = Z_world*sin(p) - groundY*cos(p) + yOffset",
+    "yOffset": 86.67675113677979,
+    "imageXFormula": "x_px = X_world + xOffset",
+    "xOffset": 0,
+    "pitchRadians": 0.8496336088901595,
+    "heightUnits": "groundY is map-model world Z in world units; matrix height byte * 8 world units per level",
+    "groundYMethod": "Area-weighted mode of world Z quantized to 0.01 over map-model faces with transformed world normal z > 0.9; water surfaces count as ground",
+    "regionCornerMethod": "Presentation only: mean groundY of incident eligible region cells at each matrix corner; shared corners projected and rounded once; boundaries traced in matrix coordinates before projection"
+  },
   "excludedZones": [
     {
       "areaId": 0,
@@ -117,6 +141,2018 @@
     {
       "areaId": 538,
       "reason": "no cells in matrix 0"
+    }
+  ],
+  "regionCells": [
+    {
+      "areaId": 9,
+      "mapType": "road",
+      "x": 32,
+      "z": 9,
+      "height": 0,
+      "mapMember": 199,
+      "zoneOffset": 918,
+      "groundY": 32.0
+    },
+    {
+      "areaId": 9,
+      "mapType": "road",
+      "x": 32,
+      "z": 10,
+      "height": 0,
+      "mapMember": 200,
+      "zoneOffset": 1012,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 10,
+      "mapType": "road",
+      "x": 32,
+      "z": 6,
+      "height": 0,
+      "mapMember": 116,
+      "zoneOffset": 636,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 11,
+      "mapType": "road",
+      "x": 34,
+      "z": 3,
+      "height": 0,
+      "mapMember": 196,
+      "zoneOffset": 358,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 11,
+      "mapType": "road",
+      "x": 35,
+      "z": 3,
+      "height": 0,
+      "mapMember": 197,
+      "zoneOffset": 360,
+      "groundY": 80.0
+    },
+    {
+      "areaId": 11,
+      "mapType": "road",
+      "x": 36,
+      "z": 3,
+      "height": 0,
+      "mapMember": 198,
+      "zoneOffset": 362,
+      "groundY": 96.0
+    },
+    {
+      "areaId": 12,
+      "mapType": "road",
+      "x": 37,
+      "z": 3,
+      "height": 0,
+      "mapMember": 150,
+      "zoneOffset": 364,
+      "groundY": 128.0
+    },
+    {
+      "areaId": 12,
+      "mapType": "road",
+      "x": 38,
+      "z": 3,
+      "height": 0,
+      "mapMember": 151,
+      "zoneOffset": 366,
+      "groundY": 64.0
+    },
+    {
+      "areaId": 12,
+      "mapType": "road",
+      "x": 39,
+      "z": 3,
+      "height": 0,
+      "mapMember": 152,
+      "zoneOffset": 368,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 13,
+      "mapType": "road",
+      "x": 40,
+      "z": 5,
+      "height": 0,
+      "mapMember": 153,
+      "zoneOffset": 558,
+      "groundY": 32.0
+    },
+    {
+      "areaId": 14,
+      "mapType": "road",
+      "x": 40,
+      "z": 8,
+      "height": 0,
+      "mapMember": 130,
+      "zoneOffset": 840,
+      "groundY": 30.0
+    },
+    {
+      "areaId": 15,
+      "mapType": "road",
+      "x": 39,
+      "z": 7,
+      "height": 0,
+      "mapMember": 169,
+      "zoneOffset": 744,
+      "groundY": 32.0
+    },
+    {
+      "areaId": 16,
+      "mapType": "road",
+      "x": 42,
+      "z": 7,
+      "height": 0,
+      "mapMember": 154,
+      "zoneOffset": 750,
+      "groundY": 64.0
+    },
+    {
+      "areaId": 16,
+      "mapType": "road",
+      "x": 43,
+      "z": 7,
+      "height": 0,
+      "mapMember": 155,
+      "zoneOffset": 752,
+      "groundY": 64.0
+    },
+    {
+      "areaId": 17,
+      "mapType": "road",
+      "x": 42,
+      "z": 4,
+      "height": 0,
+      "mapMember": 137,
+      "zoneOffset": 468,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 17,
+      "mapType": "road",
+      "x": 43,
+      "z": 4,
+      "height": 0,
+      "mapMember": 138,
+      "zoneOffset": 470,
+      "groundY": 64.0
+    },
+    {
+      "areaId": 17,
+      "mapType": "road",
+      "x": 44,
+      "z": 4,
+      "height": 0,
+      "mapMember": 139,
+      "zoneOffset": 472,
+      "groundY": 80.0
+    },
+    {
+      "areaId": 18,
+      "mapType": "road",
+      "x": 44,
+      "z": 5,
+      "height": 0,
+      "mapMember": 140,
+      "zoneOffset": 566,
+      "groundY": 47.0
+    },
+    {
+      "areaId": 19,
+      "mapType": "road",
+      "x": 42,
+      "z": 9,
+      "height": 0,
+      "mapMember": 131,
+      "zoneOffset": 938,
+      "groundY": 14.0
+    },
+    {
+      "areaId": 19,
+      "mapType": "road",
+      "x": 43,
+      "z": 9,
+      "height": 0,
+      "mapMember": 132,
+      "zoneOffset": 940,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 20,
+      "mapType": "road",
+      "x": 44,
+      "z": 8,
+      "height": 0,
+      "mapMember": 158,
+      "zoneOffset": 848,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 20,
+      "mapType": "road",
+      "x": 44,
+      "z": 9,
+      "height": 0,
+      "mapMember": 159,
+      "zoneOffset": 942,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 20,
+      "mapType": "road",
+      "x": 44,
+      "z": 10,
+      "height": 0,
+      "mapMember": 160,
+      "zoneOffset": 1036,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 21,
+      "mapType": "road",
+      "x": 42,
+      "z": 11,
+      "height": 0,
+      "mapMember": 161,
+      "zoneOffset": 1126,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 21,
+      "mapType": "road",
+      "x": 43,
+      "z": 11,
+      "height": 0,
+      "mapMember": 162,
+      "zoneOffset": 1128,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 21,
+      "mapType": "road",
+      "x": 44,
+      "z": 11,
+      "height": 0,
+      "mapMember": 163,
+      "zoneOffset": 1130,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 22,
+      "mapType": "road",
+      "x": 42,
+      "z": 12,
+      "height": 0,
+      "mapMember": 164,
+      "zoneOffset": 1220,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 22,
+      "mapType": "road",
+      "x": 42,
+      "z": 13,
+      "height": 0,
+      "mapMember": 168,
+      "zoneOffset": 1314,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 23,
+      "mapType": "road",
+      "x": 39,
+      "z": 13,
+      "height": 0,
+      "mapMember": 165,
+      "zoneOffset": 1308,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 23,
+      "mapType": "road",
+      "x": 40,
+      "z": 13,
+      "height": 0,
+      "mapMember": 166,
+      "zoneOffset": 1310,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 23,
+      "mapType": "road",
+      "x": 41,
+      "z": 13,
+      "height": 0,
+      "mapMember": 167,
+      "zoneOffset": 1312,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 24,
+      "mapType": "road",
+      "x": 35,
+      "z": 8,
+      "height": 0,
+      "mapMember": 175,
+      "zoneOffset": 830,
+      "groundY": 80.0
+    },
+    {
+      "areaId": 25,
+      "mapType": "road",
+      "x": 35,
+      "z": 9,
+      "height": 0,
+      "mapMember": 176,
+      "zoneOffset": 924,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 25,
+      "mapType": "road",
+      "x": 35,
+      "z": 10,
+      "height": 0,
+      "mapMember": 177,
+      "zoneOffset": 1018,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 25,
+      "mapType": "road",
+      "x": 35,
+      "z": 11,
+      "height": 0,
+      "mapMember": 178,
+      "zoneOffset": 1112,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 25,
+      "mapType": "road",
+      "x": 35,
+      "z": 12,
+      "height": 0,
+      "mapMember": 179,
+      "zoneOffset": 1206,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 26,
+      "mapType": "road",
+      "x": 35,
+      "z": 13,
+      "height": 0,
+      "mapMember": 180,
+      "zoneOffset": 1300,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 26,
+      "mapType": "road",
+      "x": 36,
+      "z": 13,
+      "height": 0,
+      "mapMember": 181,
+      "zoneOffset": 1302,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 27,
+      "mapType": "road",
+      "x": 29,
+      "z": 8,
+      "height": 0,
+      "mapMember": 121,
+      "zoneOffset": 818,
+      "groundY": 112.0
+    },
+    {
+      "areaId": 27,
+      "mapType": "road",
+      "x": 30,
+      "z": 8,
+      "height": 0,
+      "mapMember": 122,
+      "zoneOffset": 820,
+      "groundY": 112.0
+    },
+    {
+      "areaId": 28,
+      "mapType": "road",
+      "x": 41,
+      "z": 2,
+      "height": 0,
+      "mapMember": 145,
+      "zoneOffset": 278,
+      "groundY": 8.0
+    },
+    {
+      "areaId": 29,
+      "mapType": "road",
+      "x": 41,
+      "z": 1,
+      "height": 0,
+      "mapMember": 146,
+      "zoneOffset": 184,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 29,
+      "mapType": "road",
+      "x": 42,
+      "z": 1,
+      "height": 0,
+      "mapMember": 147,
+      "zoneOffset": 186,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 29,
+      "mapType": "road",
+      "x": 43,
+      "z": 1,
+      "height": 0,
+      "mapMember": 148,
+      "zoneOffset": 188,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 29,
+      "mapType": "road",
+      "x": 44,
+      "z": 1,
+      "height": 0,
+      "mapMember": 149,
+      "zoneOffset": 190,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 30,
+      "mapType": "road",
+      "x": 28,
+      "z": 9,
+      "height": 0,
+      "mapMember": 17,
+      "zoneOffset": 910,
+      "groundY": 128.0
+    },
+    {
+      "areaId": 30,
+      "mapType": "road",
+      "x": 28,
+      "z": 10,
+      "height": 0,
+      "mapMember": 18,
+      "zoneOffset": 1004,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 30,
+      "mapType": "road",
+      "x": 28,
+      "z": 11,
+      "height": 0,
+      "mapMember": 19,
+      "zoneOffset": 1098,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 30,
+      "mapType": "road",
+      "x": 28,
+      "z": 12,
+      "height": 0,
+      "mapMember": 20,
+      "zoneOffset": 1192,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 31,
+      "mapType": "road",
+      "x": 22,
+      "z": 12,
+      "height": 0,
+      "mapMember": 11,
+      "zoneOffset": 1180,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 31,
+      "mapType": "road",
+      "x": 23,
+      "z": 12,
+      "height": 0,
+      "mapMember": 12,
+      "zoneOffset": 1182,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 31,
+      "mapType": "road",
+      "x": 24,
+      "z": 12,
+      "height": 0,
+      "mapMember": 13,
+      "zoneOffset": 1184,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 31,
+      "mapType": "road",
+      "x": 25,
+      "z": 12,
+      "height": 0,
+      "mapMember": 14,
+      "zoneOffset": 1186,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 31,
+      "mapType": "road",
+      "x": 26,
+      "z": 12,
+      "height": 0,
+      "mapMember": 15,
+      "zoneOffset": 1188,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 31,
+      "mapType": "road",
+      "x": 27,
+      "z": 12,
+      "height": 0,
+      "mapMember": 16,
+      "zoneOffset": 1190,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 32,
+      "mapType": "road",
+      "x": 26,
+      "z": 8,
+      "height": 0,
+      "mapMember": 123,
+      "zoneOffset": 812,
+      "groundY": 128.0
+    },
+    {
+      "areaId": 32,
+      "mapType": "road",
+      "x": 27,
+      "z": 8,
+      "height": 0,
+      "mapMember": 124,
+      "zoneOffset": 814,
+      "groundY": 208.0
+    },
+    {
+      "areaId": 33,
+      "mapType": "road",
+      "x": 18,
+      "z": 12,
+      "height": 0,
+      "mapMember": 1,
+      "zoneOffset": 1172,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 33,
+      "mapType": "road",
+      "x": 19,
+      "z": 12,
+      "height": 0,
+      "mapMember": 2,
+      "zoneOffset": 1174,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 33,
+      "mapType": "road",
+      "x": 20,
+      "z": 12,
+      "height": 0,
+      "mapMember": 3,
+      "zoneOffset": 1176,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 34,
+      "mapType": "road",
+      "x": 17,
+      "z": 9,
+      "height": 0,
+      "mapMember": 6,
+      "zoneOffset": 888,
+      "groundY": 32.0
+    },
+    {
+      "areaId": 34,
+      "mapType": "road",
+      "x": 17,
+      "z": 10,
+      "height": 0,
+      "mapMember": 7,
+      "zoneOffset": 982,
+      "groundY": 32.0
+    },
+    {
+      "areaId": 34,
+      "mapType": "road",
+      "x": 17,
+      "z": 11,
+      "height": 0,
+      "mapMember": 8,
+      "zoneOffset": 1076,
+      "groundY": 32.0
+    },
+    {
+      "areaId": 35,
+      "mapType": "road",
+      "x": 16,
+      "z": 8,
+      "height": 0,
+      "mapMember": 9,
+      "zoneOffset": 792,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 35,
+      "mapType": "road",
+      "x": 17,
+      "z": 8,
+      "height": 0,
+      "mapMember": 10,
+      "zoneOffset": 794,
+      "groundY": 80.0
+    },
+    {
+      "areaId": 36,
+      "mapType": "road",
+      "x": 14,
+      "z": 9,
+      "height": 0,
+      "mapMember": 25,
+      "zoneOffset": 882,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 36,
+      "mapType": "road",
+      "x": 14,
+      "z": 10,
+      "height": 0,
+      "mapMember": 26,
+      "zoneOffset": 976,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 36,
+      "mapType": "road",
+      "x": 14,
+      "z": 11,
+      "height": 0,
+      "mapMember": 27,
+      "zoneOffset": 1070,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 36,
+      "mapType": "road",
+      "x": 14,
+      "z": 12,
+      "height": 0,
+      "mapMember": 28,
+      "zoneOffset": 1164,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 36,
+      "mapType": "road",
+      "x": 14,
+      "z": 13,
+      "height": 0,
+      "mapMember": 29,
+      "zoneOffset": 1258,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 37,
+      "mapType": "road",
+      "x": 14,
+      "z": 14,
+      "height": 0,
+      "mapMember": 32,
+      "zoneOffset": 1352,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 38,
+      "mapType": "road",
+      "x": 11,
+      "z": 12,
+      "height": 0,
+      "mapMember": 35,
+      "zoneOffset": 1158,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 38,
+      "mapType": "road",
+      "x": 11,
+      "z": 13,
+      "height": 0,
+      "mapMember": 36,
+      "zoneOffset": 1252,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 38,
+      "mapType": "road",
+      "x": 11,
+      "z": 14,
+      "height": 0,
+      "mapMember": 37,
+      "zoneOffset": 1346,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 39,
+      "mapType": "road",
+      "x": 11,
+      "z": 8,
+      "height": 0,
+      "mapMember": 44,
+      "zoneOffset": 782,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 39,
+      "mapType": "road",
+      "x": 11,
+      "z": 9,
+      "height": 0,
+      "mapMember": 45,
+      "zoneOffset": 876,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 40,
+      "mapType": "road",
+      "x": 11,
+      "z": 7,
+      "height": 0,
+      "mapMember": 46,
+      "zoneOffset": 688,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 40,
+      "mapType": "road",
+      "x": 12,
+      "z": 7,
+      "height": 0,
+      "mapMember": 47,
+      "zoneOffset": 690,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 40,
+      "mapType": "road",
+      "x": 13,
+      "z": 7,
+      "height": 0,
+      "mapMember": 48,
+      "zoneOffset": 692,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 41,
+      "mapType": "road",
+      "x": 12,
+      "z": 6,
+      "height": 0,
+      "mapMember": 49,
+      "zoneOffset": 596,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 42,
+      "mapType": "road",
+      "x": 9,
+      "z": 5,
+      "height": 0,
+      "mapMember": 54,
+      "zoneOffset": 496,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 42,
+      "mapType": "road",
+      "x": 10,
+      "z": 5,
+      "height": 0,
+      "mapMember": 55,
+      "zoneOffset": 498,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 43,
+      "mapType": "road",
+      "x": 8,
+      "z": 5,
+      "height": 0,
+      "mapMember": 56,
+      "zoneOffset": 494,
+      "groundY": 64.0
+    },
+    {
+      "areaId": 43,
+      "mapType": "road",
+      "x": 8,
+      "z": 6,
+      "height": 0,
+      "mapMember": 57,
+      "zoneOffset": 588,
+      "groundY": 32.0
+    },
+    {
+      "areaId": 44,
+      "mapType": "road",
+      "x": 13,
+      "z": 5,
+      "height": 0,
+      "mapMember": 82,
+      "zoneOffset": 504,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 44,
+      "mapType": "road",
+      "x": 14,
+      "z": 5,
+      "height": 0,
+      "mapMember": 83,
+      "zoneOffset": 506,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 44,
+      "mapType": "road",
+      "x": 15,
+      "z": 5,
+      "height": 0,
+      "mapMember": 84,
+      "zoneOffset": 508,
+      "groundY": 96.0
+    },
+    {
+      "areaId": 45,
+      "mapType": "road",
+      "x": 16,
+      "z": 3,
+      "height": 0,
+      "mapMember": 87,
+      "zoneOffset": 322,
+      "groundY": 62.0
+    },
+    {
+      "areaId": 45,
+      "mapType": "road",
+      "x": 16,
+      "z": 4,
+      "height": 0,
+      "mapMember": 88,
+      "zoneOffset": 416,
+      "groundY": 62.0
+    },
+    {
+      "areaId": 46,
+      "mapType": "road",
+      "x": 17,
+      "z": 5,
+      "height": 0,
+      "mapMember": 101,
+      "zoneOffset": 512,
+      "groundY": 0.0
+    },
+    {
+      "areaId": 46,
+      "mapType": "road",
+      "x": 18,
+      "z": 5,
+      "height": 0,
+      "mapMember": 102,
+      "zoneOffset": 514,
+      "groundY": 64.0
+    },
+    {
+      "areaId": 46,
+      "mapType": "road",
+      "x": 19,
+      "z": 5,
+      "height": 0,
+      "mapMember": 103,
+      "zoneOffset": 516,
+      "groundY": 62.0
+    },
+    {
+      "areaId": 47,
+      "mapType": "road",
+      "x": 20,
+      "z": 6,
+      "height": 0,
+      "mapMember": 108,
+      "zoneOffset": 612,
+      "groundY": 112.0
+    },
+    {
+      "areaId": 47,
+      "mapType": "road",
+      "x": 20,
+      "z": 7,
+      "height": 0,
+      "mapMember": 109,
+      "zoneOffset": 706,
+      "groundY": 96.0
+    },
+    {
+      "areaId": 47,
+      "mapType": "road",
+      "x": 20,
+      "z": 8,
+      "height": 0,
+      "mapMember": 110,
+      "zoneOffset": 800,
+      "groundY": 80.0
+    },
+    {
+      "areaId": 47,
+      "mapType": "road",
+      "x": 20,
+      "z": 9,
+      "height": 0,
+      "mapMember": 111,
+      "zoneOffset": 894,
+      "groundY": 64.0
+    },
+    {
+      "areaId": 47,
+      "mapType": "road",
+      "x": 20,
+      "z": 10,
+      "height": 0,
+      "mapMember": 112,
+      "zoneOffset": 988,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 48,
+      "mapType": "road",
+      "x": 19,
+      "z": 10,
+      "height": 0,
+      "mapMember": 113,
+      "zoneOffset": 986,
+      "groundY": 32.0
+    },
+    {
+      "areaId": 48,
+      "mapType": "road",
+      "x": 19,
+      "z": 11,
+      "height": 0,
+      "mapMember": 114,
+      "zoneOffset": 1080,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 49,
+      "mapType": "town",
+      "x": 32,
+      "z": 11,
+      "height": 0,
+      "mapMember": 201,
+      "zoneOffset": 1106,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 50,
+      "mapType": "town",
+      "x": 31,
+      "z": 7,
+      "height": 0,
+      "mapMember": 117,
+      "zoneOffset": 728,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 50,
+      "mapType": "town",
+      "x": 32,
+      "z": 7,
+      "height": 0,
+      "mapMember": 118,
+      "zoneOffset": 730,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 50,
+      "mapType": "town",
+      "x": 31,
+      "z": 8,
+      "height": 0,
+      "mapMember": 119,
+      "zoneOffset": 822,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 50,
+      "mapType": "town",
+      "x": 32,
+      "z": 8,
+      "height": 0,
+      "mapMember": 120,
+      "zoneOffset": 824,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 51,
+      "mapType": "town",
+      "x": 32,
+      "z": 2,
+      "height": 0,
+      "mapMember": 192,
+      "zoneOffset": 260,
+      "groundY": 46.0
+    },
+    {
+      "areaId": 51,
+      "mapType": "town",
+      "x": 33,
+      "z": 2,
+      "height": 0,
+      "mapMember": 193,
+      "zoneOffset": 262,
+      "groundY": 62.0
+    },
+    {
+      "areaId": 51,
+      "mapType": "town",
+      "x": 32,
+      "z": 3,
+      "height": 0,
+      "mapMember": 194,
+      "zoneOffset": 354,
+      "groundY": 46.0
+    },
+    {
+      "areaId": 51,
+      "mapType": "town",
+      "x": 33,
+      "z": 3,
+      "height": 0,
+      "mapMember": 195,
+      "zoneOffset": 356,
+      "groundY": 46.0
+    },
+    {
+      "areaId": 52,
+      "mapType": "town",
+      "x": 40,
+      "z": 3,
+      "height": 0,
+      "mapMember": 141,
+      "zoneOffset": 370,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 52,
+      "mapType": "town",
+      "x": 41,
+      "z": 3,
+      "height": 0,
+      "mapMember": 142,
+      "zoneOffset": 372,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 52,
+      "mapType": "town",
+      "x": 40,
+      "z": 4,
+      "height": 0,
+      "mapMember": 143,
+      "zoneOffset": 464,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 52,
+      "mapType": "town",
+      "x": 41,
+      "z": 4,
+      "height": 0,
+      "mapMember": 144,
+      "zoneOffset": 466,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 53,
+      "mapType": "town",
+      "x": 44,
+      "z": 7,
+      "height": 0,
+      "mapMember": 156,
+      "zoneOffset": 754,
+      "groundY": 32.0
+    },
+    {
+      "areaId": 54,
+      "mapType": "town",
+      "x": 40,
+      "z": 9,
+      "height": 0,
+      "mapMember": 126,
+      "zoneOffset": 934,
+      "groundY": 14.0
+    },
+    {
+      "areaId": 54,
+      "mapType": "town",
+      "x": 41,
+      "z": 9,
+      "height": 0,
+      "mapMember": 127,
+      "zoneOffset": 936,
+      "groundY": 32.0
+    },
+    {
+      "areaId": 54,
+      "mapType": "town",
+      "x": 40,
+      "z": 10,
+      "height": 0,
+      "mapMember": 128,
+      "zoneOffset": 1028,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 54,
+      "mapType": "town",
+      "x": 41,
+      "z": 10,
+      "height": 0,
+      "mapMember": 129,
+      "zoneOffset": 1030,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 55,
+      "mapType": "town",
+      "x": 37,
+      "z": 7,
+      "height": 0,
+      "mapMember": 170,
+      "zoneOffset": 740,
+      "groundY": 46.0
+    },
+    {
+      "areaId": 55,
+      "mapType": "town",
+      "x": 38,
+      "z": 7,
+      "height": 0,
+      "mapMember": 171,
+      "zoneOffset": 742,
+      "groundY": 46.0
+    },
+    {
+      "areaId": 55,
+      "mapType": "town",
+      "x": 37,
+      "z": 8,
+      "height": 0,
+      "mapMember": 172,
+      "zoneOffset": 834,
+      "groundY": 46.0
+    },
+    {
+      "areaId": 55,
+      "mapType": "town",
+      "x": 38,
+      "z": 8,
+      "height": 0,
+      "mapMember": 173,
+      "zoneOffset": 836,
+      "groundY": 46.0
+    },
+    {
+      "areaId": 56,
+      "mapType": "town",
+      "x": 37,
+      "z": 12,
+      "height": 0,
+      "mapMember": 182,
+      "zoneOffset": 1210,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 56,
+      "mapType": "town",
+      "x": 38,
+      "z": 12,
+      "height": 0,
+      "mapMember": 183,
+      "zoneOffset": 1212,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 56,
+      "mapType": "town",
+      "x": 37,
+      "z": 13,
+      "height": 0,
+      "mapMember": 184,
+      "zoneOffset": 1304,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 56,
+      "mapType": "town",
+      "x": 38,
+      "z": 13,
+      "height": 0,
+      "mapMember": 185,
+      "zoneOffset": 1306,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 57,
+      "mapType": "town",
+      "x": 32,
+      "z": 15,
+      "height": 0,
+      "mapMember": 205,
+      "zoneOffset": 1482,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 58,
+      "mapType": "road",
+      "x": 28,
+      "z": 6,
+      "height": 0,
+      "mapMember": 115,
+      "zoneOffset": 628,
+      "groundY": 272.0
+    },
+    {
+      "areaId": 59,
+      "mapType": "town",
+      "x": 40,
+      "z": 6,
+      "height": 0,
+      "mapMember": 133,
+      "zoneOffset": 652,
+      "groundY": 32.0
+    },
+    {
+      "areaId": 59,
+      "mapType": "town",
+      "x": 41,
+      "z": 6,
+      "height": 0,
+      "mapMember": 134,
+      "zoneOffset": 654,
+      "groundY": 32.0
+    },
+    {
+      "areaId": 59,
+      "mapType": "town",
+      "x": 40,
+      "z": 7,
+      "height": 0,
+      "mapMember": 135,
+      "zoneOffset": 746,
+      "groundY": 32.0
+    },
+    {
+      "areaId": 59,
+      "mapType": "town",
+      "x": 41,
+      "z": 7,
+      "height": 0,
+      "mapMember": 136,
+      "zoneOffset": 748,
+      "groundY": 32.0
+    },
+    {
+      "areaId": 60,
+      "mapType": "town",
+      "x": 21,
+      "z": 12,
+      "height": 0,
+      "mapMember": 0,
+      "zoneOffset": 1178,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 67,
+      "mapType": "town",
+      "x": 16,
+      "z": 12,
+      "height": 0,
+      "mapMember": 4,
+      "zoneOffset": 1168,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 67,
+      "mapType": "town",
+      "x": 17,
+      "z": 12,
+      "height": 0,
+      "mapMember": 5,
+      "zoneOffset": 1170,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 73,
+      "mapType": "town",
+      "x": 14,
+      "z": 7,
+      "height": 0,
+      "mapMember": 21,
+      "zoneOffset": 694,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 73,
+      "mapType": "town",
+      "x": 15,
+      "z": 7,
+      "height": 0,
+      "mapMember": 22,
+      "zoneOffset": 696,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 73,
+      "mapType": "town",
+      "x": 14,
+      "z": 8,
+      "height": 0,
+      "mapMember": 23,
+      "zoneOffset": 788,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 73,
+      "mapType": "town",
+      "x": 15,
+      "z": 8,
+      "height": 0,
+      "mapMember": 24,
+      "zoneOffset": 790,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 74,
+      "mapType": "town",
+      "x": 12,
+      "z": 14,
+      "height": 0,
+      "mapMember": 33,
+      "zoneOffset": 1348,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 74,
+      "mapType": "town",
+      "x": 13,
+      "z": 14,
+      "height": 0,
+      "mapMember": 34,
+      "zoneOffset": 1350,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 75,
+      "mapType": "town",
+      "x": 5,
+      "z": 10,
+      "height": 0,
+      "mapMember": 68,
+      "zoneOffset": 958,
+      "groundY": 14.0
+    },
+    {
+      "areaId": 75,
+      "mapType": "town",
+      "x": 5,
+      "z": 11,
+      "height": 0,
+      "mapMember": 69,
+      "zoneOffset": 1052,
+      "groundY": 14.0
+    },
+    {
+      "areaId": 76,
+      "mapType": "town",
+      "x": 9,
+      "z": 10,
+      "height": 0,
+      "mapMember": 42,
+      "zoneOffset": 966,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 76,
+      "mapType": "town",
+      "x": 10,
+      "z": 10,
+      "height": 0,
+      "mapMember": 38,
+      "zoneOffset": 968,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 76,
+      "mapType": "town",
+      "x": 11,
+      "z": 10,
+      "height": 0,
+      "mapMember": 39,
+      "zoneOffset": 970,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 76,
+      "mapType": "town",
+      "x": 9,
+      "z": 11,
+      "height": 0,
+      "mapMember": 43,
+      "zoneOffset": 1060,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 76,
+      "mapType": "town",
+      "x": 10,
+      "z": 11,
+      "height": 0,
+      "mapMember": 40,
+      "zoneOffset": 1062,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 76,
+      "mapType": "town",
+      "x": 11,
+      "z": 11,
+      "height": 0,
+      "mapMember": 41,
+      "zoneOffset": 1064,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 77,
+      "mapType": "town",
+      "x": 8,
+      "z": 7,
+      "height": 0,
+      "mapMember": 58,
+      "zoneOffset": 682,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 77,
+      "mapType": "town",
+      "x": 9,
+      "z": 7,
+      "height": 0,
+      "mapMember": 59,
+      "zoneOffset": 684,
+      "groundY": 64.0
+    },
+    {
+      "areaId": 77,
+      "mapType": "town",
+      "x": 8,
+      "z": 8,
+      "height": 0,
+      "mapMember": 60,
+      "zoneOffset": 776,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 77,
+      "mapType": "town",
+      "x": 9,
+      "z": 8,
+      "height": 0,
+      "mapMember": 61,
+      "zoneOffset": 778,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 78,
+      "mapType": "town",
+      "x": 11,
+      "z": 4,
+      "height": 0,
+      "mapMember": 50,
+      "zoneOffset": 406,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 78,
+      "mapType": "town",
+      "x": 12,
+      "z": 4,
+      "height": 0,
+      "mapMember": 51,
+      "zoneOffset": 408,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 78,
+      "mapType": "town",
+      "x": 11,
+      "z": 5,
+      "height": 0,
+      "mapMember": 52,
+      "zoneOffset": 500,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 78,
+      "mapType": "town",
+      "x": 12,
+      "z": 5,
+      "height": 0,
+      "mapMember": 53,
+      "zoneOffset": 502,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 87,
+      "mapType": "town",
+      "x": 16,
+      "z": 5,
+      "height": 0,
+      "mapMember": 85,
+      "zoneOffset": 510,
+      "groundY": 64.0
+    },
+    {
+      "areaId": 88,
+      "mapType": "road",
+      "x": 15,
+      "z": 1,
+      "height": 0,
+      "mapMember": 89,
+      "zoneOffset": 132,
+      "groundY": 56.0
+    },
+    {
+      "areaId": 88,
+      "mapType": "road",
+      "x": 16,
+      "z": 1,
+      "height": 0,
+      "mapMember": 90,
+      "zoneOffset": 134,
+      "groundY": 56.0
+    },
+    {
+      "areaId": 88,
+      "mapType": "road",
+      "x": 17,
+      "z": 1,
+      "height": 0,
+      "mapMember": 91,
+      "zoneOffset": 136,
+      "groundY": 64.0
+    },
+    {
+      "areaId": 88,
+      "mapType": "road",
+      "x": 15,
+      "z": 2,
+      "height": 0,
+      "mapMember": 92,
+      "zoneOffset": 226,
+      "groundY": 64.0
+    },
+    {
+      "areaId": 88,
+      "mapType": "road",
+      "x": 16,
+      "z": 2,
+      "height": 0,
+      "mapMember": 93,
+      "zoneOffset": 228,
+      "groundY": 64.0
+    },
+    {
+      "areaId": 88,
+      "mapType": "road",
+      "x": 17,
+      "z": 2,
+      "height": 0,
+      "mapMember": 94,
+      "zoneOffset": 230,
+      "groundY": 62.0
+    },
+    {
+      "areaId": 89,
+      "mapType": "town",
+      "x": 20,
+      "z": 4,
+      "height": 0,
+      "mapMember": 104,
+      "zoneOffset": 424,
+      "groundY": 160.0
+    },
+    {
+      "areaId": 89,
+      "mapType": "town",
+      "x": 21,
+      "z": 4,
+      "height": 0,
+      "mapMember": 105,
+      "zoneOffset": 426,
+      "groundY": 160.0
+    },
+    {
+      "areaId": 89,
+      "mapType": "town",
+      "x": 20,
+      "z": 5,
+      "height": 0,
+      "mapMember": 106,
+      "zoneOffset": 518,
+      "groundY": 112.0
+    },
+    {
+      "areaId": 89,
+      "mapType": "town",
+      "x": 21,
+      "z": 5,
+      "height": 0,
+      "mapMember": 107,
+      "zoneOffset": 520,
+      "groundY": 112.0
+    },
+    {
+      "areaId": 90,
+      "mapType": "town",
+      "x": 25,
+      "z": 8,
+      "height": 0,
+      "mapMember": 125,
+      "zoneOffset": 810,
+      "groundY": 158.0
+    },
+    {
+      "areaId": 91,
+      "mapType": "road",
+      "x": 37,
+      "z": 14,
+      "height": 0,
+      "mapMember": 186,
+      "zoneOffset": 1398,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 91,
+      "mapType": "road",
+      "x": 37,
+      "z": 15,
+      "height": 0,
+      "mapMember": 187,
+      "zoneOffset": 1492,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 92,
+      "mapType": "road",
+      "x": 33,
+      "z": 15,
+      "height": 0,
+      "mapMember": 206,
+      "zoneOffset": 1484,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 92,
+      "mapType": "road",
+      "x": 34,
+      "z": 15,
+      "height": 0,
+      "mapMember": 207,
+      "zoneOffset": 1486,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 92,
+      "mapType": "road",
+      "x": 35,
+      "z": 15,
+      "height": 0,
+      "mapMember": 188,
+      "zoneOffset": 1488,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 92,
+      "mapType": "road",
+      "x": 36,
+      "z": 15,
+      "height": 0,
+      "mapMember": 189,
+      "zoneOffset": 1490,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 93,
+      "mapType": "road",
+      "x": 32,
+      "z": 12,
+      "height": 0,
+      "mapMember": 202,
+      "zoneOffset": 1200,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 93,
+      "mapType": "road",
+      "x": 32,
+      "z": 13,
+      "height": 0,
+      "mapMember": 203,
+      "zoneOffset": 1294,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 93,
+      "mapType": "road",
+      "x": 32,
+      "z": 14,
+      "height": 0,
+      "mapMember": 204,
+      "zoneOffset": 1388,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 94,
+      "mapType": "road",
+      "x": 7,
+      "z": 8,
+      "height": 0,
+      "mapMember": 62,
+      "zoneOffset": 774,
+      "groundY": 16.0
+    },
+    {
+      "areaId": 94,
+      "mapType": "road",
+      "x": 7,
+      "z": 9,
+      "height": 0,
+      "mapMember": 63,
+      "zoneOffset": 868,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 95,
+      "mapType": "road",
+      "x": 6,
+      "z": 10,
+      "height": 0,
+      "mapMember": 64,
+      "zoneOffset": 960,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 95,
+      "mapType": "road",
+      "x": 7,
+      "z": 10,
+      "height": 0,
+      "mapMember": 65,
+      "zoneOffset": 962,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 95,
+      "mapType": "road",
+      "x": 6,
+      "z": 11,
+      "height": 0,
+      "mapMember": 66,
+      "zoneOffset": 1054,
+      "groundY": 8.0
+    },
+    {
+      "areaId": 95,
+      "mapType": "road",
+      "x": 7,
+      "z": 11,
+      "height": 0,
+      "mapMember": 67,
+      "zoneOffset": 1056,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 113,
+      "mapType": "road",
+      "x": 13,
+      "z": 8,
+      "height": 0,
+      "mapMember": 30,
+      "zoneOffset": 786,
+      "groundY": 46.0
+    },
+    {
+      "areaId": 113,
+      "mapType": "road",
+      "x": 13,
+      "z": 9,
+      "height": 0,
+      "mapMember": 31,
+      "zoneOffset": 880,
+      "groundY": 46.0
+    },
+    {
+      "areaId": 151,
+      "mapType": "road",
+      "x": 2,
+      "z": 11,
+      "height": 0,
+      "mapMember": 76,
+      "zoneOffset": 1046,
+      "groundY": 224.0
+    },
+    {
+      "areaId": 151,
+      "mapType": "road",
+      "x": 3,
+      "z": 11,
+      "height": 0,
+      "mapMember": 77,
+      "zoneOffset": 1048,
+      "groundY": 208.0
+    },
+    {
+      "areaId": 151,
+      "mapType": "road",
+      "x": 4,
+      "z": 11,
+      "height": 0,
+      "mapMember": 78,
+      "zoneOffset": 1050,
+      "groundY": 240.0
+    },
+    {
+      "areaId": 151,
+      "mapType": "road",
+      "x": 2,
+      "z": 12,
+      "height": 0,
+      "mapMember": 79,
+      "zoneOffset": 1140,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 151,
+      "mapType": "road",
+      "x": 3,
+      "z": 12,
+      "height": 0,
+      "mapMember": 80,
+      "zoneOffset": 1142,
+      "groundY": 8.0
+    },
+    {
+      "areaId": 151,
+      "mapType": "road",
+      "x": 4,
+      "z": 12,
+      "height": 0,
+      "mapMember": 81,
+      "zoneOffset": 1144,
+      "groundY": 7.0
+    },
+    {
+      "areaId": 152,
+      "mapType": "road",
+      "x": 2,
+      "z": 10,
+      "height": 0,
+      "mapMember": 74,
+      "zoneOffset": 952,
+      "groundY": 208.0
+    },
+    {
+      "areaId": 152,
+      "mapType": "road",
+      "x": 3,
+      "z": 10,
+      "height": 0,
+      "mapMember": 75,
+      "zoneOffset": 954,
+      "groundY": 240.0
+    },
+    {
+      "areaId": 174,
+      "mapType": "road",
+      "x": 2,
+      "z": 8,
+      "height": 0,
+      "mapMember": 70,
+      "zoneOffset": 764,
+      "groundY": 208.0
+    },
+    {
+      "areaId": 174,
+      "mapType": "road",
+      "x": 3,
+      "z": 8,
+      "height": 0,
+      "mapMember": 71,
+      "zoneOffset": 766,
+      "groundY": 208.0
+    },
+    {
+      "areaId": 174,
+      "mapType": "road",
+      "x": 2,
+      "z": 9,
+      "height": 0,
+      "mapMember": 72,
+      "zoneOffset": 858,
+      "groundY": 206.0
+    },
+    {
+      "areaId": 174,
+      "mapType": "road",
+      "x": 3,
+      "z": 9,
+      "height": 0,
+      "mapMember": 73,
+      "zoneOffset": 860,
+      "groundY": 208.0
+    },
+    {
+      "areaId": 388,
+      "mapType": "road",
+      "x": 44,
+      "z": 6,
+      "height": 0,
+      "mapMember": 157,
+      "zoneOffset": 660,
+      "groundY": 112.0
+    },
+    {
+      "areaId": 414,
+      "mapType": "road",
+      "x": 32,
+      "z": 4,
+      "height": 0,
+      "mapMember": 190,
+      "zoneOffset": 448,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 414,
+      "mapType": "road",
+      "x": 32,
+      "z": 5,
+      "height": 0,
+      "mapMember": 191,
+      "zoneOffset": 542,
+      "groundY": 48.0
+    },
+    {
+      "areaId": 422,
+      "mapType": "road",
+      "x": 36,
+      "z": 8,
+      "height": 0,
+      "mapMember": 174,
+      "zoneOffset": 832,
+      "groundY": 48.0
     }
   ],
   "buildingSubstitutions": [
@@ -268,7 +2304,7 @@
   ],
   "files": {
     "count": 3290,
-    "sha256": "42ea164de346ab2cf6dd4ed99609e2956618d45ed08f0581dfd2dca68ab7bfa7",
+    "sha256": "420047a6f1068fc17cf88869da2f1bf64a4d3080683af971fdea86dcc913c156",
     "method": "SHA-256 of the sha256sum lines of every published file, sorted by repository path"
   }
 }
