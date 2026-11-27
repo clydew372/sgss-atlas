@@ -1,10 +1,6 @@
 //! Shared database operations used by the API and its dataset import command.
 
 /// Stable identity of one imported producer dataset.
-///
-/// Bottleneck likelihood is low: this wraps/borrows an immutable UUID, with no
-/// query or allocation. Blast radius is the importer and HTTP binaries in this
-/// unpublished workspace.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(transparent)]
 pub struct DatasetId(uuid::Uuid);
