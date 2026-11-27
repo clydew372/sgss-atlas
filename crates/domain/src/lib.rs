@@ -4,7 +4,6 @@
 //! the API.
 
 use serde::Serialize;
-use serde::ser::Serializer;
 
 /// Version of the binary that answered the request, from the crate manifest.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -12,66 +11,41 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Reported for the commit field when the build carried no usable commit.
 pub const UNKNOWN_COMMIT: &str = "unknown";
 
-/// Characters in a git object name: lowercase hexadecimal, exactly 40.
-const OBJECT_NAME_LENGTH: usize = 40;
-
 /// Commit exported by `build.rs`, or `None` when the build had no usable
 /// repository. Read at compile time; never read at request time.
 const BUILD_COMMIT: Option<&str> = option_env!("SGSS_GIT_COMMIT");
 
-/// Where the reported commit came from.
-///
-/// Private, so the invariant [`Commit`] promises — an accepted value is a
-/// well-formed object name — is guarded by [`Commit::decode`] alone.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum CommitSource {
-    /// Validated lowercase hexadecimal object name captured at build time.
-    ObjectName(&'static str),
-    /// No accepted object name was available when the binary was built.
-    Absent,
-}
-
 /// The commit the running binary was built from.
 ///
-/// Reports a validated 40-character lowercase hexadecimal object name unchanged.
-/// Missing or malformed values are reported as [`UNKNOWN_COMMIT`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Commit(CommitSource);
+/// Holds a validated 40-character lowercase hexadecimal object name, or
+/// [`UNKNOWN_COMMIT`] when the build value was missing or malformed. The field
+/// is private, so [`Commit::decode`] alone guards that invariant.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(transparent)]
+pub struct Commit(&'static str);
 
 impl Commit {
     /// Decode a build-time commit value into the value the endpoint reports.
     #[must_use]
     pub fn decode(build_commit: Option<&'static str>) -> Self {
         match build_commit {
-            Some(candidate) if is_object_name(candidate) => {
-                Self(CommitSource::ObjectName(candidate))
+            Some(name)
+                if name.len() == 40
+                    && name
+                        .bytes()
+                        .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')) =>
+            {
+                Self(name)
             }
-            _ => Self(CommitSource::Absent),
+            _ => Self(UNKNOWN_COMMIT),
         }
     }
 
     /// The value reported for the commit field.
     #[must_use]
     pub const fn as_str(&self) -> &'static str {
-        match self.0 {
-            CommitSource::ObjectName(name) => name,
-            CommitSource::Absent => UNKNOWN_COMMIT,
-        }
+        self.0
     }
-}
-
-impl Serialize for Commit {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-/// Check the exact lowercase hexadecimal format accepted for a commit.
-fn is_object_name(candidate: &str) -> bool {
-    candidate.len() == OBJECT_NAME_LENGTH
-        && candidate
-            .bytes()
-            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 /// Identity payload returned by `GET /api/version`.

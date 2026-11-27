@@ -8,68 +8,30 @@
 //! sentinel instead of guessing. The commit is never read at request time, so
 //! what the endpoint reports cannot drift from what was compiled.
 
-use std::io::Write as _;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 
-/// Environment variable through which the library receives the build commit.
-const COMMIT_VAR: &str = "SGSS_GIT_COMMIT";
-
-/// Repository metadata directory, relative to this crate.
-const GIT_DIR: &str = "../../.git";
-
 fn main() {
-    let git_dir = PathBuf::from(GIT_DIR);
-    announce_inputs(&git_dir);
-
-    let Some(commit) = head_commit() else {
-        return;
-    };
-    emit(&format!("cargo::rustc-env={COMMIT_VAR}={commit}"));
-}
-
-/// Resolve the current repository commit, if one is available.
-fn head_commit() -> Option<String> {
-    let output = Command::new("git")
-        .args(["rev-parse", "HEAD"])
-        .output()
-        .ok()?;
-    if !output.status.success() {
-        return None;
+    // Moving HEAD or any ref invalidates the recorded commit. Watching the
+    // `refs` directory also catches the first commit on an unborn branch; an
+    // absent path is skipped because Cargo would otherwise rerun every build.
+    for input in ["HEAD", "refs", "packed-refs"] {
+        let path = Path::new("../../.git").join(input);
+        if path.exists() {
+            println!("cargo::rerun-if-changed={}", path.display());
+        }
     }
 
-    let text = String::from_utf8(output.stdout).ok()?;
-    let commit = text.trim();
-    (!commit.is_empty()).then(|| commit.to_owned())
-}
-
-/// Declare the refs whose movement invalidates the recorded commit, so a
-/// commit does not leave a stale value in an incremental build.
-fn announce_inputs(git_dir: &Path) {
-    watch(&git_dir.join("HEAD"));
-    watch(&git_dir.join("packed-refs"));
-
-    if let Ok(text) = std::fs::read_to_string(git_dir.join("HEAD"))
-        && let Some(reference) = text.strip_prefix("ref: ")
+    let output = Command::new("git").args(["rev-parse", "HEAD"]).output();
+    let commit = output
+        .ok()
+        .filter(|output| output.status.success())
+        .and_then(|output| String::from_utf8(output.stdout).ok());
+    if let Some(commit) = commit
+        .as_deref()
+        .map(str::trim)
+        .filter(|commit| !commit.is_empty())
     {
-        // Watch the branch ref even before it exists so Cargo notices the
-        // first commit on an unborn branch.
-        emit(&format!(
-            "cargo::rerun-if-changed={}",
-            git_dir.join(reference.trim()).display()
-        ));
+        println!("cargo::rustc-env=SGSS_GIT_COMMIT={commit}");
     }
-}
-
-/// Declare one file Cargo must watch. A path that does not exist is skipped, so
-/// an unborn branch does not force a rebuild on every invocation.
-fn watch(path: &Path) {
-    if path.exists() {
-        emit(&format!("cargo::rerun-if-changed={}", path.display()));
-    }
-}
-
-/// Write a Cargo directive without failing the build on an output error.
-fn emit(directive: &str) {
-    let _ = writeln!(std::io::stdout(), "{directive}");
 }
