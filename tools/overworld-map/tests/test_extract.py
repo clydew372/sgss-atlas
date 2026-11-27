@@ -37,18 +37,20 @@ def land(*model_ids, position=(0, 0, 0), rotation_x=0, scale=(4096, 4096, 4096))
 def world(work, members, area_data_ids, area_animations=(0,)):
     """ROM inputs for a 2x2 matrix whose cell i holds land member members[i] in road zone [2, 1, 3, 4][i].
 
-    Every land member places buildings 7 (in the area's model set), 99 (not in it) and the 0xffffffff
-    terminator; zones 0 and 5 are roads with no cells.
+    Every land member places buildings 7 (in the area's model set), 99 (not in it) and an empty slot;
+    zones 0 and 5 are roads with no cells.
     """
     zones = [2, 1, 3, 4]
     archives = {
         ex.MATRIX_PATH: [matrix_bytes(2, 2, zones, [0, 1, 2, 3], members)],
-        "a/0/4/2": [struct.pack("<3H", 0, 0, ex.NO_GROUND_ANIMATION if animation is None else animation) for animation in area_animations],
+        ex.AREA_DATA_PATH: [
+            struct.pack("<3H", 0, 0, ex.NO_GROUND_ANIMATION if animation is None else animation) for animation in area_animations
+        ],
         ex.AREA_BUILD_PATH: [struct.pack("<2H", 1, 7)],
-        "a/0/4/4": [b"BTX0 map pack"],
-        "a/0/6/5": [land(7, 99, 0xFFFFFFFF)] * 210,
-        "a/0/4/0": [f"building model {model_id}".encode() for model_id in range(8)],
-        "a/0/7/0": [b"building texture pack"],
+        ex.MAP_TEXTURE_PATH: [b"BTX0 map pack"],
+        ex.LAND_DATA_PATH: [land(7, 99, ex.EMPTY_BUILDING_MODEL)] * 210,
+        ex.BUILDING_MODEL_PATH: [f"building model {model_id}".encode() for model_id in range(8)],
+        ex.BUILDING_TEXTURE_PATH: [b"building texture pack"],
         ex.GROUND_ANIMATION_PATH: [b"animation0", b"animation1"],
         ex.TEXTURE_TRANSFER_PATH: [struct.pack("<I", 0)],
     }
