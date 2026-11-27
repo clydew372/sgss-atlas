@@ -89,6 +89,6 @@ ROMs and extracted binaries/glTF intermediates stay local under the ignored
 `public/overworld/` products, `public/overworld/manifest.json`, and
 `src/overworld/regions.json` together. The generator's image assets originate
 from the hack ROM map models and placed buildings, not from Bulbapedia map
-images. See [d21](../decisions/d21-rendered-overworld-vs-bulbapedia-maps.md)
+images. See [d21](decisions.md)
 for that decision and the architecture concept for eligibility, rendering, and
 browser-selection behavior.

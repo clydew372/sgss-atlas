@@ -105,7 +105,7 @@ remains project guidance until superseded as described in that decision.
 concept replaces it, `superseded_by` names that concept (OKF §5.4). To move or
 rename a concept, leave a short deprecated stub at the old path with
 `superseded_by` pointing at the new one, so existing links keep working. Follow the
-outcomes in [Decisions](../decisions/) unless recording a superseding decision;
+outcomes in [Decisions](decisions.md) unless recording a superseding decision;
 do not infer human approval from a status label. The validator does not restrict
 the status vocabulary or enforce transitions.
 

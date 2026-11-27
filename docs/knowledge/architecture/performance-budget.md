@@ -48,4 +48,4 @@ is run on demand, not in the commit gate. Re-measure when the record goes stale.
 
 A synthetic Rust encoding benchmark once gated commits on allocation counts. It
 measured code no longer on the response path (handlers forward PostgreSQL's
-JSON) and was retired by [d23](../decisions/d23-real-path-evidence-vs-synthetic-benchmark.md).
+JSON) and was retired by [d23](../workflow/decisions.md).

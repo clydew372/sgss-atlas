@@ -23,15 +23,13 @@ provenance live in the concepts, not in this directory listing.
 * [Review performance evidence](architecture/performance-budget.md) — metrics, thresholds, measured scope, and attestation links.
 * [Work on the project](workflow/) — work triggers, completion evidence, and required reference reading.
 * [Maintain documentation](workflow/okf-policy.md) — concept ownership, progressive discovery, provenance, and validation limits.
-* [Find a rule's rationale](decisions/) — binding trade-offs and where each is enforced.
+* [Find a rule's rationale](workflow/decisions.md) — binding trade-offs and where each is enforced.
 
 # Browse the bundle
 
 * [Requirements](requirements/) — observable contracts, oracles, and acceptance checks.
 * [Architecture](architecture/) — ownership, API and presentation contracts, and measured constraints.
-* [Decisions](decisions/) — binding trade-offs and their enforcement paths.
-* [Workflow](workflow/) — work triggers, roles, completion evidence, and bundle policy.
-* [Suppressions](suppressions/) — checker scopes, individual lint relief, and its justification.
+* [Workflow](workflow/) — runbooks, completion evidence, decisions, lint suppressions and bundle policy.
 
 # Reading the record
 

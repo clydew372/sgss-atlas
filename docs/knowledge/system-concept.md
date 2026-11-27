@@ -66,7 +66,7 @@ owns persistence and API behavior; the importer implements the Atlas projection.
 
 Atlas's only ROM reader is the offline overworld-map asset builder. Runtime and
 dataset import do not open ROM images. The builder renders the map and producer-
-keyed region outlines ([d21](decisions/d21-rendered-overworld-vs-bulbapedia-maps.md)).
+keyed region outlines ([d21](workflow/decisions.md)).
 
 Bulbapedia supplies table presentation references, not encounter facts. The
 shipped hack guide is not an oracle for Atlas values.[^hack-docs]

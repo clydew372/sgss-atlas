@@ -15,7 +15,7 @@ sources:
 # Requirement
 
 **Regions.** One pan-and-zoom map of Johto and Kanto, rendered from game map
-data ([d21](../decisions/d21-rendered-overworld-vs-bulbapedia-maps.md)). Regions are exactly the
+data ([d21, d22](../workflow/decisions.md)). Regions are exactly the
 non-placeholder matrix-0 zones whose map type is town or road; interiors, caves,
 gates and other matrices are not regions. No item, trainer, NPC or entrance
 markers. A region takes its label and target from the served location index and

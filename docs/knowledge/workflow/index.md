@@ -20,10 +20,12 @@ states the evidence expected at completion and the commands that produce it.
   the [verification commands](definition-of-done.md#verification-commands).
 * **Release or demo** — [Definition of Done](definition-of-done.md#release).
 * **Edit a knowledge concept or index** — [Bundle Policy](okf-policy.md).
-* **Understand why a project rule exists** — [Decisions](../decisions/).
+* **Understand why a project rule exists** — [Decisions](decisions.md).
 
 # Workflow references
 
 * [Definition of Done](definition-of-done.md) - Completion evidence by change class and the verification commands each kind of change runs.
 * [Defect Taxonomy](defect-taxonomy.md) - The trimmed classification every escaped defect is filed under, used to weight the next change's obligations.
+* [Decisions](decisions.md) - Binding project trade-offs, each with its winner, how the losing option's purpose survives, and where it is enforced.
+* [Lint Suppressions](lint-suppressions.md) - Every Rust, TypeScript and Python lint relief and checker exclusion, with the reason it is justified.
 * [Bundle Policy](okf-policy.md) - Project rules for what OKF v0.3 leaves open — resource forms, type vocabulary, trust and lifecycle, index and log roles, and maintenance checks.
