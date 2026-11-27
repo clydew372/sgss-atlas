@@ -146,10 +146,12 @@ ids/query values receive JSON 400 responses. Unknown datasets/pages/areas receiv
 JSON 404 responses. Location reads on history without a v9 catalog return 503
 (`canonical locations require a v9 import`); historical area facts are never
 backfilled with invented v9 state. API paths do not fall through to the static
-HTML service. Each location request uses one read-only repeatable-read
-transaction and no more than three set-based data SELECTs; exact-area detail is
-one joined query. No database access occurs inside page, section, area, or slot
-loops, and slots are never joined through section membership.
+HTML service. Each data request is one SQL statement, so it reads one snapshot
+without an explicit transaction. Area detail, the location index and page detail
+assemble their nested JSON document in PostgreSQL with set-based subqueries;
+flat lists travel as rows, which the row protocol carries more cheaply. No
+database access occurs inside page, section, area, or slot loops, and slots are
+never joined through section membership.
 
 ## Operational HTTP contract
 

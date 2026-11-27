@@ -18,6 +18,20 @@
   420 lines including tests). A Sacred Gold 1.05 import produced a byte-identical
   table dump (sha256 `e42e6aea…`); eight interleaved runs took a median 0.37 s
   against 0.385 s before, with peak RSS 83 MB against 99 MB.
+* **Single-statement reads:** Area detail, the location index and page detail
+  each run one statement that builds the nested response in PostgreSQL
+  (`json_agg`/`json_build_object`) and reports the dataset hack and v9 status
+  beside it; serde decodes it into the typed views. This replaced the
+  repeatable-read transactions, joined row streams and per-row Rust decoding in
+  `projection.rs` (serving handlers 1,154 to 628 production lines). The flat
+  dataset and area lists stay on the row protocol, which measured cheaper for
+  that shape. All 2,793 parity requests over both published datasets kept their
+  status and bytes; 536 area details changed only in slot order, which the
+  contract leaves open and which now matches page detail. Median latency: area
+  detail 1.8 to 0.55 ms, location index 23.0 to 5.0 ms, page detail 5.4 to
+  4.1 ms, lists unchanged. Out-of-range ROM members, which the schema's CHECK
+  constraints already exclude, are no longer re-validated in Rust; the
+  pre-v9 503 is now proven through the routes in the lifecycle test.
 
 ## 2026-10-12
 

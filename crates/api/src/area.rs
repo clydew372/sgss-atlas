@@ -1,104 +1,160 @@
-//! Dataset listing and area/encounter HTTP handlers.
+//! Dataset, area and canonical location HTTP handlers.
+//!
+//! Each read is one SQL statement that assembles the response document in
+//! PostgreSQL, next to the facts that select its status: the dataset's hack and
+//! whether the selected zones carry the v9 canonical columns. Rust decodes the
+//! document into the typed views below, which define the wire contract.
 #![expect(
     clippy::map_err_ignore,
-    reason = "rejections and corrupt rows map to fixed, client-safe errors"
+    reason = "rejections map to fixed, client-safe errors"
 )]
 
 use axum::Json;
 use axum::extract::rejection::{PathRejection, QueryRejection};
 use axum::extract::{Path, Query, State};
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
-use sgss_data::model::{Hack, Region};
-use sgss_data::scalars::AreaId;
-use sqlx::FromRow;
-use uuid::Uuid;
+use serde_json::Value;
+use sgss_api::DatasetId;
+use sgss_data::model::{EncounterSource, Hack, LocationIdentity, Region};
+use sgss_data::provenance::FieldOrigin;
+use sgss_data::scalars::{
+    AreaId, FormId, HeadbuttGroup, HeadbuttSlotIndex, HeadbuttTreeCount, Level, Nullable,
+    RateBasisPoints, SlotIndex, SpeciesId, TreeLocation,
+};
+use sqlx::postgres::PgArguments;
+use sqlx::query::QueryAs;
+use sqlx::types::Json as SqlJson;
+use sqlx::{PgPool, Postgres};
 
 use super::AppState;
 use crate::error::{ApiError, database_failure};
-use projection::{
-    AREA_DETAIL_SQL, AreaDetail, AreaDetailRow, DatasetScope, area_detail_from_rows,
-    area_has_slots_sql, area_id_from_database, decode_enum,
-};
-use sgss_api::DatasetId;
 
-/// Query parameters shared by the dataset-scoped area list.
-#[derive(Debug, Deserialize)]
-pub(super) struct AreaListQuery {
-    /// Exact dataset row returned by `/api/datasets`.
-    dataset_id: Option<DatasetId>,
-    /// Hack selection, checked against the selected dataset identity.
-    hack: Option<Hack>,
-    /// Optional producer region, applied in PostgreSQL rather than post-filtered.
-    region: Option<Region>,
-    /// Requests the optional encounter-presence fact.
-    fields: Option<String>,
-}
+pub(super) mod location;
 
-/// Query parameters for a dataset list request.
+/// Query parameters for `/api/datasets`.
 #[derive(Debug, Deserialize)]
 pub(super) struct DatasetListQuery {
     /// Restrict results to the server-owned publication pointer.
     published: Option<bool>,
 }
 
-/// Query parameters for an area detail request.
+/// Query parameters for the dataset-scoped area list.
+#[derive(Debug, Deserialize)]
+pub(super) struct AreaListQuery {
+    /// Exact dataset row returned by `/api/datasets`.
+    dataset_id: Option<DatasetId>,
+    /// Hack selection, checked against the selected dataset identity.
+    hack: Option<Hack>,
+    /// Optional producer region filter.
+    region: Option<Region>,
+    /// `encounter_presence` adds each area's slot presence.
+    fields: Option<String>,
+}
+
+/// Query parameters for one area's detail.
 #[derive(Debug, Deserialize)]
 pub(super) struct AreaDetailQuery {
     /// Exact dataset row returned by `/api/datasets`.
     dataset_id: Option<DatasetId>,
     /// Hack selection, checked against the selected dataset identity.
     hack: Option<Hack>,
-    /// Explicit request for the published encounter slot group.
+    /// Must be `slots`.
     fields: Option<String>,
 }
 
-/// One row returned by `/api/datasets`.
-#[derive(Debug, FromRow)]
-struct DatasetRow {
-    /// Database identity.
-    id: Uuid,
-    /// Producer schema version.
-    schema_version: String,
-    /// Producer binary or pipeline name.
-    producer_name: String,
-    /// Producer version.
-    producer_version: String,
-    /// Hack enum spelling.
-    hack: String,
-    /// Hack release.
-    hack_version: String,
-    /// ROM title from the producer dataset.
-    rom_title: String,
-    /// Four-character ROM game code.
-    game_code: String,
+/// One explicit dataset selection: the database identity and the hack it must belong to.
+#[derive(Debug, Clone, Copy)]
+struct DatasetScope {
+    /// Exact dataset row returned by `/api/datasets`.
+    dataset_id: DatasetId,
+    /// Hack the selected dataset row must carry.
+    hack: Hack,
+}
+
+impl DatasetScope {
+    /// Require both halves of a dataset selection, reporting a missing `dataset_id` first.
+    fn require(dataset_id: Option<DatasetId>, hack: Option<Hack>) -> Result<Self, ApiError> {
+        let dataset_id = dataset_id.ok_or(ApiError::BadRequest("dataset_id is required"))?;
+        let hack = hack.ok_or(ApiError::BadRequest("hack is required"))?;
+        Ok(Self { dataset_id, hack })
+    }
+
+    /// Reject a stored dataset hack that differs from the selected one.
+    fn check_hack(self, stored: &str) -> Result<(), ApiError> {
+        if stored == self.hack.as_str() {
+            Ok(())
+        } else {
+            Err(ApiError::BadRequest("hack does not match dataset_id"))
+        }
+    }
+}
+
+/// One scoped read: the stored dataset hack, whether the selected zones carry
+/// v9 canonical columns, and the document (NULL when the requested item is absent).
+type ScopedRow<T> = (String, bool, Option<SqlJson<T>>);
+
+/// Run a scoped read and map its row to the response or a deliberate error.
+///
+/// Errors are checked in contract order: unknown dataset (404), hack mismatch
+/// (400), pre-v9 history (503), then a missing item (404 with `missing`).
+async fn read_scoped<T>(
+    pool: &PgPool,
+    query: QueryAs<'static, Postgres, ScopedRow<T>, PgArguments>,
+    scope: DatasetScope,
+    missing: &'static str,
+) -> Result<T, ApiError>
+where
+    T: DeserializeOwned + Send + Unpin + 'static,
+{
+    let (hack, canonical, document) = query
+        .fetch_optional(pool)
+        .await
+        .map_err(|error| database_failure!(error, "scoped read failed"))?
+        .ok_or(ApiError::NotFound("dataset not found"))?;
+    scope.check_hack(&hack)?;
+    if !canonical {
+        return Err(ApiError::CanonicalLocationsUnavailable);
+    }
+    document
+        .map(|document| document.0)
+        .ok_or(ApiError::NotFound(missing))
 }
 
 /// Public producer/game identity returned to a dataset selector.
-#[derive(Debug, Serialize)]
+///
+/// Typed columns travel as JSON scalars so serde applies the wire spellings.
+#[derive(Debug, Serialize, sqlx::FromRow)]
 struct DatasetView {
     /// Stable selected database identity.
+    #[sqlx(json)]
     id: DatasetId,
     /// Schema version.
     schema_version: String,
-    /// Producer identity.
+    /// Producer binary or pipeline name and release.
+    #[sqlx(flatten)]
     producer: ProducerView,
-    /// Game identity.
+    /// Hack and source-ROM identity.
+    #[sqlx(flatten)]
     game: GameView,
 }
 
 /// Producer name and version.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, sqlx::FromRow)]
 struct ProducerView {
     /// Producer binary or pipeline.
+    #[sqlx(rename = "producer_name")]
     name: String,
     /// Producer release.
+    #[sqlx(rename = "producer_version")]
     version: String,
 }
 
 /// Hack and source-ROM identity.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, sqlx::FromRow)]
 struct GameView {
     /// Hack selected by the producer.
+    #[sqlx(json)]
     hack: Hack,
     /// Hack release.
     hack_version: String,
@@ -113,6 +169,38 @@ struct GameView {
 pub(super) struct DatasetList {
     /// Dataset identities; no row count or ordering is promised.
     datasets: Vec<DatasetView>,
+}
+
+/// Expand to the `DatasetView` columns of `datasets d`, selected from `$from`.
+macro_rules! dataset_list_sql {
+    ($from:literal) => {
+        concat!(
+            "SELECT to_json(d.id) AS id, d.schema_version, d.producer_name, d.producer_version,
+                    to_json(d.hack) AS hack, d.hack_version, d.rom_title, d.game_code FROM ",
+            $from
+        )
+    };
+}
+
+/// List imported identities, optionally restricted to each hack's publication.
+pub(super) async fn list_datasets(
+    State(state): State<AppState>,
+    query: Result<Query<DatasetListQuery>, QueryRejection>,
+) -> Result<Json<DatasetList>, ApiError> {
+    let Query(query) =
+        query.map_err(|_| ApiError::BadRequest("invalid dataset query parameters"))?;
+    let sql = if query.published == Some(true) {
+        dataset_list_sql!(
+            "published_datasets p JOIN datasets d ON d.id = p.dataset_id AND d.hack = p.hack"
+        )
+    } else {
+        dataset_list_sql!("datasets d")
+    };
+    let datasets = sqlx::query_as(sql)
+        .fetch_all(state.require_pool()?)
+        .await
+        .map_err(|error| database_failure!(error, "dataset list query failed"))?;
+    Ok(Json(DatasetList { datasets }))
 }
 
 /// One area available in the selected dataset.
@@ -136,104 +224,46 @@ pub(super) struct AreaList {
     areas: Vec<AreaListItem>,
 }
 
-/// Dataset list query row.
-#[derive(Debug, FromRow)]
-struct AreaListRow {
-    /// Selected dataset's hack spelling.
-    dataset_hack: String,
-    /// Optional area id from the left join.
-    area_id: Option<i32>,
-    /// Optional ROM display name from the left join.
-    rom_name: Option<String>,
-    /// Optional region spelling from the left join.
-    region: Option<String>,
-    /// Whether at least one slot exists when presence was requested.
-    has_encounters: bool,
-}
-
-/// Expand to the area list for dataset `$1`, with slot presence when `$2` is true; the argument is the `areas` join, the only clause that differs by region filter.
-macro_rules! area_list_sql {
-    ($areas_join:literal) => {
-        concat!(
-            "SELECT d.hack AS dataset_hack, a.area_id, a.rom_name, a.region,
-                    CASE WHEN $2 THEN ",
-            area_has_slots_sql!(),
-            " ELSE FALSE END AS has_encounters
-             FROM datasets d ",
-            $areas_join,
-            " WHERE d.id = $1"
-        )
+/// Expand to whether area `a` has at least one ordinary or Headbutt slot: the `has_encounters` contract.
+macro_rules! area_has_slots_sql {
+    () => {
+        "(EXISTS (
+             SELECT 1 FROM encounter_slots s
+             WHERE s.dataset_id = a.dataset_id AND s.area_id = a.area_id
+         ) OR EXISTS (
+             SELECT 1 FROM headbutt_slots hs
+             WHERE hs.dataset_id = a.dataset_id AND hs.area_id = a.area_id
+         ))"
     };
 }
+use area_has_slots_sql;
 
-/// Area list query without a region filter.
-const AREA_LIST_SQL: &str = area_list_sql!("LEFT JOIN areas a ON a.dataset_id = d.id");
-
-/// Area list query with region filter parameter `$3`.
-const REGION_AREA_LIST_SQL: &str =
-    area_list_sql!("LEFT JOIN areas a ON a.dataset_id = d.id AND a.region = $3");
-
-/// Expand to the dataset identity projection from its selected relation.
-macro_rules! dataset_list_sql {
-    ($from:literal) => {
-        concat!(
-            "SELECT d.id, d.schema_version, d.producer_name, d.producer_version, d.hack,
-                    d.hack_version, d.rom_title, d.game_code FROM ",
-            $from
-        )
-    };
-}
-
-/// All imported dataset identities.
-const DATASET_LIST_SQL: &str = dataset_list_sql!("datasets d");
-
-/// Dataset identities selected by each hack's publication pointer.
-const PUBLISHED_DATASET_LIST_SQL: &str = dataset_list_sql!(
-    "published_datasets p JOIN datasets d ON d.id = p.dataset_id AND d.hack = p.hack"
+/// Areas of dataset `$1` in region `$3` when not NULL, with slot presence when `$2`.
+///
+/// The left join keeps one NULL area row for a dataset with no matching area.
+/// Typed columns travel as JSON scalars so serde applies the producer spellings.
+const AREA_LIST_SQL: &str = concat!(
+    "SELECT d.hack, to_json(a.area_id), a.rom_name, to_json(a.region), CASE WHEN $2 THEN ",
+    area_has_slots_sql!(),
+    " END
+     FROM datasets d
+     LEFT JOIN areas a ON a.dataset_id = d.id AND ($3::text IS NULL OR a.region = $3)
+     WHERE d.id = $1"
 );
 
-/// List imported identities, optionally restricted to each hack's publication.
-pub(super) async fn list_datasets(
-    State(state): State<AppState>,
-    query: Result<Query<DatasetListQuery>, QueryRejection>,
-) -> Result<Json<DatasetList>, ApiError> {
-    let Query(query) =
-        query.map_err(|_| ApiError::BadRequest("invalid dataset query parameters"))?;
-    let pool = state.require_pool()?;
-    let sql = if query.published == Some(true) {
-        PUBLISHED_DATASET_LIST_SQL
-    } else {
-        DATASET_LIST_SQL
-    };
-    let rows = sqlx::query_as::<_, DatasetRow>(sql)
-        .fetch_all(pool)
-        .await
-        .map_err(|error| database_failure!(error, "dataset list query failed"))?;
-
-    let datasets = rows
-        .into_iter()
-        .map(|row| {
-            Ok(DatasetView {
-                id: DatasetId::new(row.id),
-                schema_version: row.schema_version,
-                producer: ProducerView {
-                    name: row.producer_name,
-                    version: row.producer_version,
-                },
-                game: GameView {
-                    hack: decode_enum(&row.hack)?,
-                    hack_version: row.hack_version,
-                    rom_title: row.rom_title,
-                    game_code: row.game_code,
-                },
-            })
-        })
-        .collect::<Result<Vec<_>, ApiError>>()?;
-
-    Ok(Json(DatasetList { datasets }))
-}
+/// One area-list row: the dataset hack, then area columns that are NULL on the marker row.
+type AreaListRow = (
+    String,
+    Option<SqlJson<AreaId>>,
+    Option<String>,
+    Option<SqlJson<Region>>,
+    Option<bool>,
+);
 
 /// List areas for one explicit dataset/hack pair, filtering the region in SQL.
+///
+/// A flat list travels as rows: building it as one JSON document in PostgreSQL
+/// costs more than the row protocol for this shape.
 pub(super) async fn list_areas(
     State(state): State<AppState>,
     query: Result<Query<AreaListQuery>, QueryRejection>,
@@ -245,83 +275,32 @@ pub(super) async fn list_areas(
         Some("encounter_presence") => true,
         Some(_) => return Err(ApiError::BadRequest("unsupported area fields")),
     };
-    let pool = state.require_pool()?;
-
-    let rows = match query.region {
-        Some(region) => {
-            sqlx::query_as::<_, AreaListRow>(REGION_AREA_LIST_SQL)
-                .bind(*scope.dataset_id.as_uuid())
-                .bind(include_encounter_presence)
-                .bind(region_text(region))
-                .fetch_all(pool)
-                .await
-        }
-        None => {
-            sqlx::query_as::<_, AreaListRow>(AREA_LIST_SQL)
-                .bind(*scope.dataset_id.as_uuid())
-                .bind(include_encounter_presence)
-                .fetch_all(pool)
-                .await
-        }
-    }
-    .map_err(|error| database_failure!(error, "area list query failed"))?;
-
-    let Some(first) = rows.first() else {
-        return Err(ApiError::NotFound("dataset not found"));
-    };
-    let selected_hack = first.dataset_hack.clone();
-    scope.require_hack(&selected_hack)?;
-
-    let mut areas = Vec::with_capacity(rows.len());
-    for row in rows {
-        if row.dataset_hack != selected_hack {
-            return Err(ApiError::Internal);
-        }
-        match (row.area_id, row.rom_name, row.region) {
-            (Some(area_id), Some(rom_name), Some(region)) => areas.push(AreaListItem {
-                id: area_id_from_database(area_id)?,
-                rom_name,
-                region: decode_enum(&region)?,
-                has_encounters: include_encounter_presence.then_some(row.has_encounters),
-            }),
-            (None, None, None) => {}
-            _ => return Err(ApiError::Internal),
-        }
-    }
-
+    let rows: Vec<AreaListRow> = sqlx::query_as(AREA_LIST_SQL)
+        .bind(*scope.dataset_id.as_uuid())
+        .bind(include_encounter_presence)
+        .bind(query.region.map(region_text))
+        .fetch_all(state.require_pool()?)
+        .await
+        .map_err(|error| database_failure!(error, "area list query failed"))?;
+    let (hack, ..) = rows
+        .first()
+        .ok_or(ApiError::NotFound("dataset not found"))?;
+    scope.check_hack(hack)?;
+    let areas = rows
+        .into_iter()
+        .filter_map(|(_, id, rom_name, region, has_encounters)| {
+            Some(AreaListItem {
+                id: id?.0,
+                rom_name: rom_name?,
+                region: region?.0,
+                has_encounters,
+            })
+        })
+        .collect();
     Ok(Json(AreaList { areas }))
 }
 
-/// Read one area's slots with a fixed joined query and explicit slot intent.
-pub(super) async fn area_detail(
-    State(state): State<AppState>,
-    path: Result<Path<String>, PathRejection>,
-    query: Result<Query<AreaDetailQuery>, QueryRejection>,
-) -> Result<Json<AreaDetail>, ApiError> {
-    let Path(raw_area_id) = path.map_err(|_| ApiError::BadRequest("invalid area id"))?;
-    let numeric_area_id = raw_area_id
-        .parse::<u16>()
-        .map_err(|_| ApiError::BadRequest("area id must be an integer from 0 to 65535"))?;
-    let area_id = AreaId::try_from(u64::from(numeric_area_id))
-        .map_err(|_| ApiError::BadRequest("area id is outside the producer schema range"))?;
-    let Query(query) = query.map_err(|_| ApiError::BadRequest("invalid area query parameters"))?;
-    let scope = DatasetScope::require(query.dataset_id, query.hack)?;
-    if query.fields.as_deref() != Some("slots") {
-        return Err(ApiError::BadRequest("fields=slots is required"));
-    }
-    let pool = state.require_pool()?;
-
-    let rows = sqlx::query_as::<_, AreaDetailRow>(AREA_DETAIL_SQL)
-        .bind(*scope.dataset_id.as_uuid())
-        .bind(i32::from(area_id.get()))
-        .fetch_all(pool)
-        .await
-        .map_err(|error| database_failure!(error, "area detail query failed"))?;
-
-    Ok(Json(area_detail_from_rows(rows, scope)?))
-}
-
-/// Return a producer enum's SQL spelling without allocating a formatted string.
+/// Return a producer region's SQL spelling without allocating a formatted string.
 const fn region_text(region: Region) -> &'static str {
     match region {
         Region::Johto => "johto",
@@ -330,8 +309,264 @@ const fn region_text(region: Region) -> &'static str {
     }
 }
 
-pub(super) mod location;
-mod projection;
+/// ROM and canonical identity of one zone, shared by the location index and area detail.
+#[derive(Debug, Serialize, Deserialize)]
+struct ZoneView {
+    /// Exact ROM zone identifier.
+    id: AreaId,
+    /// Display name extracted from the ROM.
+    rom_name: String,
+    /// Producer region classification.
+    region: Region,
+    /// Matrix/event resource members selected by the zone.
+    rom_map: RomMapView,
+    /// Tagged canonical identity state, kept separate from the ROM display name.
+    location_identity: LocationIdentity,
+    /// Tagged encounter-table source state.
+    encounter_source: EncounterSource,
+}
+
+/// ROM map resources selected by one zone header.
+#[derive(Debug, Serialize, Deserialize)]
+struct RomMapView {
+    /// ROM matrix archive member.
+    matrix_member: u16,
+    /// ROM event archive member.
+    event_member: u16,
+}
+
+/// Expand to the `ZoneView` keys of area `a`, for inclusion in `json_build_object`.
+macro_rules! zone_json_sql {
+    () => {
+        "'id', a.area_id, 'rom_name', a.rom_name, 'region', a.region,
+         'rom_map', json_build_object('matrix_member', a.rom_matrix_member,
+                                      'event_member', a.rom_event_member),
+         'location_identity', a.location_identity, 'encounter_source', a.encounter_source"
+    };
+}
+use zone_json_sql;
+
+/// Expand to whether area `a` carries every v9 canonical column; a pre-v9 import does not.
+macro_rules! zone_is_canonical_sql {
+    () => {
+        "num_nulls(a.rom_matrix_member, a.rom_event_member, a.location_identity, a.encounter_source) = 0"
+    };
+}
+use zone_is_canonical_sql;
+
+/// One area with source status and provenance attached to its identity.
+#[derive(Debug, Serialize, Deserialize)]
+struct AreaView {
+    /// ROM and canonical zone identity.
+    #[serde(flatten)]
+    zone: ZoneView,
+    /// Full producer provenance for area fact groups.
+    provenance: Vec<FieldOrigin>,
+}
+
+/// One named species/form used by an encounter slot.
+#[derive(Debug, Serialize, Deserialize)]
+struct SpeciesView {
+    /// National Pokédex identity.
+    id: SpeciesId,
+    /// Producer form id; `name` carries the species/form display string.
+    form: FormId,
+    /// Producer species/form display string.
+    name: String,
+    /// Provenance for the displayed name.
+    provenance: Value,
+}
+
+/// One encounter slot exactly as published by the producer.
+#[derive(Debug, Serialize, Deserialize)]
+struct SlotView {
+    /// Source slot identity within its method table.
+    slot: SlotIndex,
+    /// Producer encounter method.
+    method: String,
+    /// Producer time-of-day grouping.
+    time_of_day: String,
+    /// Slot share in integer basis points, not encounter frequency.
+    rate_bp: RateBasisPoints,
+    /// Species and form identity/name.
+    species: SpeciesView,
+    /// Minimum published level.
+    min_level: Level,
+    /// Maximum published level.
+    max_level: Level,
+}
+
+/// One published encounter table and all of its slot facts.
+#[derive(Debug, Serialize, Deserialize)]
+struct EncounterTableView {
+    /// Producer provenance for the slot group.
+    provenance: Value,
+    /// Slots retain their source distinctions; no order is promised.
+    slots: Vec<SlotView>,
+}
+
+/// One area's ROM-derived Headbutt encounters.
+#[derive(Debug, Serialize, Deserialize)]
+struct HeadbuttEncountersView {
+    /// Number of normal trees declared by the ROM.
+    normal_tree_count: HeadbuttTreeCount,
+    /// Number of special trees declared by the ROM.
+    special_tree_count: HeadbuttTreeCount,
+    /// Pinned special-tree description; required and nullable.
+    special_tree_location: Nullable<TreeLocation>,
+    /// Source provenance for the area's Headbutt table.
+    provenance: Value,
+    /// Applicable encounter groups, in producer order.
+    groups: Vec<HeadbuttGroupView>,
+}
+
+/// One applicable Headbutt encounter group.
+#[derive(Debug, Serialize, Deserialize)]
+struct HeadbuttGroupView {
+    /// A, B, or C encounter table identity.
+    group: HeadbuttGroup,
+    /// ROM slot positions in source order.
+    slots: Vec<HeadbuttSlotView>,
+}
+
+/// One slot in a Headbutt group.
+#[derive(Debug, Serialize, Deserialize)]
+struct HeadbuttSlotView {
+    /// Original zero-based position in the six-slot table.
+    slot: HeadbuttSlotIndex,
+    /// Slot share in integer basis points.
+    rate_bp: RateBasisPoints,
+    /// Species identity, display name, and name provenance.
+    species: HeadbuttSpeciesView,
+    /// Lowest encounter level.
+    min_level: Level,
+    /// Highest encounter level.
+    max_level: Level,
+}
+
+/// A Headbutt slot's species and producer name evidence.
+#[derive(Debug, Serialize, Deserialize)]
+struct HeadbuttSpeciesView {
+    /// National Pokédex identifier.
+    id: SpeciesId,
+    /// Dataset display name.
+    name: String,
+    /// Provenance for the displayed name.
+    provenance: Value,
+}
+
+/// Area detail response.
+#[derive(Debug, Serialize, Deserialize)]
+pub(super) struct AreaDetail {
+    /// Area identity and display facts.
+    area: AreaView,
+    /// `null` means no encounter record was published; it does not mean none are
+    /// possible in the game.
+    encounters: Option<EncounterTableView>,
+    /// ROM-derived Headbutt tree counts, groups, and slots; null for pre-v10 data.
+    headbutt_encounters: Option<HeadbuttEncountersView>,
+}
+
+/// Expand to the `AreaDetail` document of area `a`.
+macro_rules! area_detail_json_sql {
+    () => {
+        concat!(
+            "json_build_object(
+                'area', json_build_object(",
+            zone_json_sql!(),
+            ", 'provenance', a.provenance),
+                'encounters', (
+                    SELECT json_build_object('provenance', t.provenance, 'slots', COALESCE((
+                        SELECT json_agg(json_build_object(
+                            'slot', s.slot_index, 'method', s.method,
+                            'time_of_day', s.time_of_day, 'rate_bp', s.rate_bp,
+                            'species', json_build_object('id', s.species_id, 'form', s.form_id,
+                                                         'name', sp.name,
+                                                         'provenance', sp.name_provenance),
+                            'min_level', s.min_level, 'max_level', s.max_level
+                        ) ORDER BY s.method, s.time_of_day, s.slot_index)
+                        FROM encounter_slots s
+                        JOIN species_forms sp
+                          ON sp.dataset_id = s.dataset_id
+                         AND sp.species_id = s.species_id AND sp.form_id = s.form_id
+                        WHERE s.dataset_id = t.dataset_id AND s.area_id = t.area_id
+                    ), '[]'))
+                    FROM encounter_tables t
+                    WHERE t.dataset_id = a.dataset_id AND t.area_id = a.area_id
+                ),
+                'headbutt_encounters', (
+                    SELECT json_build_object(
+                        'normal_tree_count', h.normal_tree_count,
+                        'special_tree_count', h.special_tree_count,
+                        'special_tree_location', h.special_tree_location,
+                        'provenance', h.provenance,
+                        'groups', COALESCE((
+                            SELECT json_agg(json_build_object('group', g.group_name, 'slots', (
+                                SELECT COALESCE(json_agg(json_build_object(
+                                    'slot', hs.slot_index, 'rate_bp', hs.rate_bp,
+                                    'species', json_build_object('id', hs.species_id,
+                                                                 'name', hsp.name,
+                                                                 'provenance', hsp.name_provenance),
+                                    'min_level', hs.min_level, 'max_level', hs.max_level
+                                ) ORDER BY hs.slot_index), '[]')
+                                FROM headbutt_slots hs
+                                JOIN species_forms hsp
+                                  ON hsp.dataset_id = hs.dataset_id
+                                 AND hsp.species_id = hs.species_id AND hsp.form_id = hs.form_id
+                                WHERE hs.dataset_id = g.dataset_id AND hs.area_id = g.area_id
+                                  AND hs.group_name = g.group_name
+                            )) ORDER BY g.group_name)
+                            FROM headbutt_groups g
+                            WHERE g.dataset_id = h.dataset_id AND g.area_id = h.area_id
+                        ), '[]')
+                    )
+                    FROM headbutt_encounter_areas h
+                    WHERE h.dataset_id = a.dataset_id AND h.area_id = a.area_id
+                )
+            )"
+        )
+    };
+}
+use area_detail_json_sql;
+
+/// Area `$2` of dataset `$1`; the document is NULL when the dataset lacks the area.
+const AREA_DETAIL_SQL: &str = concat!(
+    "SELECT d.hack, a.area_id IS NULL OR ",
+    zone_is_canonical_sql!(),
+    ", CASE WHEN ",
+    zone_is_canonical_sql!(),
+    " THEN ",
+    area_detail_json_sql!(),
+    " END
+     FROM datasets d
+     LEFT JOIN areas a ON a.dataset_id = d.id AND a.area_id = $2
+     WHERE d.id = $1"
+);
+
+/// Read one area's slots, requiring explicit slot intent.
+pub(super) async fn area_detail(
+    State(state): State<AppState>,
+    path: Result<Path<String>, PathRejection>,
+    query: Result<Query<AreaDetailQuery>, QueryRejection>,
+) -> Result<Json<AreaDetail>, ApiError> {
+    let Path(raw_area_id) = path.map_err(|_| ApiError::BadRequest("invalid area id"))?;
+    let area_id = raw_area_id
+        .parse::<u16>()
+        .map_err(|_| ApiError::BadRequest("area id must be an integer from 0 to 65535"))?;
+    let Query(query) = query.map_err(|_| ApiError::BadRequest("invalid area query parameters"))?;
+    let scope = DatasetScope::require(query.dataset_id, query.hack)?;
+    if query.fields.as_deref() != Some("slots") {
+        return Err(ApiError::BadRequest("fields=slots is required"));
+    }
+    let sql = sqlx::query_as(AREA_DETAIL_SQL)
+        .bind(*scope.dataset_id.as_uuid())
+        .bind(i32::from(area_id));
+    let missing = "area not found in selected dataset";
+    Ok(Json(
+        read_scoped(state.require_pool()?, sql, scope, missing).await?,
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     //! Query parsing and deliberate API errors that do not need PostgreSQL.
@@ -343,16 +578,13 @@ mod tests {
     use serde_json::Value;
     use sqlx::PgPool;
     use sqlx::postgres::PgPoolOptions;
-    use sqlx::types::Json as SqlJson;
     use tower::ServiceExt as _;
     use uuid::Uuid;
 
     use crate::{AppState, DEFAULT_STATIC_DIR, router};
     use sgss_data::model::{Hack, Region};
 
-    use super::projection::{RomEventMember, RomMatrixMember, ZoneColumns, ZoneView, decode_enum};
     use super::region_text;
-    use crate::error::ApiError;
 
     const VALID_FIXTURE: &str =
         include_str!("../../../../sgss-data/fixtures/dataset-v3/valid.json");
@@ -905,6 +1137,28 @@ mod tests {
         );
         let (status, _) = request_with_pool(Some(pool.clone()), &missing_page).await;
         assert_eq!(status, StatusCode::NOT_FOUND);
+
+        // A zone lacking any canonical column is pre-v9 history: every route
+        // that serves it reports the v9-import requirement instead of guessing.
+        sqlx::query(
+            "UPDATE areas SET location_identity = NULL WHERE dataset_id = $1 AND area_id = 0",
+        )
+        .bind(*first.dataset_id.as_uuid())
+        .execute(pool)
+        .await?;
+        let pre_v9_area = format!(
+            "/api/areas/0?dataset_id={}&hack=sacred_gold&fields=slots",
+            first.dataset_id
+        );
+        for path in [&index_url, &page_url, &pre_v9_area] {
+            let (status, body) = request_with_pool(Some(pool.clone()), path).await;
+            assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{path}");
+            assert_eq!(
+                body,
+                Some(serde_json::json!({"error": "canonical locations require a v9 import"})),
+                "{path}"
+            );
+        }
         Ok(())
     }
 
@@ -957,79 +1211,14 @@ mod tests {
     #[test]
     fn enum_database_spellings_round_trip_through_wire_decoding() {
         for region in [Region::Johto, Region::Kanto, Region::Postgame] {
-            assert!(
-                matches!(decode_enum::<Region>(region_text(region)), Ok(decoded) if decoded == region)
-            );
+            let decoded = serde_json::from_value::<Region>(Value::from(region_text(region)));
+            assert!(matches!(decoded, Ok(decoded) if decoded == region));
         }
         for hack in [Hack::SacredGold, Hack::StormSilver] {
-            assert!(matches!(decode_enum::<Hack>(hack.as_str()), Ok(decoded) if decoded == hack));
+            let decoded = serde_json::from_value::<Hack>(Value::from(hack.as_str()));
+            assert!(matches!(decoded, Ok(decoded) if decoded == hack));
         }
-        assert!(matches!(
-            decode_enum::<Region>("Johto"),
-            Err(ApiError::Internal)
-        ));
-    }
-
-    /// Convert one persisted zone whose ROM-map and canonical columns may be absent.
-    fn zone_from_columns(
-        matrix_member: Option<i32>,
-        event_member: Option<i32>,
-        location_identity: Option<Value>,
-        encounter_source: Option<Value>,
-    ) -> Result<ZoneView, ApiError> {
-        ZoneView::from_columns(ZoneColumns {
-            area_id: 1,
-            rom_name: "Route 29".to_owned(),
-            region: "johto",
-            matrix_member: matrix_member.map(RomMatrixMember),
-            event_member: event_member.map(RomEventMember),
-            location_identity: location_identity.map(SqlJson),
-            encounter_source: encounter_source.map(SqlJson),
-        })
-    }
-
-    /// A pre-v9 import lacks one of the canonical zone columns: that is the
-    /// documented 503, while a present but out-of-range member is corrupt data.
-    #[test]
-    fn zone_columns_distinguish_pre_v9_imports_from_corrupt_members() {
-        let present = || Some(Value::Null);
-        for (case, result) in [
-            (
-                "matrix member",
-                zone_from_columns(None, Some(2), present(), present()),
-            ),
-            (
-                "event member",
-                zone_from_columns(Some(1), None, present(), present()),
-            ),
-            (
-                "location identity",
-                zone_from_columns(Some(1), Some(2), None, present()),
-            ),
-            (
-                "encounter source",
-                zone_from_columns(Some(1), Some(2), present(), None),
-            ),
-        ] {
-            assert!(
-                matches!(result, Err(ApiError::CanonicalLocationsUnavailable)),
-                "absent {case} must report the v9-import requirement"
-            );
-        }
-        for (case, result) in [
-            (
-                "matrix member",
-                zone_from_columns(Some(65_536), Some(2), present(), present()),
-            ),
-            (
-                "event member",
-                zone_from_columns(Some(1), Some(-1), present(), present()),
-            ),
-        ] {
-            assert!(
-                matches!(result, Err(ApiError::Internal)),
-                "out-of-range {case} is a database fault"
-            );
-        }
+        serde_json::from_value::<Region>(Value::from("Johto"))
+            .expect_err("region spellings are lowercase");
     }
 }

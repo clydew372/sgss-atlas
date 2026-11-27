@@ -68,6 +68,6 @@ only during its offline asset build.
 # Testability
 
 Read-only data is observed through its API results; database writes are
-transactional during import, while location reads use read-only repeatable-read
-transactions. The encoding-buffer allocation invariant belongs to the
+transactional during import, while each read is a single statement over one
+snapshot. The encoding-buffer allocation invariant belongs to the
 benchmark attestation, not the serving API.
