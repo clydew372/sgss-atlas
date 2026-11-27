@@ -4,7 +4,9 @@ import { join, sep } from "node:path";
 
 const assetDirectory = "public/overworld";
 const regionsPath = "src/overworld/regions.json";
-const manifestPath = join(assetDirectory, "manifest.json");
+// Repository paths use "/" on every platform, so they compare equal to the
+// normalized walk below and match the build's sha256sum lines.
+const manifestPath = `${assetDirectory}/manifest.json`;
 const { files } = JSON.parse(await readFile(manifestPath, "utf8")) as {
   files?: { count: number; sha256: string };
 };
