@@ -116,11 +116,8 @@ def zone_records(arm9: bytes, offset: int) -> list[dict]:
 
 
 def sha1_file(path: Path) -> str:
-    digest = hashlib.sha1()
     with path.open("rb") as source:
-        for block in iter(lambda: source.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
+        return hashlib.file_digest(source, "sha1").hexdigest()
 
 
 def parse_matrix(raw: bytes) -> tuple[int, int, list[int], list[int], list[int]]:
