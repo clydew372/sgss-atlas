@@ -15,7 +15,7 @@ const IMAGE_BOUNDS = L.latLngBounds(
   L.CRS.Simple.pointToLatLng(L.point(width, 0), maxNativeZoom),
 );
 
-const REST: L.PathOptions = { color: "#ffffff", weight: 2, dashArray: "3", opacity: 0 };
+const RESTING_STYLE: L.PathOptions = { color: "#ffffff", weight: 2, dashArray: "3", opacity: 0 };
 
 /** Smallest on-screen width, in px, at which a framed region stays tappable. */
 const MIN_REGION_PX = 24;
@@ -26,13 +26,19 @@ const MIN_REGION_PX = 24;
  */
 const MIN_OPENING_CELL_PX = 16;
 
+/** A matrix cell's width in image px at `maxNativeZoom`; matches `CELL_SIZE` in scene_geometry.py. */
+const MATRIX_CELL_PX = 512;
+
+/** Padding, in px, kept around a region framed by `reveal`. */
+const REVEAL_PADDING_PX = 24;
+
 /** One region's compound Leaflet shape and the location it selects. */
 interface RegionLayer {
   readonly target: RegionTarget;
   readonly polygon: L.Polygon;
 }
 
-function animate(): boolean {
+function prefersMotion(): boolean {
   return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
@@ -41,7 +47,11 @@ function reveal(map: L.Map, bounds: L.LatLngBounds, maxZoom: number): void {
   const west = map.latLngToContainerPoint(bounds.getSouthWest()).x;
   const east = map.latLngToContainerPoint(bounds.getNorthEast()).x;
   if (map.getBounds().contains(bounds) && east - west >= MIN_REGION_PX) return;
-  map.fitBounds(bounds, { padding: L.point(24, 24), maxZoom, animate: animate() });
+  map.fitBounds(bounds, {
+    padding: L.point(REVEAL_PADDING_PX, REVEAL_PADDING_PX),
+    maxZoom,
+    animate: prefersMotion(),
+  });
 }
 
 /** The overworld map; selecting a region selects the same choice as the Area selector. */
@@ -73,10 +83,10 @@ export function OverworldMap({
     });
     mapRef.current = map;
     const wholeZoom = map.getBoundsZoom(IMAGE_BOUNDS, false);
-    const cellPx = 512 * 2 ** (wholeZoom - maxNativeZoom);
+    const openingCellPx = MATRIX_CELL_PX * 2 ** (wholeZoom - maxNativeZoom);
     map.setView(
       IMAGE_BOUNDS.getCenter(),
-      cellPx < MIN_OPENING_CELL_PX ? map.getBoundsZoom(IMAGE_BOUNDS, true) : wholeZoom,
+      openingCellPx < MIN_OPENING_CELL_PX ? map.getBoundsZoom(IMAGE_BOUNDS, true) : wholeZoom,
       { animate: false },
     );
     L.tileLayer("/overworld/tiles/{z}/{x}/{y}.webp", {
@@ -124,7 +134,7 @@ export function OverworldMap({
           ring.map(([x, y]) => map.unproject(L.point(x, y), maxNativeZoom)),
         ),
         {
-          ...REST,
+          ...RESTING_STYLE,
           fillOpacity: 0,
           fillRule: "evenodd",
           smoothFactor: 0,
@@ -206,7 +216,7 @@ export function OverworldMap({
     reveal(map, L.featureGroup(selected).getBounds(), maxNativeZoom);
   }, [layers, selectedKey]);
 
-  const offMap =
+  const isOffMap =
     layers.length > 0 && !layers.some((layer) => layer.target.choiceKey === selectedKey);
   return (
     <div className="overworld-map-section">
@@ -219,11 +229,11 @@ export function OverworldMap({
       <button
         type="button"
         className="whole-map-button"
-        onClick={() => mapRef.current?.fitBounds(IMAGE_BOUNDS, { animate: animate() })}
+        onClick={() => mapRef.current?.fitBounds(IMAGE_BOUNDS, { animate: prefersMotion() })}
       >
         Whole map
       </button>
-      {offMap && selectedKey !== "" && (
+      {isOffMap && selectedKey !== "" && (
         <p className="overworld-map-note" role="status">
           The selected area is not on the overworld map.
         </p>
