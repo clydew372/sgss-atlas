@@ -67,8 +67,8 @@ reduced 256×256 pyramid tiles, never a full composite.
 
 # Oracle
 
-The manifest's region cells and exclusions are checked against the source
-ROM; `bun run scripts/check-overworld-assets.ts` checks committed files
+The build's region cells (`tools/overworld-map/build/regions.json`) and the
+manifest's exclusions are checked against the source ROM; `bun run scripts/check-overworld-assets.ts` checks committed files
 against the manifest. Browser behavior is observed on the running app against
 the served location index; unit tests supplement but do not replace that.
 
@@ -76,7 +76,7 @@ the served location index; unit tests supplement but do not replace that.
 
 | ID | Obligation | Evidence |
 | --- | --- | --- |
-| AC-1 | Regions are exactly the eligible zones; each exclusion is reported with its reason. | Builder report; manifest `regionCells` and `excludedZones`. |
+| AC-1 | Regions are exactly the eligible zones; each exclusion is reported with its reason. | Builder report; area ids in `regions.json`; manifest `excludedZones`. |
 | AC-2 | No seams or baked-in sprites; committed files match the manifest. | Overview inspection; asset checker. |
 | AC-3 | Region activation matches the Area selector, or reports no publication without changing selection. | Running browser; `src/locationPages.test.ts`. |
 | AC-4 | Area choice frames its regions or reports it is off the map. | Running browser. |

@@ -170,7 +170,8 @@ def convert_assets(work: Path, apicula: str) -> None:
 def render(work: Path, regions_path: Path, max_zoom: int) -> tuple[np.ndarray, int, dict]:
     """Lay out and render the scene, returning the padded composite and unpadded height.
 
-    The laid-out regions, with cells and camera for the manifest, stay in `work`; the map gets only image size and outlines.
+    The laid-out regions, with their cells and the camera for the manifest, stay in `work`; the map gets only image size and
+    outlines.
     """
     scene = json.loads((work / "scene.json").read_text())
     instances = scene_geometry.scene_instances(scene)
@@ -319,9 +320,6 @@ def manifest(output: Path, regions: Path, work: Path, renderer: dict) -> tuple[i
         "zoneTable": laid_out["source"]["zoneTable"],
         "camera": laid_out["camera"],
         "excludedZones": json.loads((work / "excluded-zones.json").read_text()),
-        "regionCells": [
-            {"areaId": region["areaId"], "mapType": region["mapType"], **cell} for region in laid_out["regions"] for cell in region["cells"]
-        ],
         "buildingSubstitutions": json.loads((work / "building-substitutions.json").read_text()),
         "fieldAnimation": field_animation,
         "renderExclusions": [

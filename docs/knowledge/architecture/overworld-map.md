@@ -36,9 +36,10 @@ Output: a 24064×6656 image as 256×256 XYZ tiles in `public/overworld/` (native
 zoom 7 lossless WebP; levels 0–6 BOX-downsampled lossy WebP), the image size
 and region outlines the map reads in `src/overworld/regions.json`, and
 `public/overworld/manifest.json` with ROM hashes, tool and GL driver versions,
-camera, frame choice, region cells, substitutions, exclusions and one SHA-256
-over the `sha256sum` lines of every published file. Pixels depend on
-GPU and driver; one machine rebuilds byte-identically.
+camera, frame choice, substitutions, exclusions and one SHA-256 over the
+`sha256sum` lines of every published file. Pixels depend on GPU and driver; one machine rebuilds byte-identically. Region cells, with
+their matrix position, map member and `groundY`, stay in the build's
+`tools/overworld-map/build/regions.json`; the hashed ROMs regenerate them.
 
 # Regions
 
@@ -81,6 +82,6 @@ discoverability for an uncluttered map; selector, datatips and selection remain.
 # Testability
 
 Extraction and geometry unit tests use fixtures instead of ROMs. The manifest
-exposes inputs, region cells, exclusions and the file digest, and
+exposes inputs, exclusions and the file digest, and
 `scripts/check-overworld-assets.ts` verifies committed bytes. Browser behavior
 is checked against the served location index without rebuilding assets.
