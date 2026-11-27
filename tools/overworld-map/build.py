@@ -56,11 +56,11 @@ def pretty_json(value: object) -> str:
     return text + "\n"
 
 
-def strip_identity_skin(path: Path) -> bool:
+def strip_identity_skin(path: Path) -> None:
     gltf = json.loads(path.read_text())
     skins = gltf.get("skins", [])
     if not skins or gltf.get("animations"):
-        return False
+        return
     nodes = gltf.get("nodes", [])
     for skin in skins:
         for joint in skin.get("joints", []):
@@ -70,7 +70,7 @@ def strip_identity_skin(path: Path) -> bool:
                 or node.get("rotation", [0, 0, 0, 1]) != [0, 0, 0, 1]
                 or node.get("scale", [1, 1, 1]) != [1, 1, 1]
             ):
-                return False
+                return
         accessor_id = skin.get("inverseBindMatrices")
         if accessor_id is None:
             continue
@@ -83,7 +83,7 @@ def strip_identity_skin(path: Path) -> bool:
         for index in range(accessor["count"]):
             matrix = struct.unpack_from("<16f", binary, offset + index * stride)
             if any(not math.isclose(value, expected, abs_tol=1e-6) for value, expected in zip(matrix, identity, strict=True)):
-                return False
+                return
     for node in nodes:
         node.pop("skin", None)
     for mesh in gltf.get("meshes", []):
@@ -92,7 +92,6 @@ def strip_identity_skin(path: Path) -> bool:
             primitive.get("attributes", {}).pop("WEIGHTS_0", None)
     gltf.pop("skins", None)
     path.write_text(json.dumps(gltf, indent=2) + "\n")
-    return True
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -108,7 +107,7 @@ REVIEW_DIRECTORY = Path("/tmp/sgss-map-research/OverworldRender")
 ENCODE_WORKERS = min(12, os.cpu_count() or 1)
 
 
-def apply_ground_animation(path: Path, offsets: dict[str, list[float]]) -> list[str]:
+def apply_ground_animation(path: Path, offsets: dict[str, list[float]]) -> None:
     """Freeze a texture-SRT animation into glTF KHR_texture_transform offsets on the named materials."""
     gltf = json.loads(path.read_text())
     applied = []
@@ -123,10 +122,9 @@ def apply_ground_animation(path: Path, offsets: dict[str, list[float]]) -> list[
         if "KHR_texture_transform" not in used:
             used.append("KHR_texture_transform")
         path.write_text(json.dumps(gltf, indent=2) + "\n")
-    return applied
 
 
-def convert_one(work: Path, apicula: str, kind: str, key: list, ground_animations: dict) -> tuple[str, Path, list[str]]:
+def convert_one(work: Path, apicula: str, kind: str, key: list, ground_animations: dict) -> tuple[str, Path]:
     """Convert one model/texture pair with apicula and post-process its glTF."""
     source_dir, texture_dir = ("map-models", "map-textures") if kind == "maps" else ("building-models", "building-textures")
     model_id, texture_id = key[0], key[1]
@@ -142,13 +140,10 @@ def convert_one(work: Path, apicula: str, kind: str, key: list, ground_animation
     gltf_files = sorted(output.glob("*.gltf"))
     if len(gltf_files) != 1:
         raise RuntimeError(f"expected one glTF for {kind} {model_id}/{texture_id}, got {gltf_files}")
-    log = []
-    if strip_identity_skin(gltf_files[0]):
-        log.append(f"Removed identity skinning from static {kind} model {model_id}/{texture_id}")
+    strip_identity_skin(gltf_files[0])
     if ground_animation is not None:
-        applied = apply_ground_animation(gltf_files[0], ground_animations[str(ground_animation)]["textureOffsets"])
-        log.append(f"Ground animation {ground_animation} texture offsets on map {model_id}/{texture_id}: {applied}")
-    return ":".join(str(part) for part in key), gltf_files[0], log
+        apply_ground_animation(gltf_files[0], ground_animations[str(ground_animation)]["textureOffsets"])
+    return ":".join(str(part) for part in key), gltf_files[0]
 
 
 def convert_assets(work: Path, apicula: str) -> None:
@@ -159,14 +154,11 @@ def convert_assets(work: Path, apicula: str) -> None:
     area_textures = json.loads((work / "area-textures.json").read_text())
     ground_animations = scene["fieldAnimation"]["groundAnimations"]
     jobs = [(kind, key) for kind in ("maps", "buildings") for key in scene["conversions"][kind]]
-    print(f"$ {apicula} convert x{len(jobs)} ({os.cpu_count()} concurrent)", flush=True)
     converted: dict[str, dict[str, str]] = {"maps": {}, "buildings": {}}
     with ThreadPoolExecutor(max_workers=os.cpu_count()) as pool:
         results = pool.map(lambda job: (job[0], convert_one(work, apicula, job[0], job[1], ground_animations)), jobs)
-        for kind, (key, path, log) in results:
+        for kind, (key, path) in results:
             converted[kind][key] = str(path)
-            for line in log:
-                print(line)
     for cell in scene["cells"]:
         textures = area_textures[str(cell["areaDataId"])]
         cell["convertedMap"] = converted["maps"][f"{cell['mapMember']}:{textures['map']}:{cell['groundAnimation']}"]
@@ -192,11 +184,6 @@ def render(work: Path, regions_path: Path, max_zoom: int) -> tuple[np.ndarray, i
     regions["image"].update({"width": padded[0], "height": padded[1]})
     regions_path.write_text(pretty_json(regions))
     composite, renderer_info = render_gl.render_composite(instances, models, layout, padded)
-    print(
-        f"Rendered composite {layout.image_width}x{layout.image_height} (padded {padded[0]}x{padded[1]}); "
-        f"yOffset={layout.y_offset}; scene cells={len(scene['cells'])}; instances={len(instances)}",
-        flush=True,
-    )
     return composite, layout.image_height, renderer_info
 
 
@@ -389,16 +376,7 @@ def main() -> None:
     stage("tiles and review images")
     file_count, total_bytes = manifest(output, regions, work, renderer)
     stage("manifest")
-    scene = json.loads((work / "scene.json").read_text())
-    substitutions = len(json.loads((work / "building-substitutions.json").read_text()))
-    excluded = len(json.loads((work / "excluded-zones.json").read_text()))
-    tile_bytes = sum(path.stat().st_size for path in (output / "tiles").rglob("*.webp"))
-    region_count = len(json.loads(regions.read_text())["regions"])
-    print(f"Building model substitutions: {substitutions}; details in manifest.json")
-    print(
-        f"Cells rendered: {len(scene['cells'])}; regions emitted: {region_count}; tiles: {tile_count}; "
-        f"tile bytes: {tile_bytes}; manifest files: {file_count}; committed asset bytes: {total_bytes}; excluded zones: {excluded}"
-    )
+    print(f"Tiles: {tile_count}; committed assets: {file_count} files, {total_bytes} bytes")
     print(
         "Stage seconds: "
         + "; ".join(f"{name} {seconds:.1f}" for name, seconds in stages)

@@ -287,10 +287,8 @@ class AnimationAndCellPhaseTest(unittest.TestCase):
             work = Path(directory)
             animation = ex.prepare_animation_inputs(inputs, matrix, work)
             cells = ex.extract_matrix_cells(inputs, matrix, animation, work)
-            conversion_order = ex.report_conversion_requirements({}, cells)
-            ex.write_scene_json(work, matrix, cells, ex.field_animation_manifest(animation), conversion_order)
+            ex.write_scene_json(work, matrix, cells, animation)
             scene = json.loads((work / "scene.json").read_text())
-            self.assertEqual(conversion_order, [(1, 0, 0), (2, 0, 0)])
             self.assertEqual(scene["conversions"]["maps"], [[1, 0, 0], [2, 0, 0]])
 
     def test_two_distinct_non_null_area_animations_are_rejected(self):
@@ -383,8 +381,6 @@ class ExtractionPipelineTest(unittest.TestCase):
             mock.patch.object(ex, "prepare_animation_inputs", return_value=animation),
             mock.patch.object(ex, "extract_matrix_cells", return_value=cells),
             mock.patch.object(ex, "classify_regions", return_value=(regions, excluded)),
-            mock.patch.object(ex, "report_matrix_facts"),
-            mock.patch.object(ex, "report_field_animation"),
             report_patch,
         ):
             ex.run_extraction(Path("sg.nds"), Path("ss.nds"), work, region_path, 7)

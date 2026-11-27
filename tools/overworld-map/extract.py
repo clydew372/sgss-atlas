@@ -467,21 +467,6 @@ def read_matrix_inputs(inputs: RomInputs) -> MatrixInputs:
     return MatrixInputs(width, height, zones, heights, map_members, placed_zone_ids(zones, map_members))
 
 
-def report_matrix_facts(inputs: RomInputs, matrix: MatrixInputs) -> None:
-    print(
-        f"Zone table: arm9+0x{inputs.zone_offset:x}, {ZONE_COUNT} records x {ZONE_RECORD_BYTES} bytes; "
-        "map type flags word +0x14 bits 8..11 "
-        "(sgss-data/crates/extract/src/areas.rs:87-103; DSPRE ROMFiles/MapHeader.cs HeaderHGSS)"
-    )
-    empty_zone_values = sorted({matrix.zones[index] for index, member_id in enumerate(matrix.map_members) if member_id == EMPTY_MAP_MEMBER})
-    print(f"Matrix 0: {matrix.width}x{matrix.height}; empty map-member encoding is 0xffff; empty-cell zone values are {empty_zone_values}")
-    nonzero_heights = sorted(set(value for value in matrix.heights if value != 0))
-    print(
-        f"Matrix heights: {len(nonzero_heights)} distinct non-zero values {nonzero_heights}; worldmap.c stores one byte per cell "
-        "and div_map.c applies height * HARF_GRID_SIZE where ONE_GRID_SIZE=16, so height levels are 8 world units each"
-    )
-
-
 def write_archive_parity(inputs: RomInputs, work: Path) -> None:
     table_size = ZONE_COUNT * ZONE_RECORD_BYTES
     parity_lines = [f"{path} sha256={hashlib.sha256(inputs.roms[0][2].getFileByName(path)).hexdigest()}" for path in ARCHIVE_PATHS]
@@ -532,11 +517,6 @@ def prepare_animation_inputs(inputs: RomInputs, matrix: MatrixInputs, work: Path
         )
     }
     srt_materials = list(ground_animations[render_ground_animation])
-    print(
-        f"Range-out land members: arm9+0x{range_out_offsets[0]:x} {list(RANGE_OUT_MEMBERS)}; "
-        f"not ground-animated: arm9+0x{not_animated_offsets[0]:x} {list(RANGE_OUT_NOT_ANIMATED_MEMBERS)}; "
-        f"render ground animation: {GROUND_ANIMATION_PATH} member {render_ground_animation}"
-    )
     write_archive_parity(inputs, work)
     return AnimationInputs(
         texture_packs, transfers, render_ground_animation, ground_animations, srt_materials, range_out_offsets[0], not_animated_offsets[0]
@@ -667,17 +647,6 @@ def extract_matrix_cells(inputs: RomInputs, matrix: MatrixInputs, animation: Ani
     return CellExtraction(scene_cells, building_pairs, conversion_keys, substitutions)
 
 
-def report_conversion_requirements(excluded: dict[int, str], cells: CellExtraction) -> list[tuple[int, int, int | None]]:
-    for area_id, reason in sorted(excluded.items()):
-        print(f"Excluded matrix-0 zone {area_id}: {reason}")
-    conversion_order = sorted(cells.conversion_keys, key=lambda key: (key[0], key[1], -1 if key[2] is None else key[2]))
-    for member_id, pack_id, ground_animation in conversion_order:
-        print(f"Map conversion required: member={member_id} texturePack={pack_id} groundAnimation={ground_animation}")
-    for model_id, pack_id in sorted(cells.building_pairs):
-        print(f"Building conversion required: model={model_id} texturePack={pack_id}")
-    return conversion_order
-
-
 def field_animation_manifest(animation: AnimationInputs) -> dict:
     return {
         "frame": FIELD_ANIMATION_FRAME,
@@ -705,25 +674,14 @@ def field_animation_manifest(animation: AnimationInputs) -> dict:
     }
 
 
-def report_field_animation(manifest: dict, animation: AnimationInputs) -> None:
-    for transfer in manifest["textureTransfers"]:
-        print(
-            f"Texture transfer at field frame {FIELD_ANIMATION_FRAME}: {transfer['texture']} <- {transfer['sourceTexture']} "
-            f"({transfer['archive']} member {transfer['member']})"
-        )
-    for member_id, offsets in sorted(animation.ground_animations.items()):
-        print(f"Ground SRT animation {GROUND_ANIMATION_PATH} member {member_id} at field frame {FIELD_ANIMATION_FRAME}: {offsets}")
-
-
-def write_scene_json(
-    work: Path, matrix: MatrixInputs, cells: CellExtraction, field_animation: dict, conversion_order: list[tuple[int, int, int | None]]
-) -> None:
+def write_scene_json(work: Path, matrix: MatrixInputs, cells: CellExtraction, animation: AnimationInputs) -> None:
+    conversion_order = sorted(cells.conversion_keys, key=lambda key: (key[0], key[1], -1 if key[2] is None else key[2]))
     (work / "scene.json").write_text(
         json.dumps(
             {
                 "matrix": {"width": matrix.width, "height": matrix.height},
                 "cells": cells.scene_cells,
-                "fieldAnimation": field_animation,
+                "fieldAnimation": field_animation_manifest(animation),
                 "conversions": {
                     "maps": [list(key) for key in conversion_order],
                     "buildings": [list(pair) for pair in sorted(cells.building_pairs)],
@@ -787,15 +745,10 @@ def write_regions_json(inputs: RomInputs, matrix: MatrixInputs, regions: list[di
 def run_extraction(sacred_gold: Path, storm_silver: Path, work: Path, regions_path: Path, max_native_zoom: int) -> None:
     inputs = load_and_verify_roms(sacred_gold, storm_silver)
     matrix = read_matrix_inputs(inputs)
-    report_matrix_facts(inputs, matrix)
     animation = prepare_animation_inputs(inputs, matrix, work)
     cells = extract_matrix_cells(inputs, matrix, animation, work)
     regions, excluded = classify_regions(cells.scene_cells, inputs.records, matrix.placed_zones, matrix.width)
-    conversion_order = report_conversion_requirements(excluded, cells)
-    field_animation = field_animation_manifest(animation)
-    report_field_animation(field_animation, animation)
-    write_scene_json(work, matrix, cells, field_animation, conversion_order)
-    regions_out = ordered_regions(regions)
+    write_scene_json(work, matrix, cells, animation)
     write_extraction_reports(work, excluded, cells.substitutions)
-    write_regions_json(inputs, matrix, regions_out, regions_path, max_native_zoom)
-    print(f"Scene cells: {len(cells.scene_cells)}; regions: {len(regions_out)}; excluded zones: {len(excluded)}")
+    # Written last: a failed extraction leaves the committed regions.json untouched.
+    write_regions_json(inputs, matrix, ordered_regions(regions), regions_path, max_native_zoom)
