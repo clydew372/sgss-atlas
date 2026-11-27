@@ -108,16 +108,12 @@ class RegionClassificationTest(unittest.TestCase):
         ]
         cell_rows = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (2, 0, 1), (3, 1, 1), (4, 0, 2)]
         cells = [{"zoneId": zone, "x": x, "z": z, "height": i, "mapMember": 208 + i} for i, (zone, x, z) in enumerate(cell_rows)]
-        regions, excluded = ex.classify_regions(cells, records, {0, 1, 2, 3, 4}, 2)
+        regions, excluded = ex.classify_regions(cells, records, {0, 1, 2, 3, 4})
         self.assertEqual(set(regions), {1, 2})
         self.assertEqual(
-            regions[1]["cells"],
-            [
-                {"x": 0, "z": 0, "height": 1, "mapMember": 209, "zoneOffset": 8},
-                {"x": 1, "z": 0, "height": 2, "mapMember": 210, "zoneOffset": 10},
-            ],
+            regions[1]["cells"], [{"x": 0, "z": 0, "height": 1, "mapMember": 209}, {"x": 1, "z": 0, "height": 2, "mapMember": 210}]
         )
-        self.assertEqual(regions[2]["cells"], [{"x": 0, "z": 1, "height": 3, "mapMember": 211, "zoneOffset": 12}])
+        self.assertEqual(regions[2]["cells"], [{"x": 0, "z": 1, "height": 3, "mapMember": 211}])
         self.assertIn("placeholder zone", excluded[0])
         self.assertEqual(excluded[3], "zone table matrix id is 1, not 0")
         self.assertEqual(excluded[4], "zone table map type is cave (3), not TOWN/ROAD")
@@ -194,7 +190,8 @@ class ExtractionTest(unittest.TestCase):
         regions = self.read("regions.json")
         self.assertEqual(regions["source"]["zoneTable"], {"path": "arm9", "offset": 16, "recordBytes": 24})
         self.assertEqual(
-            [(region["areaId"], region["cells"][0]["zoneOffset"]) for region in regions["regions"]], [(1, 10), (2, 8), (3, 12)]
+            [(region["areaId"], region["cells"][0]["x"], region["cells"][0]["z"]) for region in regions["regions"]],
+            [(1, 1, 0), (2, 0, 0), (3, 0, 1)],
         )
 
     def test_animation_checks_fail_in_order_and_write_only_what_preceded_them(self):

@@ -363,9 +363,7 @@ def placed_zone_ids(zones: list[int], map_members: list[int]) -> set[int]:
     return {zones[index] for index, member_id in enumerate(map_members) if member_id != EMPTY_MAP_MEMBER}
 
 
-def classify_regions(
-    scene_cells: list[dict], records: list[dict], placed_zones: set[int], width: int
-) -> tuple[dict[int, dict], dict[int, str]]:
+def classify_regions(scene_cells: list[dict], records: list[dict], placed_zones: set[int]) -> tuple[dict[int, dict], dict[int, str]]:
     """Split matrix-0 zones into TOWN/ROAD region cells and excluded-zone reasons."""
     regions: dict[int, dict] = {}
     excluded: dict[int, str] = {}
@@ -378,15 +376,7 @@ def classify_regions(
             )
         elif zone["matrixId"] == 0 and zone["mapType"] in ("town", "road"):
             region = regions.setdefault(zone_id, {"areaId": zone_id, "mapType": zone["mapType"], "cells": []})
-            region["cells"].append(
-                {
-                    "x": cell["x"],
-                    "z": cell["z"],
-                    "height": cell["height"],
-                    "mapMember": cell["mapMember"],
-                    "zoneOffset": 8 + (cell["z"] * width + cell["x"]) * 2,
-                }
-            )
+            region["cells"].append({"x": cell["x"], "z": cell["z"], "height": cell["height"], "mapMember": cell["mapMember"]})
         elif zone["matrixId"] != 0:
             excluded[zone_id] = f"zone table matrix id is {zone['matrixId']}, not 0"
         else:
@@ -724,7 +714,7 @@ def run_extraction(sacred_gold: Path, storm_silver: Path, work: Path, max_native
     matrix = read_matrix_inputs(inputs)
     animation = prepare_animation_inputs(inputs, matrix, work)
     cells = extract_matrix_cells(inputs, matrix, animation, work)
-    regions, excluded = classify_regions(cells.scene_cells, inputs.records, matrix.placed_zones, matrix.width)
+    regions, excluded = classify_regions(cells.scene_cells, inputs.records, matrix.placed_zones)
     write_scene_json(work, matrix, cells, animation)
     write_extraction_reports(work, excluded, cells.substitutions)
     write_regions_json(work, inputs, matrix, ordered_regions(regions), max_native_zoom)
