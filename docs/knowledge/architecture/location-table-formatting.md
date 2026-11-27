@@ -52,8 +52,7 @@ split-time row in the table has a missing or unequal share; otherwise each such
 row shows one shared cell. Missing comparison cells render as 0%. In a
 selected-period view, one explicitly named rate column replaces the three-period
 layout; source slots are filtered before paired row comparison. All-day cells
-retain their share and display an All day qualifier; unknown time literals
-remain explicitly named. See the
+retain their share and display an All day qualifier. See the
 [integrated map/time decision](overworld-map.md#integrated-area-and-time-interaction).
 
 The table footer describes SG/SS cell filling as publication of a matching row

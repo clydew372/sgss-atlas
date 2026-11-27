@@ -154,12 +154,12 @@ unchanged.
 | All three cells publish zero | Merge as above and show `0%`, never an absence dash. |
 | Any split-time rate within one chart is unequal or missing | Show a time header for that chart so the distinction is visible for every section in that chart; retain separate time cells and explicit 0% cells for missing comparison periods. |
 | All displayed split-time rows within a chart have three present, identical shares | A single header row is sufficient; each equal rate may span the three time columns. |
-| Row uses `all` or an unknown time literal | Retain the existing rendering; do not reclassify it as equal split-time data. |
+| Row uses `all` | Retain the existing rendering; do not reclassify it as equal split-time data. |
 
 Browser obligations: verify a real equal-rate row and an unequal-rate row against
 the scoped API; inspect `colspan=3`, unchanged levels/game
 labels, and time accessibility. Supplemental interception exercises equal zero,
-each missing time, and each unequal time per chart, plus all/unknown-time preservation.
+each missing time, and each unequal time per chart, plus all-day preservation.
 Inspect the built surface at desktop and 320px widths.
 
 ## Map-linked time view
@@ -177,18 +177,21 @@ geometry, viewport and publication-based availability do not depend on time.
 | Split-time slot belongs only to another period | Excluded; never relabelled or shown as a fabricated zero | Original period cell |
 | Matching slot has published zero share | Retained as zero | Retained as zero |
 | Source time is `all`, including Headbutt | Retained unchanged | Retained unchanged |
-| Source time is an unknown literal | Retained with explicit literal; never interpreted as selected period | Retained with explicit literal |
 | SG/SS agree for selected time but differ at another time | May share one identical selected-time row | Keep differing complete projections separate |
 | A species changes level intervals between periods | Only selected-period levels | Original level-specific rows |
 | Complete nonempty source has no rows matching the view | Publication-scoped no-matching-row feedback | Original complete source |
 | Source member/table is missing, empty or uninspected | Existing distinct feedback; no inference about in-game availability | Existing distinct feedback |
+
+Source time is one of `morning`, `day`, `night` and `all`; the
+`encounter_slots` CHECK constraint rejects any other literal at import, so the
+browser has no unknown-time state to render.
 
 Filtering precedes hack-row comparison, but follows complete-source floor
 grouping. Verify Day → Morning → Night → another area → Compare, and time
 changes during loading/failure followed by success/retry. Check each intermediate
 period and area, not just the final table. Renderer regressions sensitize
 equal-selected/different-other-period hacks, period-specific levels, absent
-versus published-zero cells, all-day and unknown literals, and filtered-empty
+versus published-zero cells, all-day rows, and filtered-empty
 content. Browser evidence additionally checks no time-only request or map
 movement, keyboard radio operation, desktop adjacency and 320 px stacking.
 

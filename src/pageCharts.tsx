@@ -7,7 +7,6 @@ import {
   chartIdentity,
   formatBasisPoints,
   formatLevels,
-  otherTimeLiteral,
   sharedTimeRate,
   SPLIT_TIMES,
   type CombinedEncounterChart,
@@ -97,29 +96,21 @@ function RateCells({
       </>
     );
   }
-  const time = chart.timeFamily === "all" ? "all" : otherTimeLiteral(chart);
-  const rate = formatRate(row.cells[time]?.rateBp ?? 0);
-  if (chart.timeFamily === "all") {
-    return (
-      <td
-        className="rate-cell all-day-rate"
-        colSpan={columns}
-        aria-label={`All day: ${rate}`}
-        title={title}
-      >
-        {rate}
-        {timeView !== "compare" && (
-          <>
-            <br />
-            <small>All day</small>
-          </>
-        )}
-      </td>
-    );
-  }
+  const rate = formatRate(row.cells["all"]?.rateBp ?? 0);
   return (
-    <td className="rate-cell unknown-time-rate" colSpan={columns} title={title}>
-      {`${timeLabel(time)}: ${rate}`}
+    <td
+      className="rate-cell all-day-rate"
+      colSpan={columns}
+      aria-label={`All day: ${rate}`}
+      title={title}
+    >
+      {rate}
+      {timeView !== "compare" && (
+        <>
+          <br />
+          <small>All day</small>
+        </>
+      )}
     </td>
   );
 }
@@ -176,16 +167,13 @@ function EncounterRow({
   );
 }
 
-/** Keep the selected period's rows plus all-day and unknown-time rows. */
+/** Keep the selected period's rows plus all-day rows. */
 function visibleCharts(section: EncounterSection, timeView: EncounterTimeView) {
   const entries = section.entries.map(areaChartEntry);
   const visible = entries.map(({ hack, slots }) => ({
     hack,
     slots: slots.filter(
-      ({ time_of_day: time }) =>
-        timeView === "compare" ||
-        time === timeView ||
-        !(SPLIT_TIMES as readonly string[]).includes(time),
+      ({ time_of_day: time }) => timeView === "compare" || time === timeView || time === "all",
     ),
   }));
   const charts = buildCombinedEncounterCharts(visible);

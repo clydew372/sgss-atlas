@@ -74,8 +74,9 @@ selection has no overworld region, the map MUST say so. Morning, Day, Night,
 and All times MUST be always-visible peers, initially Day.
 Selecting a period MUST update the selected area's published split-time rows
 and their levels, shares, and hack labels without a new request or map reset.
-All-day methods remain visible; unknown source time literals remain explicitly
-qualified rather than interpreted as a period. All times restores the
+All-day methods remain visible. The schema admits only `morning`, `day`,
+`night` and `all` as source times, so no other literal reaches the browser.
+All times restores the
 complete existing three-period tables. The chosen view MUST survive area
 changes and retries.
 
@@ -144,7 +145,7 @@ Use distinct evidence for the offline artifact and browser behavior:
 | AC-6 | Users can pan, zoom, and reset to the whole map; it remains usable at 320 px width and on touch without hover. | Running browser at 320 px and desktop widths; touch activation without hover. |
 | AC-7 | The map fills the window beside or above the encounter panel and below the header, with no page-level horizontal overflow at desktop and 320 px. Header Area/time controls and the dismissible detail panel retain non-overworld selection, local table scrolling, visible selection/time and keyboard opening/closing; selecting an eligible area opens its detail without remounting the map, and closing the panel returns its space to the map. | Running browser at desktop and 320 px; route/cave/tower selection, time changes, panel toggles, Escape and skip-target focus. |
 | AC-8 | A labelled keyboard-operable selector starts at Day; Morning/Night immediately update the detail, All times restores three-period comparison, and an area change or retry retains the chosen view without resetting the map or fetching for a time-only change. | Running browser: Day → Morning → Night → area change → All times; inspect active choice, detail period, viewport and requests. |
-| AC-9 | A selected period displays exact published levels, shares and hack labels, excluding nonselected-only rows but retaining published zero and all-day rows; unknown time literals remain qualified, and no matching rows gives publication-scoped feedback. Floor grouping and missing/empty/source states remain based on the complete source. | Compare scoped API values with the browser; paired-hack, level-change, zero, unknown-time and filtered-empty renderer regressions derived from the [area encounter model](../models/area-encounters.md). |
+| AC-9 | A selected period displays exact published levels, shares and hack labels, excluding nonselected-only rows but retaining published zero and all-day rows; no matching rows gives publication-scoped feedback. Floor grouping and missing/empty/source states remain based on the complete source. | Compare scoped API values with the browser; paired-hack, level-change, zero, all-day and filtered-empty renderer regressions derived from the [area encounter model](../models/area-encounters.md). |
 | AC-10 | Plain single-border controls retain native labels and system-font tables/status; site, selection, time and zoom remain visible without overlapping, scrolling the page vertically when short screens or enlarged text cannot fit them. | Running browser typography, focus, contrast and hierarchy inspection at desktop, 320 px and enlarged text. |
 | AC-11 | Whole map shows the entire map without changing selection/time/detail or fetching; a changed selection frames every selected ring. | Running browser transition checks against the served location index and network log. |
 | AC-12 | Hover/focus datatips identify a region and its available action; touch/Enter/Space still selects or reports no publication; new visual feedback has no autonomous animation and reduced motion disables animated framing. | Running browser pointer, keyboard, touch and reduced-motion inspection. |

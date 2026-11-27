@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { CombinedEncounterChartRow } from "./encounterCharts";
-import type { EncounterSlot, Hack, SlotSpecies } from "./api";
+import type { EncounterSlot, Hack, SlotSpecies, TimeOfDay } from "./api";
 import {
   buildCombinedEncounterCharts as buildCombinedChartProjection,
   buildEncounterCharts as buildChartProjection,
@@ -64,7 +64,7 @@ describe("combined encounter chart projection for synthetic inputs", () => {
   });
 
   test("keeps differing rates, levels, zero versus absence, and exclusive species hack-specific", () => {
-    const make = (id: number, rate: number, level: number, time = "morning") =>
+    const make = (id: number, rate: number, level: number, time: TimeOfDay = "morning") =>
       syntheticSlot({
         slot: id,
         method: "grass",
@@ -111,8 +111,8 @@ describe("combined encounter chart projection for synthetic inputs", () => {
     ]);
   });
 
-  test("splits unequal time levels and retains exact families, unknown literals, and overlays", () => {
-    const make = (time: string, rate: number, min: number, max = min, method = "grass") =>
+  test("splits unequal time levels and retains exact families and overlays", () => {
+    const make = (time: TimeOfDay, rate: number, min: number, max = min, method = "grass") =>
       syntheticSlot({
         slot: 0,
         method,
@@ -125,7 +125,6 @@ describe("combined encounter chart projection for synthetic inputs", () => {
       make("morning", 10, 2),
       make("day", 20, 4),
       make("all", 30, 2),
-      make("__proto__", 40, 8),
       make("night", 50, 6, 6, "surf_swarm"),
     ];
     const charts = buildCombinedEncounterCharts([
@@ -135,7 +134,6 @@ describe("combined encounter chart projection for synthetic inputs", () => {
     expect(charts.map(({ method, timeFamily }) => `${methodKey(method)}/${timeFamily}`)).toEqual([
       "grass/split",
       "grass/all",
-      "grass/other",
       "surf_swarm/split",
     ]);
     expect(
@@ -150,15 +148,14 @@ describe("combined encounter chart projection for synthetic inputs", () => {
       [["sacred_gold", "storm_silver"], null, 20, "4"],
     ]);
     expect(charts[1]?.rows[0]?.cells["all"]?.rateBp).toBe(30);
-    expect(charts[2]?.rows[0]?.cells["__proto__"]?.rateBp).toBe(40);
-    expect(charts[3]?.rows[0]?.cells["night"]?.rateBp).toBe(50);
+    expect(charts[2]?.rows[0]?.cells["night"]?.rateBp).toBe(50);
     expect(buildCombinedEncounterCharts([])).toEqual([]);
     expect(
       buildCombinedEncounterCharts([
         { hack: "sacred_gold", slots: [] },
         { hack: "storm_silver", slots },
       ]).flatMap((chart) => chart.rows.map((row) => row.games)),
-    ).toEqual(Array.from({ length: 5 }, () => ["storm_silver"]));
+    ).toEqual(Array.from({ length: 4 }, () => ["storm_silver"]));
   });
 
   test("preserves forms and names and keeps game order independent of shuffled inputs", () => {
@@ -219,20 +216,11 @@ const syntheticSlot = (
   max_level: overrides.max_level,
 });
 
-function chartFor(
-  slots: readonly EncounterSlot[],
-  method: string,
-  timeFamily: "split" | "all" | "other",
-  time?: string,
-) {
+function chartFor(slots: readonly EncounterSlot[], method: string, timeFamily: "split" | "all") {
   const chart = buildEncounterCharts(slots).find(
-    (candidate) =>
-      methodKey(candidate.method) === method &&
-      candidate.timeFamily === timeFamily &&
-      (time === undefined || candidate.times.includes(time)),
+    (candidate) => methodKey(candidate.method) === method && candidate.timeFamily === timeFamily,
   );
-  if (chart === undefined)
-    throw new Error(`Missing synthetic chart ${method}/${timeFamily}/${time ?? ""}`);
+  if (chart === undefined) throw new Error(`Missing synthetic chart ${method}/${timeFamily}`);
   return chart;
 }
 
@@ -376,7 +364,7 @@ describe("encounter chart projection for synthetic inputs", () => {
     ]);
   });
 
-  test("separates all-day cells, same-name IDs, forms, and unknown time families", () => {
+  test("separates all-day cells, same-name IDs, and forms", () => {
     const inputs = [
       syntheticSlot({
         slot: 1,
@@ -414,35 +402,15 @@ describe("encounter chart projection for synthetic inputs", () => {
         max_level: 5,
         species: syntheticSpecies(1, 1, "Same"),
       }),
-      syntheticSlot({
-        slot: 4,
-        method: "grass",
-        time_of_day: "dusk",
-        rate_bp: 900,
-        min_level: 6,
-        max_level: 6,
-        species: syntheticSpecies(3),
-      }),
-      syntheticSlot({
-        slot: 5,
-        method: "mystery_method",
-        time_of_day: "twilight",
-        rate_bp: 1,
-        min_level: 1,
-        max_level: 1,
-        species: syntheticSpecies(4),
-      }),
     ];
     const charts = buildEncounterCharts(inputs);
     expect(
       charts
         .filter(({ method }) => methodKey(method) === "grass")
         .map(({ timeFamily }) => timeFamily),
-    ).toEqual(["split", "all", "other"]);
+    ).toEqual(["split", "all"]);
     expect(chartFor(inputs, "grass", "all").rows[0]?.cells["all"]?.rateBp).toBe(8000);
     expect(chartFor(inputs, "grass", "split").rows).toHaveLength(3);
-    expect(chartFor(inputs, "grass", "other", "dusk").rows[0]?.species.id).toBe(3);
-    expect(chartFor(inputs, "mystery_method", "other", "twilight").rows[0]?.species.id).toBe(4);
     expect(formatBasisPoints(1)).toBe("0.01%");
     expect(formatBasisPoints(9999)).toBe("99.99%");
     expect(
@@ -529,22 +497,6 @@ describe("encounter chart projection for synthetic inputs", () => {
       ),
     ).toBe("1–5");
   });
-
-  test("orders same-method unknown-time charts by their time literal", () => {
-    const inputs = ["twilight", "dusk"].map((time_of_day, slot) =>
-      syntheticSlot({
-        slot,
-        method: "grass",
-        time_of_day,
-        rate_bp: 100,
-        min_level: 1,
-        max_level: 1,
-      }),
-    );
-    const expected = [["dusk"], ["twilight"]];
-    expect(buildEncounterCharts(inputs).map(({ times }) => times)).toEqual(expected);
-    expect(buildEncounterCharts([...inputs].reverse()).map(({ times }) => times)).toEqual(expected);
-  });
 });
 
 describe("shared split-time rate query", () => {
@@ -562,7 +514,7 @@ describe("shared split-time rate query", () => {
     const cases: readonly [
       string,
       CombinedEncounterChartRow["cells"],
-      "split" | "all" | "other",
+      "split" | "all",
       number | null,
     ][] = [
       ["equal published rates", cells({ morning: 1000, day: 1000, night: 1000 }), "split", 1000],
@@ -573,7 +525,6 @@ describe("shared split-time rate query", () => {
       ["null Day", cells({ morning: 1000, day: null, night: 1000 }), "split", null],
       ["null Night", cells({ morning: 1000, day: 1000, night: null }), "split", null],
       ["all-day family", cells({ morning: 1000, day: 1000, night: 1000 }), "all", null],
-      ["other-time family", cells({ morning: 1000, day: 1000, night: 1000 }), "other", null],
     ];
 
     for (const [name, rowCells, timeFamily, expected] of cases) {

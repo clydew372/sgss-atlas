@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { AreaDetail, DatasetIdentity, EncounterSlot, LocationSummary } from "./api";
+import type { AreaDetail, DatasetIdentity, EncounterSlot, LocationSummary, TimeOfDay } from "./api";
 import { hasEncounterSlots, hasHeadbuttEncounterSlots } from "./encounterSections";
 import { PageCharts } from "./pageCharts";
 import type { LocationPageGroups, SectionGroup, ZoneGroup } from "./locationPages";
@@ -584,7 +584,7 @@ describe("empty encounter table sections", () => {
 });
 
 function rateMarkup(
-  cells: readonly { readonly time: string; readonly rateBp: number }[],
+  cells: readonly { readonly time: TimeOfDay; readonly rateBp: number }[],
   method = "grass",
 ): string {
   const detail: AreaDetail = {
@@ -669,12 +669,10 @@ describe("split-time rate rendering", () => {
     );
     expect(missingCell).not.toBeNull();
   });
-  test("preserves all-day and unknown-time rate cells", () => {
+  test("preserves all-day rate cells", () => {
     const allDay = rateMarkup([{ time: "all", rateBp: 1000 }]);
-    const unknown = rateMarkup([{ time: "dusk", rateBp: 1000 }]);
 
     expect(allDay).toMatch(/class="rate-cell all-day-rate"[^>]*>10%<\/td>/);
-    expect(unknown).toMatch(/class="rate-cell unknown-time-rate"[^>]*>Dusk: 10%<\/td>/);
   });
 
   test("retains overlay titles only on present split cells", () => {
@@ -762,8 +760,14 @@ describe("selected encounter time", () => {
   }
 
   test("pairs equal selected facts despite differences in another period", () => {
-    const day = { ...swarmSlot, method: "grass", time_of_day: "day", rate_bp: 2000 };
-    const night = { ...day, slot: 1, time_of_day: "night", min_level: 25, max_level: 25 };
+    const day: EncounterSlot = { ...swarmSlot, method: "grass", time_of_day: "day", rate_bp: 2000 };
+    const night: EncounterSlot = {
+      ...day,
+      slot: 1,
+      time_of_day: "night",
+      min_level: 25,
+      max_level: 25,
+    };
     const entries = [
       { dataset: dataset("sacred_gold"), detail: detailWith([day, night]) },
       { dataset: dataset("storm_silver"), detail: detailWith([day, { ...night, rate_bp: 3000 }]) },
@@ -783,7 +787,7 @@ describe("selected encounter time", () => {
     expect(selectedNight).toMatch(/class="rate-cell night-rate"[^>]*>30%<\/td>/);
   });
 
-  test("excludes absent periods but keeps zero, all-day, unknown and Headbutt facts", () => {
+  test("excludes absent periods but keeps zero, all-day and Headbutt facts", () => {
     const detail: AreaDetail = {
       ...swarmDetail,
       encounters: {
@@ -791,12 +795,6 @@ describe("selected encounter time", () => {
           swarmSlot,
           { ...soundSlot, time_of_day: "day", rate_bp: 0 },
           { ...soundSlot, slot: 2, species: { ...soundSlot.species, id: 60, name: "Poliwag" } },
-          {
-            ...soundSlot,
-            slot: 3,
-            time_of_day: "dusk",
-            species: { ...soundSlot.species, id: 61, name: "Poliwhirl" },
-          },
         ],
       },
     };
@@ -806,8 +804,6 @@ describe("selected encounter time", () => {
     expect(markup).toMatch(/class="rate-cell day-rate"[^>]*>0%<\/td>/);
     expect(markup).toContain("Poliwag");
     expect(markup).toMatch(/class="rate-cell all-day-rate"[^>]*>20%<br\/><small>All day<\/small>/);
-    expect(markup).toContain("Poliwhirl");
-    expect(markup).toMatch(/class="rate-cell unknown-time-rate"[^>]*>Dusk: 20%<\/td>/);
     expect(markup).toContain("Aipom");
     expect(markup).toMatch(/class="rate-cell all-day-rate"[^>]*>50%<br\/><small>All day<\/small>/);
   });

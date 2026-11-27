@@ -310,7 +310,7 @@ Complete-source floor grouping precedes time projection. The renderer filters
 original split-time slots before combining hack display rows, so games equal
 for Day may share a row even if Night differs, and selected levels cannot
 borrow another period. Published zero survives; all-day methods remain
-labelled All day in selected views; unknown literals retain their own text.
+labelled All day in selected views.
 No matching rows is publication-scoped feedback, not in-game unavailability.
 The game-cell legend likewise describes published rows, not vanilla availability.
 Compare restores the existing full-period projection and equal-rate colspans.

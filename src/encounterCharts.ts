@@ -5,7 +5,7 @@ import type { DatasetAreaDetail } from "./locationPages";
 
 export const SPLIT_TIMES = ["morning", "day", "night"] as const;
 export type EncounterTimeView = (typeof SPLIT_TIMES)[number] | "compare";
-type TimeFamily = "split" | "all" | "other";
+type TimeFamily = "split" | "all";
 
 export interface ChartSlot extends Omit<EncounterSlot, "method"> {
   readonly method: ChartMethod;
@@ -26,7 +26,7 @@ export interface EncounterChartRow {
   readonly cells: Readonly<Record<string, EncounterChartCell | null>>;
 }
 
-/** One method's slots in one time family: Morning/Day/Night, all day, or one unknown literal. */
+/** One method's slots in one time family: Morning/Day/Night, or all day. */
 export interface EncounterChart {
   readonly method: ChartMethod;
   readonly timeFamily: TimeFamily;
@@ -66,7 +66,7 @@ export function areaChartEntry({ dataset, detail }: DatasetAreaDetail): {
           return slots.map((slot) => ({
             ...slot,
             method,
-            time_of_day: "all",
+            time_of_day: "all" as const,
             species: { ...slot.species, form: 0 },
           }));
         });
@@ -98,33 +98,19 @@ export function formatBasisPoints(rateBp: number): string {
   return `${Math.floor(rateBp / 100)}.${String(rateBp % 100).padStart(2, "0")}%`;
 }
 
-function timeFamily(time: string): TimeFamily {
-  if ((SPLIT_TIMES as readonly string[]).includes(time)) return "split";
-  return time === "all" ? "all" : "other";
+/** A chart's identity: method and time family. */
+export function chartIdentity(chart: Pick<EncounterChart, "method" | "timeFamily">): string {
+  return JSON.stringify([methodKey(chart.method), chart.timeFamily]);
 }
 
-/** The source time literal naming an `other`-family chart; empty for the other families. */
-export function otherTimeLiteral(chart: Pick<EncounterChart, "timeFamily" | "times">): string {
-  return chart.timeFamily === "other" ? (chart.times[0] ?? "") : "";
-}
-
-/** A chart's identity: method, time family, and its `other`-family literal. */
-export function chartIdentity(
-  chart: Pick<EncounterChart, "method" | "timeFamily" | "times">,
-): string {
-  return JSON.stringify([methodKey(chart.method), chart.timeFamily, otherTimeLiteral(chart)]);
-}
-
-const FAMILY_ORDER: Readonly<Record<TimeFamily, number>> = { split: 0, all: 1, other: 2 };
-
+/** Split-time charts precede the same method's all-day chart. */
 function compareCharts(
-  left: Pick<EncounterChart, "method" | "timeFamily" | "times">,
-  right: Pick<EncounterChart, "method" | "timeFamily" | "times">,
+  left: Pick<EncounterChart, "method" | "timeFamily">,
+  right: Pick<EncounterChart, "method" | "timeFamily">,
 ): number {
   return (
     compareMethods(left.method, right.method) ||
-    FAMILY_ORDER[left.timeFamily] - FAMILY_ORDER[right.timeFamily] ||
-    compareText(otherTimeLiteral(left), otherTimeLiteral(right))
+    Number(left.timeFamily === "all") - Number(right.timeFamily === "all")
   );
 }
 
@@ -156,9 +142,9 @@ export function buildEncounterCharts(slots: readonly ChartSlot[]): readonly Enco
   type SlotRow = { species: SlotSpecies; cells: Map<string, ChartSlot[]> };
   const charts = new Map<string, Omit<EncounterChart, "rows"> & { rows: Map<string, SlotRow> }>();
   for (const slot of slots) {
-    const family = timeFamily(slot.time_of_day);
-    const times = family === "split" ? SPLIT_TIMES : [slot.time_of_day];
-    const shape = { method: slot.method, timeFamily: family, times };
+    const timeFamily: TimeFamily = slot.time_of_day === "all" ? "all" : "split";
+    const times = timeFamily === "split" ? SPLIT_TIMES : ["all"];
+    const shape = { method: slot.method, timeFamily, times };
     const chart = entry(charts, chartIdentity(shape), () => ({
       ...shape,
       rows: new Map<string, SlotRow>(),

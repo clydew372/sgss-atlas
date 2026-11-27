@@ -7,6 +7,8 @@
 
 export type Hack = "sacred_gold" | "storm_silver";
 export type Region = "johto" | "kanto" | "postgame";
+/** The schema's closed time vocabulary; `all` is an all-day slot. */
+export type TimeOfDay = "morning" | "day" | "night" | "all";
 
 /** One imported producer/game identity, scoped by its database id. */
 export interface DatasetIdentity {
@@ -74,7 +76,7 @@ export interface SlotSpecies {
 export interface EncounterSlot {
   readonly slot: number;
   readonly method: string;
-  readonly time_of_day: string;
+  readonly time_of_day: TimeOfDay;
   readonly rate_bp: number;
   readonly species: SlotSpecies;
   readonly min_level: number;

@@ -72,6 +72,12 @@
   PostgreSQL like the other data routes, replacing three row structs and the
   publication join macro. Both filters return the same identities as before
   against a database holding four datasets, two of them published.
+* **Closed time vocabulary:** The browser types a slot's time as `morning`,
+  `day`, `night` or `all`, the set the `encounter_slots` CHECK constraint
+  admits, and drops the third "other" chart family, its literal-keyed ordering
+  and the `unknown-time-rate` cell that rendered literals the schema rejects.
+  R-03 AC-9 and the area encounter model no longer require them. Static markup
+  for all 93 location pages is byte-identical.
 
 ## 2026-10-12
 
