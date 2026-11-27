@@ -35,9 +35,7 @@ def pretty_json(value: object) -> str:
         text,
     )
     text = re.sub(
-        r'\[\n((?:[ \t]*"[^"\n]*",?\n)+)[ \t]*\]',
-        lambda match: "[" + ", ".join(re.findall(r'"[^"\n]*"', match.group(1))) + "]",
-        text,
+        r'\[\n((?:[ \t]*"[^"\n]*",?\n)+)[ \t]*\]', lambda match: "[" + ", ".join(re.findall(r'"[^"\n]*"', match.group(1))) + "]", text
     )
 
     def compact_ring(match: re.Match[str]) -> str:
@@ -46,22 +44,14 @@ def pretty_json(value: object) -> str:
         compact = indent + "[" + ", ".join(points) + "]"
         return compact if len(compact) <= 100 else match.group(0)
 
-    text = re.sub(
-        r"(?m)^([ \t]*)\[\n((?:\1  \[-?\d+(?:\.\d+)?, -?\d+(?:\.\d+)?\],?\n)+)\1\]",
-        compact_ring,
-        text,
-    )
+    text = re.sub(r"(?m)^([ \t]*)\[\n((?:\1  \[-?\d+(?:\.\d+)?, -?\d+(?:\.\d+)?\],?\n)+)\1\]", compact_ring, text)
 
     def compact_single_ring_polygon(match: re.Match[str]) -> str:
         indent, ring = match.group(1), match.group(2)
         compact = indent + '"polygons": [' + ring + "]"
         return compact if len(compact) <= 100 else match.group(0)
 
-    text = re.sub(
-        r'(?m)^([ \t]*)"polygons": \[\n\1  (\[\[.*\]\])\n\1\]',
-        compact_single_ring_polygon,
-        text,
-    )
+    text = re.sub(r'(?m)^([ \t]*)"polygons": \[\n\1  (\[\[.*\]\])\n\1\]', compact_single_ring_polygon, text)
 
     return text + "\n"
 

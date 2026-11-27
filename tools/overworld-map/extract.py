@@ -549,13 +549,7 @@ def prepare_animation_inputs(inputs: RomInputs, matrix: MatrixInputs, work: Path
     )
     write_archive_parity(inputs, work)
     return AnimationInputs(
-        texture_packs,
-        transfers,
-        render_ground_animation,
-        ground_animations,
-        srt_materials,
-        range_out_offsets[0],
-        not_animated_offsets[0],
+        texture_packs, transfers, render_ground_animation, ground_animations, srt_materials, range_out_offsets[0], not_animated_offsets[0]
     )
 
 
@@ -571,11 +565,7 @@ def require_ground_animation_binding(map_model: bytes, member_id: int, srt_mater
 
 
 def extract_building_specs(
-    buildings: list[dict],
-    cell: dict,
-    inputs: RomInputs,
-    area_models: dict[int, set[int]],
-    extracted: Path,
+    buildings: list[dict], cell: dict, inputs: RomInputs, area_models: dict[int, set[int]], extracted: Path
 ) -> tuple[list[dict], set[tuple[int, int]], list[dict]]:
     archives = inputs.archives
     area_data_id = cell["areaDataId"]
@@ -605,17 +595,9 @@ def extract_building_specs(
             )
         if model_id >= len(archives["a/0/4/0"]):
             raise ValueError(f"land member {member_id}: invalid building model {model_id}")
-        building_model_path = write_member(
-            extracted / "building-models",
-            model_id,
-            archives["a/0/4/0"][model_id],
-            ".nsbmd",
-        )
+        building_model_path = write_member(extracted / "building-models", model_id, archives["a/0/4/0"][model_id], ".nsbmd")
         building_texture_path = write_member(
-            extracted / "building-textures",
-            building_pack_id,
-            archives["a/0/7/0"][building_pack_id],
-            ".nsbtx",
+            extracted / "building-textures", building_pack_id, archives["a/0/7/0"][building_pack_id], ".nsbtx"
         )
         building_pairs.add((model_id, building_pack_id))
         building_specs.append(
@@ -687,13 +669,7 @@ def extract_matrix_cells(inputs: RomInputs, matrix: MatrixInputs, animation: Ani
                 "mapModelPath": model_path,
                 "mapTexturePath": texture_path,
             }
-            building_specs, cell_pairs, cell_substitutions = extract_building_specs(
-                buildings,
-                cell,
-                inputs,
-                area_models,
-                extracted,
-            )
+            building_specs, cell_pairs, cell_substitutions = extract_building_specs(buildings, cell, inputs, area_models, extracted)
             cell["buildings"] = building_specs
             building_pairs.update(cell_pairs)
             substitutions.extend(cell_substitutions)
@@ -704,10 +680,7 @@ def extract_matrix_cells(inputs: RomInputs, matrix: MatrixInputs, animation: Ani
 def report_conversion_requirements(excluded: dict[int, str], cells: CellExtraction) -> list[tuple[int, int, int | None]]:
     for area_id, reason in sorted(excluded.items()):
         print(f"Excluded matrix-0 zone {area_id}: {reason}")
-    conversion_order = sorted(
-        cells.conversion_keys,
-        key=lambda key: (key[0], key[1], -1 if key[2] is None else key[2]),
-    )
+    conversion_order = sorted(cells.conversion_keys, key=lambda key: (key[0], key[1], -1 if key[2] is None else key[2]))
     for member_id, pack_id, ground_animation in conversion_order:
         print(f"Map conversion required: member={member_id} texturePack={pack_id} groundAnimation={ground_animation}")
     for model_id, pack_id in sorted(cells.building_pairs):
@@ -730,24 +703,14 @@ def field_animation_manifest(animation: AnimationInputs) -> dict:
             for transfer in animation.transfers
         ],
         "groundAnimations": {
-            str(member_id): {
-                "archive": GROUND_ANIMATION_PATH,
-                "member": member_id,
-                "textureOffsets": offsets,
-            }
+            str(member_id): {"archive": GROUND_ANIMATION_PATH, "member": member_id, "textureOffsets": offsets}
             for member_id, offsets in sorted(animation.ground_animations.items())
         },
         "groundAnimationBinding": {
             "rule": "every cell gets the matrix areas' single ground animation except range-out members "
             "MPTL_IsNotGroundAnimeMap excludes (pokemon_gs div_map.c, map_tool.c)",
-            "rangeOutMembers": {
-                "arm9Offset": animation.range_out_offset,
-                "values": list(RANGE_OUT_MEMBERS),
-            },
-            "notAnimatedRangeOutMembers": {
-                "arm9Offset": animation.not_animated_offset,
-                "values": list(RANGE_OUT_NOT_ANIMATED_MEMBERS),
-            },
+            "rangeOutMembers": {"arm9Offset": animation.range_out_offset, "values": list(RANGE_OUT_MEMBERS)},
+            "notAnimatedRangeOutMembers": {"arm9Offset": animation.not_animated_offset, "values": list(RANGE_OUT_NOT_ANIMATED_MEMBERS)},
         },
     }
 
@@ -763,11 +726,7 @@ def report_field_animation(manifest: dict, animation: AnimationInputs) -> None:
 
 
 def write_scene_json(
-    work: Path,
-    matrix: MatrixInputs,
-    cells: CellExtraction,
-    field_animation: dict,
-    conversion_order: list[tuple[int, int, int | None]],
+    work: Path, matrix: MatrixInputs, cells: CellExtraction, field_animation: dict, conversion_order: list[tuple[int, int, int | None]]
 ) -> None:
     (work / "scene.json").write_text(
         json.dumps(
@@ -788,11 +747,7 @@ def write_scene_json(
 
 def write_extraction_reports(work: Path, excluded: dict[int, str], substitutions: list[dict]) -> None:
     (work / "excluded-zones.json").write_text(
-        json.dumps(
-            [{"areaId": area_id, "reason": reason} for area_id, reason in sorted(excluded.items())],
-            indent=2,
-        )
-        + "\n"
+        json.dumps([{"areaId": area_id, "reason": reason} for area_id, reason in sorted(excluded.items())], indent=2) + "\n"
     )
     (work / "building-substitutions.json").write_text(json.dumps(substitutions, indent=2) + "\n")
 
@@ -811,11 +766,7 @@ def write_regions_json(inputs: RomInputs, matrix: MatrixInputs, regions: list[di
     source = {
         "roms": [{"hack": hack, "sha1": sha1_file(path)} for hack, path, _ in inputs.roms],
         "matrix": {"path": MATRIX_PATH, "member": 0, "width": matrix.width, "height": matrix.height},
-        "zoneTable": {
-            "path": "arm9",
-            "offset": inputs.zone_offset,
-            "recordBytes": ZONE_RECORD_BYTES,
-        },
+        "zoneTable": {"path": "arm9", "offset": inputs.zone_offset, "recordBytes": ZONE_RECORD_BYTES},
     }
     paths.regions.write_text(
         json.dumps(
@@ -869,11 +820,7 @@ def main() -> None:
     parser.add_argument("--max-native-zoom", type=int, default=7)
     args = parser.parse_args()
     args.work.mkdir(parents=True, exist_ok=True)
-    run_extraction(
-        args.sacred_gold,
-        args.storm_silver,
-        OutputPaths(args.work, args.regions, args.max_native_zoom),
-    )
+    run_extraction(args.sacred_gold, args.storm_silver, OutputPaths(args.work, args.regions, args.max_native_zoom))
 
 
 if __name__ == "__main__":

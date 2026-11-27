@@ -96,10 +96,7 @@ class RegionClassificationTest(unittest.TestCase):
                 {"x": 1, "z": 0, "height": 2, "mapMember": 210, "zoneOffset": 10},
             ],
         )
-        self.assertEqual(
-            regions[2]["cells"],
-            [{"x": 0, "z": 1, "height": 3, "mapMember": 211, "zoneOffset": 12}],
-        )
+        self.assertEqual(regions[2]["cells"], [{"x": 0, "z": 1, "height": 3, "mapMember": 211, "zoneOffset": 12}])
         self.assertIn("placeholder zone", excluded[0])
         self.assertEqual(excluded[3], "zone table matrix id is 1, not 0")
         self.assertEqual(excluded[4], "zone table map type is cave (3), not TOWN/ROAD")
@@ -119,12 +116,7 @@ class RomParityTest(unittest.TestCase):
             struct.pack_into("<H", table, base + 8, 0xFFFF)
             struct.pack_into("<I", table, base + 20, 1 << ex.MAPTYPE_SHIFT)
         if changed_record is not None:
-            struct.pack_into(
-                "<I",
-                table,
-                changed_record * record_bytes + 20,
-                2 << ex.MAPTYPE_SHIFT,
-            )
+            struct.pack_into("<I", table, changed_record * record_bytes + 20, 2 << ex.MAPTYPE_SHIFT)
         arm9 = bytearray(b"\xff" * (offset + len(table) + 32))
         arm9[offset : offset + len(table)] = table
         return bytes(arm9)
@@ -145,19 +137,11 @@ class RomParityTest(unittest.TestCase):
             def getFileByName(self, path):
                 return self.files.get(path)
 
-        roms = {
-            "left.nds": Rom(left_files, b"left-compressed"),
-            "right.nds": Rom(right_files, b"right-compressed"),
-        }
+        roms = {"left.nds": Rom(left_files, b"left-compressed"), "right.nds": Rom(right_files, b"right-compressed")}
         with (
             mock.patch.object(ex.NintendoDSRom, "fromFile", side_effect=lambda path: roms[path.name]),
             mock.patch.object(
-                ex,
-                "decompress",
-                side_effect=lambda data: {
-                    b"left-compressed": left_arm9,
-                    b"right-compressed": right_arm9,
-                }[data],
+                ex, "decompress", side_effect=lambda data: {b"left-compressed": left_arm9, b"right-compressed": right_arm9}[data]
             ),
             mock.patch.object(ex, "narc_members", side_effect=lambda rom, path: [b"matrix member"]),
         ):
@@ -242,45 +226,23 @@ class AnimationAndCellPhaseTest(unittest.TestCase):
         with (
             tempfile.TemporaryDirectory() as directory,
             mock.patch.object(ex, "texture_entries", return_value={}),
-            mock.patch.object(
-                ex,
-                "map_model_materials",
-                return_value=(ex.TEXTURE_MATRIX_MODE_MAYA, ["water", "extra"]),
-            ),
+            mock.patch.object(ex, "map_model_materials", return_value=(ex.TEXTURE_MATRIX_MODE_MAYA, ["water", "extra"])),
         ):
             cells = ex.extract_matrix_cells(inputs, matrix, animation, Path(directory))
             self.assertEqual(
-                [(cell["x"], cell["z"], cell["mapMember"]) for cell in cells.scene_cells],
-                [(0, 0, 208), (1, 0, 209), (0, 1, 210)],
+                [(cell["x"], cell["z"], cell["mapMember"]) for cell in cells.scene_cells], [(0, 0, 208), (1, 0, 209), (0, 1, 210)]
             )
             self.assertEqual(cells.conversion_keys, {(208, 0, None), (209, 0, 0), (210, 0, None)})
             self.assertEqual(cells.building_pairs, {(7, 0), (0, 0)})
-            self.assertEqual(
-                [building["modelId"] for building in cells.scene_cells[0]["buildings"]],
-                [7, 0],
-            )
+            self.assertEqual([building["modelId"] for building in cells.scene_cells[0]["buildings"]], [7, 0])
             self.assertEqual(
                 cells.substitutions[0],
-                {
-                    "zoneId": 1,
-                    "x": 0,
-                    "z": 0,
-                    "areaDataId": 0,
-                    "modelSet": 0,
-                    "sourceModelId": 99,
-                    "renderedModelId": 0,
-                },
+                {"zoneId": 1, "x": 0, "z": 0, "areaDataId": 0, "modelSet": 0, "sourceModelId": 99, "renderedModelId": 0},
             )
-            self.assertEqual(
-                (Path(directory) / "inputs/map-models/0208.nsbmd").read_bytes(),
-                b"MODEL123",
-            )
+            self.assertEqual((Path(directory) / "inputs/map-models/0208.nsbmd").read_bytes(), b"MODEL123")
 
     def test_binding_requires_maya_mode_and_leading_srt_materials(self):
-        with (
-            mock.patch.object(ex, "map_model_materials", return_value=(1, ["water"])),
-            self.assertRaisesRegex(ValueError, "not Maya"),
-        ):
+        with mock.patch.object(ex, "map_model_materials", return_value=(1, ["water"])), self.assertRaisesRegex(ValueError, "not Maya"):
             ex.require_ground_animation_binding(b"map", 209, ["water"])
         with (
             mock.patch.object(ex, "map_model_materials", return_value=(0, ["extra", "water"])),
@@ -303,10 +265,7 @@ class AnimationAndCellPhaseTest(unittest.TestCase):
             {"areaId": 2, "areaDataId": 1, "matrixId": 0, "mapType": "road"},
         ]
         rom = type("Rom", (), {"getFileByName": lambda self, path: b"archive bytes"})()
-        roms = cast(
-            list[tuple[str, Path, NintendoDSRom]],
-            [("sacred_gold", Path("sg.nds"), rom), ("storm_silver", Path("ss.nds"), rom)],
-        )
+        roms = cast(list[tuple[str, Path, NintendoDSRom]], [("sacred_gold", Path("sg.nds"), rom), ("storm_silver", Path("ss.nds"), rom)])
         if arm9 is None:
             arm9 = b"prefix" + struct.pack("<4H", 208, 209, 210, 211) + b"middle" + struct.pack("<3H", 208, 210, 211)
         inputs = ex.RomInputs(roms, archives, [arm9, arm9], 16, records)
@@ -314,11 +273,7 @@ class AnimationAndCellPhaseTest(unittest.TestCase):
         return inputs, matrix
 
     def test_none_and_zero_references_share_the_global_animation_in_scene_output(self):
-        inputs, matrix, _ = _rom_inputs_for_cells(
-            [1, 2, ex.EMPTY_MAP_MEMBER, ex.EMPTY_MAP_MEMBER],
-            [0, 1, 0, 0],
-            [None, 0],
-        )
+        inputs, matrix, _ = _rom_inputs_for_cells([1, 2, ex.EMPTY_MAP_MEMBER, ex.EMPTY_MAP_MEMBER], [0, 1, 0, 0], [None, 0])
         preparation_inputs, _ = self.preparation_inputs([None, 0])
         preparation_inputs.archives.update(inputs.archives)
         preparation_inputs.records[:] = inputs.records
@@ -390,27 +345,15 @@ class ExtractionPipelineTest(unittest.TestCase):
     @staticmethod
     def fixture(directory):
         roms = []
-        for hack, name, content in (
-            ("sacred_gold", "sg.nds", b"literal sacred gold"),
-            ("storm_silver", "ss.nds", b"literal storm silver"),
-        ):
+        for hack, name, content in (("sacred_gold", "sg.nds", b"literal sacred gold"), ("storm_silver", "ss.nds", b"literal storm silver")):
             path = Path(directory) / name
             path.write_bytes(content)
             roms.append((hack, path, cast(NintendoDSRom, object())))
-        inputs = ex.RomInputs(
-            roms,
-            {},
-            [],
-            16,
-            [{"areaId": 1, "areaDataId": 0, "matrixId": 0, "mapType": "town", "mapTypeId": 1}],
-        )
+        inputs = ex.RomInputs(roms, {}, [], 16, [{"areaId": 1, "areaDataId": 0, "matrixId": 0, "mapType": "town", "mapTypeId": 1}])
         matrix = ex.MatrixInputs(2, 1, [1, 1], [0, 1], [208, 209], {1})
         animation = ex.AnimationInputs({}, [], 0, {}, [], 8, 10)
         cells = ex.CellExtraction(
-            [
-                {"zoneId": 1, "x": 1, "z": 0, "height": 1, "mapMember": 208},
-                {"zoneId": 1, "x": 0, "z": 0, "height": 0, "mapMember": 209},
-            ],
+            [{"zoneId": 1, "x": 1, "z": 0, "height": 1, "mapMember": 208}, {"zoneId": 1, "x": 0, "z": 0, "height": 0, "mapMember": 209}],
             {(7, 0)},
             {(208, 2, None), (209, 3, 0)},
             [{"zoneId": 1, "sourceModelId": 99, "renderedModelId": 0}],
@@ -430,11 +373,7 @@ class ExtractionPipelineTest(unittest.TestCase):
     def run_pipeline(self, work: Path, region_path: Path, *, fail_reports: bool = False) -> None:
         inputs, matrix, animation, cells, regions, excluded = self.fixture(work.parent)
         report_patch = (
-            mock.patch.object(
-                ex,
-                "write_extraction_reports",
-                side_effect=OSError("report storage unavailable"),
-            )
+            mock.patch.object(ex, "write_extraction_reports", side_effect=OSError("report storage unavailable"))
             if fail_reports
             else nullcontext()
         )
@@ -448,11 +387,7 @@ class ExtractionPipelineTest(unittest.TestCase):
             mock.patch.object(ex, "report_field_animation"),
             report_patch,
         ):
-            ex.run_extraction(
-                Path("sg.nds"),
-                Path("ss.nds"),
-                ex.OutputPaths(work, region_path, 7),
-            )
+            ex.run_extraction(Path("sg.nds"), Path("ss.nds"), ex.OutputPaths(work, region_path, 7))
 
     def test_pipeline_writes_scene_reports_and_sorted_region_output(self):
         with tempfile.TemporaryDirectory() as directory:

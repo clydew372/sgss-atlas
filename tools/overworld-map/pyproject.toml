@@ -24,11 +24,18 @@ dev = [
 line-length = 140
 target-version = "py312"
 
+[tool.ruff.format]
+# Join any construct that fits the line instead of keeping it exploded for a trailing comma.
+skip-magic-trailing-comma = true
+
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "PERF", "NPY", "PL"]
 ignore = [
     "PLR2004", # binary layouts are parsed at fixed offsets; each literal cites its source structure inline
 ]
+
+[tool.ruff.lint.isort]
+split-on-trailing-comma = false
 
 [tool.ruff.lint.per-file-ignores]
 "vulture_allowlist.py" = ["B018"] # vulture's allowlist format is bare attribute expressions

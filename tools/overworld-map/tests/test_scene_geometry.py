@@ -54,10 +54,7 @@ class RectangleOutlinesTest(unittest.TestCase):
         corners = sg.projected_corners(cells, 100.0)
         outlines = sg.rectangle_outlines(cells, corners)
         self.assertEqual(len(outlines), 1)
-        self.assertEqual(
-            _edges(outlines[0]),
-            _edges([list(corners[point]) for point in ((0, 0), (1, 0), (2, 0), (2, 1), (1, 1), (0, 1))]),
-        )
+        self.assertEqual(_edges(outlines[0]), _edges([list(corners[point]) for point in ((0, 0), (1, 0), (2, 0), (2, 1), (1, 1), (0, 1))]))
 
     def test_neighbor_regions_share_the_exact_projected_border(self):
         cells = [{"x": 0, "z": 0, "groundY": 0.0}, {"x": 1, "z": 0, "groundY": 32.0}]
