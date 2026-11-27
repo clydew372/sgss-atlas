@@ -14,7 +14,7 @@ provenance live in the concepts, not in this directory listing.
 
 * [Run locally or import data](workflow/local-development.md) — startup, environment, publication, and troubleshooting.
 * [Understand product scope](system-concept.md) — shipped capabilities, producer ownership, users, and non-goals.
-* [Change area and encounter behavior](requirements/r02-area-encounters.md) — observable import, API, and paired-browser obligations; links to the model and serving architecture.
+* [Change area and encounter behavior](requirements/r02-area-encounters.md) — observable import, API, and paired-browser obligations with their partitions.
 * [Change table presentation](architecture/location-table-formatting.md) — the one uniform table layout, method order, rate cells and sprites, separate from encounter facts.
 * [Change map interaction](requirements/r03-overworld-map.md) — region selection, time filtering, and the header, map and encounter-panel layout.
 * [Rebuild map assets](workflow/overworld-map-assets.md) — offline builder prerequisites, commands, and validation.
@@ -28,7 +28,6 @@ provenance live in the concepts, not in this directory listing.
 # Browse the bundle
 
 * [Requirements](requirements/) — observable contracts, oracles, and acceptance checks.
-* [Models](models/) — domain partitions and state transitions used to derive checks.
 * [Architecture](architecture/) — ownership, API and presentation contracts, and measured constraints.
 * [Decisions](decisions/) — binding trade-offs and their enforcement paths.
 * [Workflow](workflow/) — work triggers, roles, completion evidence, and bundle policy.
@@ -38,7 +37,7 @@ provenance live in the concepts, not in this directory listing.
 
 # Reading the record
 
-Requirements own observable obligations; models own partitions and transitions;
+Requirements own observable obligations and their partitions;
 architecture owns implementation contracts; runbooks own operational steps.
 Follow their links instead of duplicating those records.
 

@@ -152,7 +152,7 @@ groupings and task routes remain useful.
   contract in place; preserve a decision's rationale or supersede it explicitly.
 * Keep indexes as previews and routes, not miniature copies of every contract.
   Put operational commands in runbooks, observable obligations in requirements,
-  partitions in models, and implementation ownership in architecture.
+  partitions with their requirements, and implementation ownership in architecture.
 * Give a long concept a short contract and task/section routes before detailed
   tables or rationale. Keep one concept per knowledge concern, not one per
   arbitrary line budget; do not remove required exceptions to shorten a page.

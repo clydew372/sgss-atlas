@@ -314,7 +314,7 @@ No matching rows is publication-scoped feedback, not in-game unavailability.
 The per-game cell labels likewise describe published rows, not vanilla availability.
 All times restores the existing full-period projection and equal-rate colspans.
 
-R-03 AC-7–AC-9 and the [time-view model](../models/area-encounters.md#map-linked-time-view)
+R-03 AC-7–AC-9 and the [time view](../requirements/r03-overworld-map.md#requirement)
 own the verification obligations: observe real request/viewport stability,
 keyboard transitions, route and multi-floor volume, the desktop side panel and
 320 px bounded panel stacking; renderer regressions supplement source/API comparison.

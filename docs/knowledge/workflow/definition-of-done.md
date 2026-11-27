@@ -18,7 +18,7 @@ sources:
 
 A work item ends when its acceptance criteria are met and its obligations are
 shown with evidence. Apply the relevant class below; behavior changes derive
-their obligations from the requirement's acceptance criteria and models.
+their obligations from the requirement's acceptance criteria and oracle.
 
 Choose [investigation](#spike--investigation), [bugfix](#bugfix),
 [behavior change](#feature--behavior-change), [refactor](#refactor-only),

@@ -1,8 +1,7 @@
 # Architecture
 
 Choose an implementation boundary below. [Requirements](../requirements/) own
-observable obligations; [models](../models/) own input partitions and state
-transitions; [workflow runbooks](../workflow/) own operational commands.
+observable obligations and their partitions; [workflow runbooks](../workflow/) own operational commands.
 
 # Data and API work
 

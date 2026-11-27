@@ -51,7 +51,7 @@ defines project completion; this concept is not a release-readiness report.
 
 The browser preserves producer values, dataset/member provenance, and separate
 source facts; matching rows for display does not merge source records. The
-[area encounter model](models/area-encounters.md) defines those distinctions.
+[R-02 correctness boundaries](requirements/r02-area-encounters.md#correctness-boundaries) defines those distinctions.
 The [location formatting contract](architecture/location-table-formatting.md)
 covers labels, method order, and table layout.
 

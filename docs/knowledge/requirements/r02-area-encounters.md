@@ -2,99 +2,92 @@
 type: Requirement
 title: R-02 Area Encounter Data Vertical Slice
 description: Atlas validates producer-attested datasets, publishes the area/encounter projection, and compares the two published hacks in independent location/floor charts.
-tags: [requirement, data, api, accessibility]
 status: draft
 generated: { by: oh-my-pi/anthropic-claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 sources:
-  - id: user-requirement
-    resource: "scope: implementation requirement in the current Atlas development session; outside this repository"
-    title: First real Atlas data vertical slice
-    author: human:clydew372
-  - id: producer-model
-    resource: "../../../../sgss-data/crates/dataset/src/model.rs"
-    title: Producer-supported dataset model
-    author: human:clydew372
-  - id: producer-attester
-    resource: "../../../../sgss-data/crates/dataset/src/conformance.rs"
-    title: Producer complete-document conformance attester
-    author: human:clydew372
+  - { id: producer-model, resource: ../../../../sgss-data/crates/dataset/src/model.rs }
+  - { id: producer-attester, resource: ../../../../sgss-data/crates/dataset/src/conformance.rs }
+  - { id: importer, resource: ../../../crates/api/src/importer.rs }
+  - { id: api, resource: ../../../crates/api/src/area.rs }
+  - { id: browser, resource: ../../../src/App.tsx }
 ---
-
-# Start here
-
-Use the [acceptance table](#acceptance) for required observable checks. The
-[ingestion and serving architecture](../architecture/dataset-ingestion-and-area-serving.md)
-owns the HTTP/persistence contract; the [area encounter model](../models/area-encounters.md)
-owns decision partitions and browser transitions. The [map requirement](r03-overworld-map.md)
-owns map and time-view behavior.
 
 # Requirement
 
-Atlas MUST import only producer-supported, fully attested datasets. A successful
-import atomically replaces the dataset's area/encounter projection and publishes
-it for its hack. The browser MUST use both published hacks, provide one flat
-Area selector, and present each selected location's published facts together
-without pooling source-zone data or inventing identities. Source provenance
-remains inspectable through the scoped API. ROM extraction and schema ownership
-remain with `sgss-data`.
-
-# Oracle
-
-The producer's supported parser and full-document attester are the acceptance
-oracle. For Atlas behavior, compare persisted and served values field by field
-with the producer document, including provenance. This proves faithful
-consumption, not semantic correctness of every producer source span. Database
-state before and after a rejected import establishes atomicity. HTTP status and
-JSON establish API behavior; the running browser establishes user-visible
-behavior. The architecture records producer-origin and measurement limits.
-
-# Acceptance
-
-| ID | Observable obligation | Evidence |
-| --- | --- | --- |
-| AC-1 | Malformed, unsupported, or nonconforming complete documents are rejected before any database change, including errors in unprojected producer families. | Producer fixtures and complete retail documents; compare disposable database state before and after rejection. |
-| AC-2 | Imported identities and projected facts remain dataset-scoped, preserve source values and provenance, and coexist across distinct schema-version identities. | Query imported fixtures and retail data; compare a populated projection with its source document. |
-| AC-3 | Re-import replaces the same identity's projection without duplicates; importing a distinct identity preserves existing datasets. | Repeat and cross-identity import against an isolated PostgreSQL database. |
-| AC-4 | Publication changes atomically on successful import, preserves history, and never guesses among ambiguous historical identities. | Import success/rollback, history, and migration cases. |
-| AC-5 | Dataset, area, and canonical-location routes require explicit identity scope, return deliberate JSON 400/404 responses (and 503 where canonical history is unavailable), and do not fall through to static HTML. | Exercise malformed and mismatched scope, unknown identities, unavailable historical catalog, and unmatched API routes. |
-| AC-6 | Missing publication/page/member/table, published-empty data, zero-share slots, failures, retries, and late responses retain distinct behavior; retry refreshes publication and index, and stale responses cannot replace the current selection. | API fixtures and running-browser state transitions. |
-| AC-7 | The browser uses the published pair and flat Area selector; page-level content and each visible floor/range render as independent encounter tables, with floor/range headings above rather than inside their tables, while source-member facts and provenance remain distinct. | Compare selector and rendered rows with scoped APIs; exercise floor grouping, external headings, repeated table headers, labeled horizontal scroll regions, page states, and keyboard navigation in the running browser. |
-| AC-8 | Atlas has no competing ROM extraction/schema owner; imports use the sibling `sgss-data` producer. | Workspace and command review. |
-| AC-9 | Area and canonical page detail query counts are bounded independently of slot count; area detail meets its repeatably checked local p95 budget, and page detail has a documented 150 ms local target. | Query-count review; the [area API attestation](../computations/bench-area-api-attestation.md) measures area detail repeatably. The [Performance Budget](../architecture/performance-budget.md) records page detail's one-time observation and what remains unmeasured. |
-| AC-10 | Imported schema-v10/v11 Headbutt records and provenance remain dataset/member scoped; the browser presents published A/B/C groups as rows in the general wild encounter table, without adding shares or classifying trees as normal/special. Group A and B rows name their group in the Location cell; a published v11 special-tree location replaces the Group C label and separates Group C rows whose text differs between hacks. | Compare imported and served Headbutt facts, special-tree location, and provenance with producer input; exercise the group labels, the Group C label omission, group-specific species, levels, shares, and tree-count-free labels on the running browser. |
+Atlas imports only producer-supported, fully attested datasets. A successful
+import atomically replaces that dataset's projection and publishes it for its
+hack. The browser uses both published hacks, offers one flat Area selector, and
+shows each location's published facts together without pooling source zones or
+inventing identities. ROM extraction and schema stay with `sgss-data`. Routes
+and storage are in [Dataset Ingestion and Area Serving](../architecture/dataset-ingestion-and-area-serving.md);
+layout is in [Location Table Formatting](../architecture/location-table-formatting.md);
+time filtering and the map are in [R-03](r03-overworld-map.md).
 
 # Correctness boundaries
 
-* Rates are integer basis points representing published slot shares, not
-  encounter frequency. Never normalize partial overlays or add shares across
-  hacks.
-* Missing cells, published zero, absent tables, and published empty tables are
-  distinct. No absence implies in-game unavailability.
-* Preserve producer facts and keep their provenance scoped to the dataset and
-  member that supplied them. Presentation grouping does not establish shared
-  source evidence.
-* Page-level encounter content and each visible floor/range use separate tables,
-  with the floor/range heading above its table rather than as a table row. Only
-  consecutive, verified floors with complete nonempty inspected tables and
-  identical paired visible charts and source states may share a
-  labeled range; B1F immediately precedes 1F. Differences, gaps, missing, empty,
-  or uninspected tables remain separate. Grouping never pools rows, source
-  facts, or rates.
-* Headbutt rates are slot shares within their published group; they do not
-  describe the probability of finding a tree or triggering an encounter. Keep
-  Groups A, B, and C distinct and do not present a separate special-tree
-  category. The Group C location text is shown only as the producer published
-  it; Atlas never supplies one.
-* Bulbapedia tables are not oracles for SGSS encounters, availability, or
-  table presentation. Do not derive producer-unbound identities from guide
-  labels.
+* Rates are integer basis points of published slot shares, not encounter
+  frequency. Never normalize partial overlays or add shares across hacks or
+  zones. Headbutt shares are within their group, not tree or trigger odds.
+* Missing cells, published zero, absent tables (`encounters: null`) and
+  published empty tables are distinct. No absence implies in-game unavailability.
+* Provenance stays scoped to the dataset and member that supplied it; grouping
+  rows for display never merges source records.
+* Bulbapedia and the shipped hack guide are not oracles for SGSS facts.
 
-# Scope
+# Oracle
 
-The served slice includes ordinary encounters and the producer's separate
-Headbutt family; it still excludes items, events, evolutions, trainers, tutors,
-and breeding. The overworld map and tables are coordinated presentation views
-over this slice; see [R-03](r03-overworld-map.md) for period filtering and complete
-comparison. They do not add encounter occurrence identities or appearance-flag
-changes. [Location Table Formatting](../architecture/location-table-formatting.md)
-records presentation details.
+The producer's parser and full-document attester accept the input. Persisted
+and served values must equal the producer document field by field, including
+provenance; that proves faithful consumption, not source truth. Database state
+before and after a rejected import shows atomicity; HTTP status and JSON show
+API behavior; the running browser shows user-visible behavior.
+
+**Import:** malformed JSON, an unsupported schema major and a conformance
+failure (even in an unprojected family) all stop before the transaction and
+leave every row unchanged. A write failure rolls back. Re-importing the same
+identity replaces its rows without duplicates; a different identity coexists.
+
+**API partitions:** malformed dataset UUID → 400, unknown → 404; missing,
+unknown or mismatched `hack` → 400; area id that is non-decimal, negative or
+above `u16::MAX` → 400, unpublished → 404; missing `fields=slots` → 400. Rates
+0, 1, 9,999 and 10,000 bp render as 0%, 0.01%, 99.99% and 100%.
+
+**Publication and choices:** each hack uses its server-published identity,
+never the first or newest-looking one in a list. One hack unpublished keeps the
+other usable and names the gap; neither published disables Area. A page or raw
+zone is offered when either hack has an ordinary or Headbutt slot (zero-share
+slots count; empty tables do not). Pages pair by page ID and revision with
+matching title and permalink; raw zones pair by zone ID, ROM name, region,
+both map-member identities and identity status.
+
+**Paired rows:** identical display facts (method, time, species and form,
+presence versus zero, rates, levels, Headbutt group and Group C text) may share
+one row labelled with both games. Any difference keeps separate rows.
+
+**Headbutt:** `headbutt_encounters: null` (pre-v10) renders nothing; a record
+with no groups renders no section. Groups A and B are named in the Location
+cell. Group C shows the published `special_tree_location` instead of its label,
+or no location line when it is `null`; Atlas never supplies text. A location
+with zero special trees, or text that is empty, padded or over 256 characters,
+is rejected as malformed.
+
+**Browser states:** loading, failure, missing publication, no table, published
+empty and unresolved source stay distinct. A failed required request blocks the
+paired table and offers retry; retry refreshes publication, indexes and detail
+under one epoch, and responses for an older pair, selection or epoch never
+render.
+
+# Acceptance
+
+| ID | Obligation | Evidence |
+| --- | --- | --- |
+| AC-1 | Malformed, unsupported or nonconforming documents are rejected before any database change. | Producer fixtures; database state before/after. |
+| AC-2 | Projected facts stay dataset-scoped with source values and provenance; schema-version identities coexist. | Compare imported rows with source documents. |
+| AC-3 | Re-import replaces without duplicates; a new identity preserves existing datasets. | Repeat and cross-identity imports on a disposable database. |
+| AC-4 | Publication changes atomically, preserves history, and never guesses among ambiguous historical identities. | Import success/rollback and migration cases. |
+| AC-5 | Data routes require explicit scope, answer deliberate JSON 400/404 (503 without a v9 catalog), and never fall through to HTML. | Malformed, mismatched and unknown requests. |
+| AC-6 | The browser states above stay distinct; stale responses cannot replace the current selection. | API fixtures and running-browser transitions. |
+| AC-7 | The browser uses the published pair and flat selector; page content and each floor/range render as separate tables with headings above them. | Compare rendered rows with scoped APIs; keyboard and 320 px checks. |
+| AC-8 | Imports use the sibling `sgss-data` producer; Atlas owns no extraction or schema. | Workspace review. |
+| AC-9 | Detail query counts do not grow with slot count; area detail meets its p95 budget. | Query review; [Performance Budget](../architecture/performance-budget.md). |
+| AC-10 | Headbutt groups and special-tree text follow the rules above. | Compare served facts with producer input; running browser. |

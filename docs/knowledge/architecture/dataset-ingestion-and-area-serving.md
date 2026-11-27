@@ -171,7 +171,7 @@ Mapped pages use source-backed page/section identities; unresolved
 encounter-bearing zones retain their ROM name and zone ID. The UI composes
 published facts for comparison but does not pool source-member slots, rates, or
 provenance. Grouping and row presentation are documented in the
-[area encounter model](../models/area-encounters.md) and
+[R-02 oracle](../requirements/r02-area-encounters.md#oracle) and
 [location formatting contract](location-table-formatting.md); the user-facing
 obligations are in [R-02](../requirements/r02-area-encounters.md).
 
