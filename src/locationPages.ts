@@ -64,7 +64,7 @@ export interface RegionTarget {
   readonly choiceKey: string | null;
 }
 
-function ordered<T extends { readonly dataset: DatasetIdentity }>(entries: readonly T[]): T[] {
+function inHackOrder<T extends { readonly dataset: DatasetIdentity }>(entries: readonly T[]): T[] {
   return [...entries].sort((left, right) =>
     compareHacks(left.dataset.game.hack, right.dataset.game.hack),
   );
@@ -97,13 +97,13 @@ function addOwner(owners: DatasetIdentity[], dataset: DatasetIdentity): void {
 }
 
 /** Eligible page revisions and slot-bearing raw zones, sorted by label. */
-export function buildLocationChoices(lists: readonly DatasetIndex[]): readonly LocationChoice[] {
+export function buildLocationChoices(indexes: readonly DatasetIndex[]): readonly LocationChoice[] {
   const pages = new Map<
     string,
     { page: LocationSummary; datasets: DatasetIdentity[]; eligible: boolean }
   >();
   const zones = new Map<string, { area: LocationAreaSummary; datasets: DatasetIdentity[] }>();
-  for (const { dataset, index } of ordered(lists)) {
+  for (const { dataset, index } of inHackOrder(indexes)) {
     const pageById = new Map(index.pages.map((page) => [page.page_id, page]));
     for (const page of index.pages) {
       const entry = pages.get(pageIdentity(page));
@@ -145,7 +145,7 @@ export function buildLocationChoices(lists: readonly DatasetIndex[]): readonly L
 
 /** Label and selector key for each indexed area, first hack's label winning. */
 export function buildRegionTargets(
-  lists: readonly DatasetIndex[],
+  indexes: readonly DatasetIndex[],
   choices: readonly LocationChoice[],
 ): readonly RegionTarget[] {
   const choiceKeys = new Map(
@@ -155,7 +155,7 @@ export function buildRegionTargets(
     ]),
   );
   const targets = new Map<number, RegionTarget>();
-  for (const { index } of ordered(lists)) {
+  for (const { index } of inHackOrder(indexes)) {
     const pageById = new Map(index.pages.map((page) => [page.page_id, page]));
     for (const area of index.areas) {
       if (targets.has(area.id)) continue;
@@ -215,9 +215,9 @@ export function groupLocationDetails(
     string,
     { section: LocationSectionSummary; datasets: DatasetIdentity[]; members: DatasetAreaDetail[] }
   >();
-  for (const { dataset, detail } of ordered(entries)) {
+  for (const { dataset, detail } of inHackOrder(entries)) {
     const { page } = detail;
-    const byId = new Map(detail.areas.map((member) => [member.area.id, member]));
+    const memberById = new Map(detail.areas.map((member) => [member.area.id, member]));
     for (const section of page.sections) {
       const key = JSON.stringify([
         page.page_id,
@@ -229,7 +229,7 @@ export function groupLocationDetails(
       sections.set(key, group);
       group.datasets.push(dataset);
       for (const areaId of section.area_ids) {
-        const member = byId.get(areaId);
+        const member = memberById.get(areaId);
         if (member && hasDisplayableTable(member)) group.members.push({ dataset, detail: member });
       }
     }
