@@ -216,7 +216,7 @@ def _rom_inputs_for_cells(map_members, area_data_ids, ground_animations=None):
         {zones[index] for index, member_id in enumerate(map_members) if member_id != ex.EMPTY_MAP_MEMBER},
     )
     inputs = ex.RomInputs([], archives, [], 0, records)
-    animation = ex.AnimationInputs({}, [], 0, {0: {"water": [0.0, 0.0]}}, ["water"], 100, 200)
+    animation = ex.AnimationInputs([], 0, {"water": [0.0, 0.0]}, 100, 200)
     return inputs, matrix, animation
 
 
@@ -349,7 +349,7 @@ class ExtractionPipelineTest(unittest.TestCase):
             roms.append((hack, path, cast(NintendoDSRom, object())))
         inputs = ex.RomInputs(roms, {}, [], 16, [{"areaId": 1, "areaDataId": 0, "matrixId": 0, "mapType": "town", "mapTypeId": 1}])
         matrix = ex.MatrixInputs(2, 1, [1, 1], [0, 1], [208, 209], {1})
-        animation = ex.AnimationInputs({}, [], 0, {}, [], 8, 10)
+        animation = ex.AnimationInputs([], 0, {}, 8, 10)
         cells = ex.CellExtraction(
             [{"zoneId": 1, "x": 1, "z": 0, "height": 1, "mapMember": 208}, {"zoneId": 1, "x": 0, "z": 0, "height": 0, "mapMember": 209}],
             {(7, 0)},

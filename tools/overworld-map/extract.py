@@ -421,11 +421,10 @@ class MatrixInputs:
 
 @dataclass(frozen=True)
 class AnimationInputs:
-    texture_packs: dict[str, dict[str, int | None]]
     transfers: list[dict]
-    render_ground_animation: int
-    ground_animations: dict[int, dict[str, list[float]]]
-    srt_materials: list[str]
+    ground_animation: int
+    # glTF texture offset per material name at FIELD_ANIMATION_FRAME.
+    ground_offsets: dict[str, list[float]]
     range_out_offset: int
     not_animated_offset: int
 
@@ -500,27 +499,14 @@ def prepare_animation_inputs(inputs: RomInputs, matrix: MatrixInputs, work: Path
             raise ValueError(f"matrix 0 places invalid zone id {zone_id}")
     # The game binds one ground animation, the loaded area's, to every visible block except the
     # non-animated range-out members (div_map.c, MPTL_IsNotGroundAnimeMap). One render needs one.
-    matrix_ground_animations = {
-        ground_animation
-        for ground_animation in {
-            texture_packs[str(inputs.records[zone_id]["areaDataId"])]["groundAnimation"] for zone_id in matrix.placed_zones
-        }
-        - {None}
-        if ground_animation is not None
-    }
+    referenced = {texture_packs[str(inputs.records[zone_id]["areaDataId"])]["groundAnimation"] for zone_id in matrix.placed_zones}
+    matrix_ground_animations = sorted(animation for animation in referenced if animation is not None)
     if len(matrix_ground_animations) != 1:
-        raise ValueError(f"matrix-0 areas must share exactly one ground animation; found {sorted(matrix_ground_animations)}")
-    render_ground_animation = matrix_ground_animations.pop()
-    ground_animations = {
-        render_ground_animation: ground_animation_offsets(
-            ground_members[render_ground_animation], render_ground_animation, FIELD_ANIMATION_FRAME
-        )
-    }
-    srt_materials = list(ground_animations[render_ground_animation])
+        raise ValueError(f"matrix-0 areas must share exactly one ground animation; found {matrix_ground_animations}")
+    ground_animation = matrix_ground_animations[0]
+    offsets = ground_animation_offsets(ground_members[ground_animation], ground_animation, FIELD_ANIMATION_FRAME)
     write_archive_parity(inputs, work)
-    return AnimationInputs(
-        texture_packs, transfers, render_ground_animation, ground_animations, srt_materials, range_out_offsets[0], not_animated_offsets[0]
-    )
+    return AnimationInputs(transfers, ground_animation, offsets, range_out_offsets[0], not_animated_offsets[0])
 
 
 def require_ground_animation_binding(map_model: bytes, member_id: int, srt_materials: list[str]) -> None:
@@ -616,11 +602,11 @@ def extract_matrix_cells(inputs: RomInputs, matrix: MatrixInputs, animation: Ani
             building_pack_id = model_set
             if map_pack_id >= len(map_textures) or building_pack_id >= len(building_textures):
                 raise ValueError(f"zone {zone_id}: texture pack id out of range")
-            ground_animation = None if member_id in RANGE_OUT_NOT_ANIMATED_MEMBERS else animation.render_ground_animation
+            ground_animation = None if member_id in RANGE_OUT_NOT_ANIMATED_MEMBERS else animation.ground_animation
             conversion_keys.add((member_id, map_pack_id, ground_animation))
             buildings, map_model = read_land(land_members[member_id])
             if ground_animation is not None:
-                require_ground_animation_binding(map_model, member_id, animation.srt_materials)
+                require_ground_animation_binding(map_model, member_id, list(animation.ground_offsets))
             model_path = write_member(extracted / "map-models", member_id, map_model, ".nsbmd")
             if map_pack_id not in animated_packs:
                 animated_packs[map_pack_id] = apply_texture_transfers(
@@ -662,8 +648,11 @@ def field_animation_manifest(animation: AnimationInputs) -> dict:
             for transfer in animation.transfers
         ],
         "groundAnimations": {
-            str(member_id): {"archive": GROUND_ANIMATION_PATH, "member": member_id, "textureOffsets": offsets}
-            for member_id, offsets in sorted(animation.ground_animations.items())
+            str(animation.ground_animation): {
+                "archive": GROUND_ANIMATION_PATH,
+                "member": animation.ground_animation,
+                "textureOffsets": animation.ground_offsets,
+            }
         },
         "groundAnimationBinding": {
             "rule": "every cell gets the matrix areas' single ground animation except range-out members "

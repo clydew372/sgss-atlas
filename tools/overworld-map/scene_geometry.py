@@ -431,12 +431,10 @@ def _projection_metadata(y_offset: float) -> dict:
 
 
 def apply_layout(regions: dict, layout: Layout, ground_by_cell: dict[tuple[int, int], float]) -> None:
-    """Write image size, projection, per-cell groundY, and outlines into extracted regions data."""
+    """Write the projection, per-cell groundY, and outlines into extracted regions data."""
     for region in regions["regions"]:
         for cell in region["cells"]:
             cell["groundY"] = ground_by_cell[(cell["x"], cell["z"])]
-    regions["image"]["width"] = layout.image_width
-    regions["image"]["height"] = layout.image_height
     regions["camera"].update(_projection_metadata(layout.y_offset))
     regions["camera"]["regionCornerMethod"] = (
         "Presentation only: mean groundY of incident eligible region cells at each matrix corner; "
