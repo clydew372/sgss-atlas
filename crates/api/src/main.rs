@@ -16,7 +16,7 @@ use axum::http::StatusCode;
 use axum::routing::get;
 use axum::{Json, Router};
 use serde_json::{Value, json};
-use sgss_domain::VersionInfo;
+use sgss_domain::ServiceIdentity;
 use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
 use tokio::net::TcpListener;
@@ -55,7 +55,7 @@ impl AppState {
 pub fn router(state: AppState, static_dir: &PathBuf) -> Router {
     let api = Router::new()
         .route("/health", get(|| async { Json(json!({ "status": "ok" })) }))
-        .route("/version", get(|| async { Json(VersionInfo::current()) }))
+        .route("/version", get(version))
         .route("/ready", get(ready))
         .route("/datasets", get(area::list_datasets))
         .route("/areas/{id}", get(area::area_detail))
@@ -69,6 +69,11 @@ pub fn router(state: AppState, static_dir: &PathBuf) -> Router {
         .nest("/api", api)
         .fallback_service(ServeDir::new(static_dir).fallback(ServeFile::new(index)))
         .layer(TraceLayer::new_for_http())
+}
+
+/// Report the version and commit of the running binary.
+async fn version() -> Json<ServiceIdentity> {
+    Json(ServiceIdentity::current())
 }
 
 /// Report readiness only when the database answers a probe query.

@@ -53,14 +53,14 @@ impl Commit {
 /// Exactly two keys: the crate version of the running binary, and the commit
 /// it was built from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-pub struct VersionInfo {
+pub struct ServiceIdentity {
     /// Version of the running binary.
     pub version: &'static str,
     /// Commit the running binary was built from.
     pub commit: Commit,
 }
 
-impl VersionInfo {
+impl ServiceIdentity {
     /// Build the identity payload for the running binary.
     #[must_use]
     pub fn current() -> Self {
@@ -75,7 +75,7 @@ impl VersionInfo {
 mod tests {
     use serde_json::json;
 
-    use super::{Commit, UNKNOWN_COMMIT, VERSION, VersionInfo};
+    use super::{Commit, ServiceIdentity, UNKNOWN_COMMIT, VERSION};
 
     /// Valid 40-character lowercase hexadecimal object name.
     const OBJECT_NAME: &str = "4f3a1c2b9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a";
@@ -102,7 +102,7 @@ mod tests {
     /// The public identity schema is exactly the version and the commit text.
     #[test]
     fn payload_is_the_version_and_commit_text() -> Result<(), serde_json::Error> {
-        let payload = VersionInfo {
+        let payload = ServiceIdentity {
             version: VERSION,
             commit: Commit::decode(Some(OBJECT_NAME)),
         };

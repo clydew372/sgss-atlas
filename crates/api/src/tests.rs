@@ -7,7 +7,7 @@ use axum::http::{Request, StatusCode};
 use serde_json::{Value, json};
 use sgss_api::importer::import_json;
 use sgss_data::model::Hack;
-use sgss_domain::VersionInfo;
+use sgss_domain::ServiceIdentity;
 use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
 use tower::ServiceExt as _;
@@ -137,7 +137,7 @@ async fn version_route_reports_the_running_identity() -> Result<(), serde_json::
         get(None, "/api/version").await,
         (
             StatusCode::OK,
-            serde_json::to_value(VersionInfo::current())?
+            serde_json::to_value(ServiceIdentity::current())?
         )
     );
     Ok(())
