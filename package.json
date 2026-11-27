@@ -11,7 +11,7 @@
     "import": "cargo run -p sgss-api --bin sgss-import --",
     "check": "bun run check:rust && bun run check:web && bun run check:assets && bun run check:map",
     "check:rust": "cargo fmt --all -- --check && cargo clippy --workspace --all-targets --all-features --locked -- -D warnings && cargo test --workspace --locked",
-    "check:web": "biome format . && eslint . --max-warnings 0 && tsc -b --force && bun test && bun run scripts/okf-validate.ts",
+    "check:web": "biome format . && eslint . --max-warnings 0 && tsc -b --force && bun test && bun run scripts/okf-validate.ts && bun run scripts/check-doc-links.ts",
     "check:assets": "bun run scripts/check-overworld-assets.ts && bun run scripts/download-bulbapedia-sprites.ts --check",
     "check:map": "uv run --directory tools/overworld-map --locked ruff format --check . && uv run --directory tools/overworld-map --locked ruff check . && uv run --directory tools/overworld-map --locked basedpyright && uv run --directory tools/overworld-map --locked vulture && uv run --directory tools/overworld-map --locked python -m unittest discover -s tests -t tests",
     "format": "biome format --write . && cargo fmt --all && uv run --directory tools/overworld-map --locked ruff format .",
