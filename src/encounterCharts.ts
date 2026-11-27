@@ -129,7 +129,7 @@ function levelUnion(slots: readonly ChartSlot[]): LevelInterval[] {
   return merged;
 }
 
-function entry<K, V>(map: Map<K, V>, key: K, create: () => V): V {
+function getOrCreate<K, V>(map: Map<K, V>, key: K, create: () => V): V {
   const existing = map.get(key);
   if (existing !== undefined) return existing;
   const created = create();
@@ -145,16 +145,16 @@ export function buildEncounterCharts(slots: readonly ChartSlot[]): readonly Enco
     const timeFamily: TimeFamily = slot.time_of_day === "all" ? "all" : "split";
     const times = timeFamily === "split" ? SPLIT_TIMES : ["all"];
     const shape = { method: slot.method, timeFamily, times };
-    const chart = entry(charts, chartIdentity(shape), () => ({
+    const chart = getOrCreate(charts, chartIdentity(shape), () => ({
       ...shape,
       rows: new Map<string, SlotRow>(),
     }));
     const speciesKey = `${slot.species.id}:${slot.species.form}`;
-    const row = entry(chart.rows, speciesKey, () => ({
+    const row = getOrCreate(chart.rows, speciesKey, () => ({
       species: slot.species,
       cells: new Map<string, ChartSlot[]>(),
     }));
-    entry(row.cells, slot.time_of_day, () => []).push(slot);
+    getOrCreate(row.cells, slot.time_of_day, () => []).push(slot);
   }
   return [...charts.values()].sort(compareCharts).map(({ rows, ...chart }) => ({
     ...chart,
@@ -191,7 +191,7 @@ function displayRows(chart: EncounterChart): readonly RowFacts[] {
     for (const time of chart.times) {
       const cell = cells[time];
       if (cell == null) continue;
-      const row = entry(byLevels, formatLevels(cell.levels), () =>
+      const row = getOrCreate(byLevels, formatLevels(cell.levels), () =>
         Object.fromEntries(chart.times.map((key) => [key, null])),
       );
       row[time] = cell;
@@ -218,14 +218,17 @@ export function buildCombinedEncounterCharts(
 ): readonly CombinedEncounterChart[] {
   type SharedRow = RowFacts & { games: Hack[] };
   const charts = new Map<string, Omit<EncounterChart, "rows"> & { rows: Map<string, SharedRow> }>();
-  for (const { hack, slots } of [...entries].sort((a, b) => compareHacks(a.hack, b.hack))) {
+  const entriesInHackOrder = [...entries].sort((left, right) =>
+    compareHacks(left.hack, right.hack),
+  );
+  for (const { hack, slots } of entriesInHackOrder) {
     for (const { rows, ...chart } of buildEncounterCharts(slots)) {
-      const combined = entry(charts, chartIdentity(chart), () => ({
+      const combined = getOrCreate(charts, chartIdentity(chart), () => ({
         ...chart,
         rows: new Map<string, SharedRow>(),
       }));
       for (const row of displayRows({ ...chart, rows })) {
-        const shared = entry(combined.rows, rowIdentity(row, chart.times), () => ({
+        const shared = getOrCreate(combined.rows, rowIdentity(row, chart.times), () => ({
           ...row,
           games: [],
         }));
