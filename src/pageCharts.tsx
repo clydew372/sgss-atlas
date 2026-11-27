@@ -64,19 +64,7 @@ function RateCells({
   const title = methodLabel(chart.method).overlay ? OVERLAY_DESCRIPTION : undefined;
   const columns = timeView === "compare" ? SPLIT_TIMES.length : 1;
   const shared = timeView === "compare" ? sharedTimeRate(row, chart) : null;
-  if (shared !== null) {
-    return (
-      <td
-        className="rate-cell all-day-rate"
-        colSpan={columns}
-        aria-label={`Morning, Day, Night: ${formatRate(shared)}`}
-        title={`${title === undefined ? "" : `${title}; `}Same published share for Morning, Day, Night`}
-      >
-        {formatRate(shared)}
-      </td>
-    );
-  }
-  if (chart.timeFamily === "split") {
+  if (chart.timeFamily === "split" && shared === null) {
     return (
       <>
         {(timeView === "compare" ? SPLIT_TIMES : [timeView]).map((time) => {
@@ -96,16 +84,21 @@ function RateCells({
       </>
     );
   }
-  const rate = formatRate(row.cells["all"]?.rateBp ?? 0);
+  // One cell spans the rate columns: an all-day slot, or one share for Morning, Day and Night.
+  const rate = formatRate(shared ?? row.cells["all"]?.rateBp ?? 0);
   return (
     <td
       className="rate-cell all-day-rate"
       colSpan={columns}
-      aria-label={`All day: ${rate}`}
-      title={title}
+      aria-label={`${shared === null ? "All day" : "Morning, Day, Night"}: ${rate}`}
+      title={
+        shared === null
+          ? title
+          : `${title === undefined ? "" : `${title}; `}Same published share for Morning, Day, Night`
+      }
     >
       {rate}
-      {timeView !== "compare" && (
+      {shared === null && timeView !== "compare" && (
         <>
           <br />
           <small>All day</small>
