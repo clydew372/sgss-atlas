@@ -204,7 +204,6 @@ const syntheticSpecies = (id: number, form = 0, name = `Species ${id}`): SlotSpe
   id,
   form,
   name,
-  provenance: [{ field: "synthetic test source", origin: "synthetic fixture" }],
 });
 
 const syntheticSlot = (

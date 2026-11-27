@@ -19,9 +19,7 @@ const page: Pick<LocationSummary, "page_id" | "revision_id"> = {
 function dataset(hack: DatasetIdentity["game"]["hack"] = "sacred_gold"): DatasetIdentity {
   return {
     id: hack,
-    schema_version: "9.0.0",
-    producer: { name: "test", version: "1" },
-    game: { hack, hack_version: "1", rom_title: hack, game_code: "TEST" },
+    game: { hack, hack_version: "1" },
   };
 }
 
@@ -31,7 +29,7 @@ function slot(overrides: Partial<EncounterSlot> = {}): EncounterSlot {
     method: "grass",
     time_of_day: "morning",
     rate_bp: 1000,
-    species: { id: 25, form: 0, name: "Pikachu", provenance: [] },
+    species: { id: 25, form: 0, name: "Pikachu" },
     min_level: 5,
     max_level: 5,
     ...overrides,
@@ -52,10 +50,9 @@ function section(
       region: "johto",
       rom_map: { matrix_member: 1, event_member: 2 },
       location_identity: { status: "mapped", page_id: page.page_id, section_ids: [areaId] },
-      encounter_source: { status: "table", member: areaId, inspection: { status: "complete" } },
-      provenance: [],
+      encounter_source: { status: "table", inspection: { status: "complete" } },
     },
-    encounters: { provenance: [], slots },
+    encounters: { slots },
     headbutt_encounters: null,
   };
   const member: ZoneGroup = {
@@ -120,10 +117,7 @@ describe("floor encounter table presentation groups", () => {
                   ...entry.detail,
                   area: { ...entry.detail.area, region },
                   headbutt_encounters: {
-                    normal_tree_count: 0,
-                    special_tree_count: 1,
                     special_tree_location: note,
-                    provenance: [],
                     groups: [
                       {
                         group: "c",
@@ -131,7 +125,7 @@ describe("floor encounter table presentation groups", () => {
                           {
                             slot: 0,
                             rate_bp: 5000,
-                            species: { id: 102, name: "Exeggcute", provenance: [] },
+                            species: { id: 102, name: "Exeggcute" },
                             min_level: 18,
                             max_level: 20,
                           },
@@ -219,7 +213,7 @@ describe("floor encounter table presentation groups", () => {
       slot({ method: "meridian_sound" }),
       slot({
         method: "swarm",
-        species: { id: 20, form: 0, name: "Raticate", provenance: [] },
+        species: { id: 20, form: 0, name: "Raticate" },
         min_level: 42,
         max_level: 43,
       }),
@@ -228,7 +222,7 @@ describe("floor encounter table presentation groups", () => {
       ...towerWalkingAndSound.slice(0, 2),
       slot({
         method: "swarm",
-        species: { id: 19, form: 0, name: "Rattata", provenance: [] },
+        species: { id: 19, form: 0, name: "Rattata" },
         min_level: 42,
         max_level: 43,
       }),
@@ -251,7 +245,7 @@ describe("floor encounter table presentation groups", () => {
             ...fixtureEntry(section("3F")).detail,
             area: {
               ...fixtureEntry(section("3F")).detail.area,
-              encounter_source: { status: "table", member: 3, inspection: { status: "complete" } },
+              encounter_source: { status: "table", inspection: { status: "complete" } },
             },
           },
         },
@@ -278,10 +272,7 @@ describe("floor encounter table presentation groups", () => {
               detail: {
                 ...headbuttNextEntry.detail,
                 headbutt_encounters: {
-                  normal_tree_count: 1,
-                  special_tree_count: 0,
                   special_tree_location: null,
-                  provenance: [],
                   groups: [
                     {
                       group: "a",
@@ -289,7 +280,7 @@ describe("floor encounter table presentation groups", () => {
                         {
                           slot: 0,
                           rate_bp: 1000,
-                          species: { id: 190, name: "Aipom", provenance: [] },
+                          species: { id: 190, name: "Aipom" },
                           min_level: 4,
                           max_level: 4,
                         },
@@ -328,7 +319,6 @@ describe("floor encounter table presentation groups", () => {
                     ...entry.detail.area,
                     encounter_source: {
                       status: "table",
-                      member: 3,
                       inspection: { status: "unresolved", reason: "Inspection pending" },
                     },
                   },
@@ -357,7 +347,7 @@ describe("floor encounter table presentation groups", () => {
     const absentDetail = absentEntry.detail;
     const noTable: AreaDetail = {
       ...absentDetail,
-      area: { ...absentDetail.area, encounter_source: { status: "no_table", member: 255 } },
+      area: { ...absentDetail.area, encounter_source: { status: "no_table" } },
       encounters: null,
     };
     const sectionWithoutTable = {

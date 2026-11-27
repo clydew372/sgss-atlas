@@ -6,21 +6,16 @@ import type {
   LocationAreaSummary,
   LocationIndex,
   LocationPageDetail,
-  LocationSectionDetail,
+  LocationSectionSummary,
   LocationSummary,
 } from "./api";
-import { ApiError } from "./api";
 import { buildLocationChoices, buildRegionTargets, groupLocationDetails } from "./locationPages";
 
 const dataset = (hack: "sacred_gold" | "storm_silver", id: string = hack): DatasetIdentity => ({
   id,
-  schema_version: "9.0.0",
-  producer: { name: "test", version: "1" },
   game: {
     hack,
     hack_version: "1.0",
-    rom_title: hack,
-    game_code: "TEST",
   },
 });
 
@@ -35,8 +30,6 @@ function page(overrides: Partial<LocationSummary> = {}): LocationSummary {
     revision_id: "18446744073709551615",
     canonical_title: "Route 2",
     permalink: "https://bulbapedia.bulbagarden.net/wiki/Route_2",
-    role: "location_article",
-    coverage: { status: "unresolved", reason: "partial mapping" },
     area_ids: [],
     sections: [],
     ...overrides,
@@ -65,7 +58,6 @@ function area(
     location_identity: options.identity ?? { status: "mapped", page_id: 10, section_ids: [] },
     encounter_source: options.encounterSource ?? {
       status: "table",
-      member: 1,
       inspection: { status: "complete" },
     },
     has_encounters: options.hasEncounters ?? true,
@@ -76,13 +68,12 @@ const section = (
   id: number,
   path: readonly string[],
   areaIds: readonly number[],
-): LocationSectionDetail => ({
+): LocationSectionSummary => ({
   section_id: id,
   heading_path: path,
   coverage,
   guide_scope: { status: "in_scope" },
   area_ids: areaIds,
-  provenance: [],
 });
 
 const slot = (rate_bp: number): EncounterSlot => ({
@@ -90,7 +81,7 @@ const slot = (rate_bp: number): EncounterSlot => ({
   method: "grass",
   time_of_day: "morning",
   rate_bp,
-  species: { id: 25, form: 0, name: "Pikachu", provenance: [] },
+  species: { id: 25, form: 0, name: "Pikachu" },
   min_level: 5,
   max_level: 5,
 });
@@ -100,27 +91,20 @@ function detail(
   slots: readonly EncounterSlot[] = [slot(1000)],
 ): AreaDetail {
   return {
-    area: { ...areaSummary, provenance: [] },
-    encounters: { provenance: [], slots },
+    area: { ...areaSummary },
+    encounters: { slots },
     headbutt_encounters: null,
   };
 }
 
 function pageDetail(
   datasetAreas: readonly LocationAreaSummary[],
-  sections: readonly LocationSectionDetail[],
+  sections: readonly LocationSectionSummary[],
   pageValue = page({ area_ids: datasetAreas.map(({ id }) => id), sections }),
 ): LocationPageDetail {
   return {
     page: {
       ...pageValue,
-      namespace: 0,
-      source_kind: "media_wiki_revision_json",
-      source_path: "source.json",
-      source_sha256: "a".repeat(64),
-      readable_path: "readable.md",
-      readable_sha256: "b".repeat(64),
-      provenance: [],
       sections,
     },
     areas: datasetAreas.map((item) => detail(item)),
@@ -165,7 +149,7 @@ describe("canonical location projection", () => {
       ["sacred_gold", "storm_silver"],
     ]);
   });
-  test("deduplicates choice owners by dataset ID but rejects duplicate page-detail hacks", () => {
+  test("deduplicates choice owners by dataset ID", () => {
     const sharedPage = page({ area_ids: [1] });
     const sharedArea = area(1);
     const duplicateIndex = {
@@ -196,17 +180,9 @@ describe("canonical location projection", () => {
       { dataset: otherGold, index: index([], [sharedRawZone]) },
     ]);
     expect(sameHackRawChoices[0]?.datasets.map(({ id }) => id)).toEqual([sg.id, otherGold.id]);
-
-    const pageDetailValue = pageDetail([sharedArea], []);
-    expect(() =>
-      groupLocationDetails([
-        { dataset: sg, detail: pageDetailValue },
-        { dataset: otherGold, detail: pageDetailValue },
-      ]),
-    ).toThrow("Duplicate page detail for sacred_gold");
   });
 
-  test("includes mapped slot-bearing pages despite unresolved page coverage and preserves exact title", () => {
+  test("includes mapped slot-bearing pages and preserves the exact title", () => {
     const selectedPage = page({ canonical_title: "Mt. Silver Cave", area_ids: [8] });
     const choices = buildLocationChoices([
       { dataset: sg, index: index([selectedPage], [area(8)]) },
@@ -273,46 +249,6 @@ describe("canonical location projection", () => {
       [9, ["storm_silver"]],
     ]);
   });
-
-  test("rejects missing mapped page and section references instead of guessing", () => {
-    const mappedToMissing = area(1, {
-      identity: { status: "mapped", page_id: 99, section_ids: [] },
-    });
-    expect(() =>
-      buildLocationChoices([{ dataset: sg, index: index([], [mappedToMissing]) }]),
-    ).toThrow(ApiError);
-
-    const badPage = page({ area_ids: [1], sections: [section(4, ["Johto", "Route 2"], [])] });
-    const badArea = area(1, { identity: { status: "mapped", page_id: 10, section_ids: [5] } });
-    expect(() =>
-      buildLocationChoices([{ dataset: sg, index: index([badPage], [badArea]) }]),
-    ).toThrow(ApiError);
-  });
-
-  test("rejects nonexistent reverse memberships even on ineligible pages", () => {
-    const invalid = page({ sections: [section(4, ["Cave"], [99])] });
-    expect(() => buildLocationChoices([{ dataset: sg, index: index([invalid], []) }])).toThrow(
-      ApiError,
-    );
-  });
-
-  test("rejects section membership not reciprocated by a mapped zone", () => {
-    const invalid = page({ area_ids: [1], sections: [section(4, ["Cave"], [1])] });
-    expect(() =>
-      buildLocationChoices([{ dataset: sg, index: index([invalid], [area(1)]) }]),
-    ).toThrow(ApiError);
-  });
-
-  test("rejects conflicting canonical titles for one page revision", () => {
-    const first = page({ area_ids: [1] });
-    const second = page({ canonical_title: "Different title", area_ids: [2] });
-    expect(() =>
-      buildLocationChoices([
-        { dataset: sg, index: index([first], [area(1)]) },
-        { dataset: ss, index: index([second], [area(2)]) },
-      ]),
-    ).toThrow(ApiError);
-  });
 });
 
 describe("page encounter grouping", () => {
@@ -345,10 +281,7 @@ describe("page encounter grouping", () => {
 
   test("keeps mapped Headbutt-only page and section members in their owner groups", () => {
     const headbuttArea: NonNullable<AreaDetail["headbutt_encounters"]> = {
-      normal_tree_count: 1,
-      special_tree_count: 0,
       special_tree_location: null,
-      provenance: [],
       groups: [
         {
           group: "a",
@@ -356,7 +289,7 @@ describe("page encounter grouping", () => {
             {
               slot: 0,
               rate_bp: 5000,
-              species: { id: 190, name: "Aipom", provenance: [] },
+              species: { id: 190, name: "Aipom" },
               min_level: 10,
               max_level: 12,
             },
@@ -365,10 +298,10 @@ describe("page encounter grouping", () => {
       ],
     };
     const pageLevelArea = area(95, {
-      encounterSource: { status: "no_table", member: 255 },
+      encounterSource: { status: "no_table" },
     });
     const sectionArea = area(96, {
-      encounterSource: { status: "no_table", member: 255 },
+      encounterSource: { status: "no_table" },
       identity: { status: "mapped", page_id: 10, section_ids: [4] },
     });
     const sourceSection = section(4, ["Bell Tower", "1F"], [96]);
@@ -490,7 +423,7 @@ describe("page encounter grouping", () => {
   test("omits explicit no-table members but retains unresolved and listed-empty sources", () => {
     const noTable = area(1, {
       identity: { status: "mapped", page_id: 10, section_ids: [4] },
-      encounterSource: { status: "no_table", member: 255 },
+      encounterSource: { status: "no_table" },
     });
     const unresolved = area(2, {
       identity: { status: "mapped", page_id: 10, section_ids: [4] },
@@ -518,32 +451,6 @@ describe("page encounter grouping", () => {
       2, 3,
     ]);
   });
-
-  test("rejects missing section-to-area references", () => {
-    const misplaced = section(4, ["Johto", "Route 2"], [99]);
-    const mappedArea = area(1, { identity: { status: "mapped", page_id: 10, section_ids: [4] } });
-    expect(() =>
-      groupLocationDetails([{ dataset: sg, detail: pageDetail([mappedArea], [misplaced]) }]),
-    ).toThrow(ApiError);
-  });
-  test("rejects a member zone that claims a section not listing it", () => {
-    const member = area(1, {
-      identity: { status: "mapped", page_id: 10, section_ids: [4] },
-    });
-    const detail = pageDetail([member], [section(4, ["Johto", "Route 2"], [])]);
-    expect(() => groupLocationDetails([{ dataset: sg, detail }])).toThrow(ApiError);
-  });
-
-  test("rejects duplicate section IDs within one page detail", () => {
-    const member = area(1, {
-      identity: { status: "mapped", page_id: 10, section_ids: [4] },
-    });
-    const detail = pageDetail(
-      [member],
-      [section(4, ["Cave"], [1]), section(4, ["Cave", "B1F"], [1])],
-    );
-    expect(() => groupLocationDetails([{ dataset: sg, detail }])).toThrow(ApiError);
-  });
 });
 describe("overworld region targets", () => {
   test("maps eligible pages and encounter-bearing unmapped zones to selector keys", () => {
@@ -558,13 +465,13 @@ describe("overworld region targets", () => {
       name: "Quiet Route",
       identity: { status: "mapped", page_id: 11, section_ids: [] },
       hasEncounters: false,
-      encounterSource: { status: "no_table", member: 255 },
+      encounterSource: { status: "no_table" },
     });
     const quietUnmapped = area(44, {
       name: "Unmapped Woods",
       identity: { status: "unresolved", reason: "no mapping" },
       hasEncounters: false,
-      encounterSource: { status: "no_table", member: 255 },
+      encounterSource: { status: "no_table" },
     });
     const lists = [
       {
@@ -592,13 +499,13 @@ describe("overworld region targets", () => {
       name: "Gold Name",
       identity: { status: "unresolved", reason: "no mapping" },
       hasEncounters: false,
-      encounterSource: { status: "no_table", member: 255 },
+      encounterSource: { status: "no_table" },
     });
     const silverArea = area(46, {
       name: "Silver Name",
       identity: { status: "unresolved", reason: "no mapping" },
       hasEncounters: false,
-      encounterSource: { status: "no_table", member: 255 },
+      encounterSource: { status: "no_table" },
     });
     const lists = [
       { dataset: ss, index: index([], [silverArea]) },

@@ -6,9 +6,7 @@ import { PageCharts } from "./pageCharts";
 import type { LocationPageGroups, SectionGroup, ZoneGroup } from "./locationPages";
 const dataset = (hack: DatasetIdentity["game"]["hack"]): DatasetIdentity => ({
   id: hack,
-  schema_version: "9.0.0",
-  producer: { name: "test", version: "1" },
-  game: { hack, hack_version: "1", rom_title: hack, game_code: "TEST" },
+  game: { hack, hack_version: "1" },
 });
 
 const page: LocationSummary = {
@@ -16,8 +14,6 @@ const page: LocationSummary = {
   revision_id: "1",
   canonical_title: "Bell Tower",
   permalink: "https://example.test/Bell_Tower",
-  role: "location_article",
-  coverage: { status: "verified" },
   area_ids: [],
   sections: [],
 };
@@ -27,7 +23,7 @@ const swarmSlot: EncounterSlot = {
   method: "swarm",
   time_of_day: "morning",
   rate_bp: 4000,
-  species: { id: 339, form: 0, name: "Whiscash", provenance: [] },
+  species: { id: 339, form: 0, name: "Whiscash" },
   min_level: 12,
   max_level: 14,
 };
@@ -37,7 +33,7 @@ const soundSlot: EncounterSlot = {
   method: "meridian_sound",
   time_of_day: "all",
   rate_bp: 2000,
-  species: { id: 58, form: 0, name: "Growlithe", provenance: [] },
+  species: { id: 58, form: 0, name: "Growlithe" },
   min_level: 12,
   max_level: 14,
 };
@@ -49,15 +45,11 @@ const swarmDetail: AreaDetail = {
     region: "johto",
     rom_map: { matrix_member: 1, event_member: 2 },
     location_identity: { status: "mapped", page_id: page.page_id, section_ids: [] },
-    encounter_source: { status: "table", member: 7, inspection: { status: "complete" } },
-    provenance: [],
+    encounter_source: { status: "table", inspection: { status: "complete" } },
   },
-  encounters: { provenance: [], slots: [swarmSlot, soundSlot] },
+  encounters: { slots: [swarmSlot, soundSlot] },
   headbutt_encounters: {
-    normal_tree_count: 2,
-    special_tree_count: 1,
     special_tree_location: "The four trees on the hill by the sea.",
-    provenance: [],
     groups: [
       {
         group: "a",
@@ -65,7 +57,7 @@ const swarmDetail: AreaDetail = {
           {
             slot: 0,
             rate_bp: 5000,
-            species: { id: 190, name: "Aipom", provenance: [] },
+            species: { id: 190, name: "Aipom" },
             min_level: 10,
             max_level: 12,
           },
@@ -77,7 +69,7 @@ const swarmDetail: AreaDetail = {
           {
             slot: 1,
             rate_bp: 1500,
-            species: { id: 204, name: "Pineco", provenance: [] },
+            species: { id: 204, name: "Pineco" },
             min_level: 11,
             max_level: 11,
           },
@@ -89,7 +81,7 @@ const swarmDetail: AreaDetail = {
           {
             slot: 5,
             rate_bp: 500,
-            species: { id: 214, name: "Heracross", provenance: [] },
+            species: { id: 214, name: "Heracross" },
             min_level: 15,
             max_level: 15,
           },
@@ -141,7 +133,6 @@ describe("wild encounter chart categories", () => {
     const unknownDetail: AreaDetail = {
       ...swarmDetail,
       encounters: {
-        provenance: [],
         slots: [{ ...swarmSlot, method: "__proto__" }],
       },
       headbutt_encounters: null,
@@ -215,10 +206,7 @@ describe("wild encounter chart categories", () => {
       ...swarmDetail,
       encounters: null,
       headbutt_encounters: {
-        normal_tree_count: 0,
-        special_tree_count: 1,
         special_tree_location: location,
-        provenance: [],
         groups: [
           {
             group: "c",
@@ -226,7 +214,7 @@ describe("wild encounter chart categories", () => {
               {
                 slot: 0,
                 rate_bp: 5000,
-                species: { id: 102, name: "Exeggcute", provenance: [] },
+                species: { id: 102, name: "Exeggcute" },
                 min_level: 18,
                 max_level: 20,
               },
@@ -277,7 +265,7 @@ describe("wild encounter chart categories", () => {
         ...swarmDetail.area,
         id: 8,
         rom_name: "Route 2",
-        encounter_source: { status: "no_table", member: 255 },
+        encounter_source: { status: "no_table" },
       },
       encounters: null,
     };
@@ -302,10 +290,7 @@ describe("wild encounter chart categories", () => {
     const stormDetail: AreaDetail = {
       ...swarmDetail,
       headbutt_encounters: {
-        normal_tree_count: 1,
-        special_tree_count: 0,
         special_tree_location: null,
-        provenance: [],
         groups: [
           {
             group: "a",
@@ -313,7 +298,7 @@ describe("wild encounter chart categories", () => {
               {
                 slot: 0,
                 rate_bp: 2500,
-                species: { id: 190, name: "Aipom", provenance: [] },
+                species: { id: 190, name: "Aipom" },
                 min_level: 10,
                 max_level: 12,
               },
@@ -410,7 +395,7 @@ function floorSection(floor: string, areaId: number, slot: EncounterSlot): Secti
       id: areaId,
       rom_name: floor,
     },
-    encounters: { provenance: [], slots: [slot] },
+    encounters: { slots: [slot] },
   };
   const member: ZoneGroup = {
     key: `zone-${areaId}`,
@@ -517,7 +502,7 @@ describe("empty encounter table sections", () => {
       ...swarmDetail,
       area: {
         ...swarmDetail.area,
-        encounter_source: { status: "no_table", member: 255 },
+        encounter_source: { status: "no_table" },
       },
       encounters: null,
       headbutt_encounters: null,
@@ -553,15 +538,12 @@ describe("empty encounter table sections", () => {
       ...swarmDetail,
       area: {
         ...swarmDetail.area,
-        encounter_source: { status: "no_table", member: 255 },
+        encounter_source: { status: "no_table" },
       },
       encounters: null,
     };
     const emptyHeadbutt = {
-      normal_tree_count: 2,
-      special_tree_count: 1,
       special_tree_location: null,
-      provenance: [],
       groups: [],
     };
     const details: readonly [string, AreaDetail, boolean][] = [
@@ -598,7 +580,7 @@ describe("empty encounter table sections", () => {
                   {
                     slot: 0,
                     rate_bp: 0,
-                    species: { id: 190, name: "Aipom", provenance: [] },
+                    species: { id: 190, name: "Aipom" },
                     min_level: 10,
                     max_level: 12,
                   },
@@ -650,7 +632,6 @@ function rateMarkup(
   const detail: AreaDetail = {
     ...swarmDetail,
     encounters: {
-      provenance: [],
       slots: cells.map(({ time: time_of_day, rateBp: rate_bp }, slot) => ({
         ...swarmSlot,
         slot,
@@ -772,7 +753,6 @@ describe("encounter table header associations", () => {
         location_identity: { status: "mapped", page_id: page.page_id, section_ids: [1] },
       },
       encounters: {
-        provenance: [],
         slots: [
           { ...soundSlot, time_of_day: "morning", rate_bp: 1000 },
           { ...soundSlot, slot: 2, time_of_day: "day", rate_bp: 2000 },
@@ -846,7 +826,7 @@ describe("selected encounter time", () => {
   function detailWith(slots: readonly EncounterSlot[]): AreaDetail {
     return {
       ...swarmDetail,
-      encounters: { provenance: [], slots },
+      encounters: { slots },
       headbutt_encounters: null,
     };
   }
@@ -877,7 +857,6 @@ describe("selected encounter time", () => {
     const detail: AreaDetail = {
       ...swarmDetail,
       encounters: {
-        provenance: [],
         slots: [
           swarmSlot,
           { ...soundSlot, time_of_day: "day", rate_bp: 0 },

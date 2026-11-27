@@ -14,7 +14,7 @@ sources:
     title: Scoped canonical location contract
   - id: consumer
     resource: ../../../src/api.ts
-    title: Browser request intent and response decoding
+    title: Browser request intent and response types
 ---
 ## Start here
 
@@ -49,6 +49,13 @@ The response promises only what the caller asked for:
 
 Those refusals avoid contracts that bind query plans or imply facts the producer
 does not attest.
+
+The browser types each response by the fields it reads and does not re-check
+them. Scalar ranges are enforced by the schema's CHECK constraints, and
+page/section/zone membership reciprocity by the producer's conformance attester
+and the membership foreign keys. A second check in the browser would only
+repeat those checks on every load. A failed request still becomes a
+user-visible `ApiError`.
 
 # Requesting side — maximum information
 
@@ -90,7 +97,7 @@ A richer affordance is added only when both factors are named:
    slots.
 2. **Blast radius.** The HTTP surface has one coordinated browser consumer, but
    the location projection and API contract outlive a browser build; migrate and
-   update the decoder together. Publication storage remains an independent,
+   update the response types together. Publication storage remains an independent,
    constrained migration.
 
 Frontend-only typed inputs are compile-time contracts, not HTTP affordances.
