@@ -63,15 +63,15 @@ The caller states intent, so the server may choose a cheaper plan:
 
 * `?fields=slots` on area and page detail — requests encounter facts with the
   selected location rather than receiving them during navigation boot.
-* `?region=<region>` on area listing — asks PostgreSQL to filter a legacy or
-  direct area-list consumer's dataset instead of the browser post-filtering.
-* `?fields=encounter_presence` on area listing — requests one slot-existence
-  boolean per identity without fetching every area's detail. Zero-rate slots
-  count; absent and empty lists do not.
 * `?published=true` on dataset listing — resolves the atomically imported
   publication per hack instead of making the browser guess from version text.
 * `/api/locations` requests the full page/zone navigation index without slots;
   the exact page-detail request fetches all page members at once.
+
+There is no separate area list: the location index already carries every
+zone's identity, region and slot presence (`has_encounters`; zero-rate slots
+count, absent and empty lists do not), and a second route promising the same
+facts would be a second contract to keep for no consumer.
 
 The API has no search or pagination parameters: current index/page consumption
 requires the complete attested catalog and every page member. Add further

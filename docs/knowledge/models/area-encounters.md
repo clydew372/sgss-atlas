@@ -62,8 +62,6 @@ input must never reach publication; a committed row must retain its source.
 * Area id: non-decimal, negative, or greater than `u16::MAX` → 400; valid but
   unpublished id → 404; valid published id → detail.
 * `fields`: missing or unsupported → 400; `slots` → joined detail.
-* Region: absent → no region predicate; each closed-vocabulary region filters
-  in PostgreSQL; unknown value → 400.
 * Encounter record: absent → `encounters: null`; present with slots → slot rows;
   present with no slots, if producer data permits it → an empty slot list with
   its provenance. Neither absence state means encounters are impossible.

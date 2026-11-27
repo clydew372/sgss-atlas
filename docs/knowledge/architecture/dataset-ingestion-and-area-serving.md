@@ -113,11 +113,6 @@ The dataset and area data routes are:
 
 * `GET /api/datasets` — all imported identity records, without facts or counts.
   `?published=true` requests only the publication pointer's identity per hack.
-* `GET /api/areas?dataset_id=<uuid>&hack=<hack>[&region=<region>]` — area id,
-  ROM name, and region for one explicitly scoped dataset; `region` is a database
-  filter. `fields=encounter_presence` additionally requests `has_encounters`,
-  calculated by ordinary or Headbutt slot existence. Zero-share slots count; a
-  table marker without slots does not.
 * `GET /api/areas/{id}?dataset_id=<uuid>&hack=<hack>&fields=slots` — exact ROM
   zone name, map members, tagged location/encounter states, area provenance,
   `encounters`, and `headbutt_encounters`. Ordinary `encounters` is `null` when
@@ -131,8 +126,11 @@ The dataset and area data routes are:
   a producer image without pinned descriptions (only the two retail V1.05
   images have them).
 * `GET /api/locations?dataset_id=<uuid>&hack=<hack>` — all canonical page
-  summaries and raw-zone metadata/presence for the selected dataset. It omits
-  detailed source provenance and slot payloads.
+  summaries and raw-zone metadata/presence for the selected dataset. Each zone's
+  `has_encounters` is ordinary or Headbutt slot existence: zero-share slots
+  count, a table marker without slots does not. It omits detailed source
+  provenance and slot payloads, and is the only area listing; there is no
+  separate `GET /api/areas` list.
 * `GET /api/locations/{page_id}?dataset_id=<uuid>&hack=<hack>&revision_id=<decimal-u64>&fields=slots`
   — one pinned page, every section/membership, and each page-member zone's
   independent exact-area encounter payload.
@@ -146,8 +144,8 @@ backfilled with invented v9 state. API paths do not fall through to the static
 HTML service. Each data request is one SQL statement, so it reads one snapshot
 without an explicit transaction. Area detail, the location index and page detail
 assemble their nested JSON document in PostgreSQL with set-based subqueries,
-and the handler forwards that text unchanged; flat lists travel as rows, which
-the row protocol carries more cheaply. No
+and the handler forwards that text unchanged; the flat dataset list travels as
+rows. No
 database access occurs inside page, section, area, or slot loops, and slots are
 never joined through section membership.
 

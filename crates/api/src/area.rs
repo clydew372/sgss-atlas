@@ -15,11 +15,9 @@ use axum::extract::{Path, Query, State};
 use axum::http::header;
 use serde::{Deserialize, Serialize};
 use sgss_api::DatasetId;
-use sgss_data::model::{Hack, Region};
-use sgss_data::scalars::AreaId;
+use sgss_data::model::Hack;
 use sqlx::postgres::PgArguments;
 use sqlx::query::QueryAs;
-use sqlx::types::Json as SqlJson;
 use sqlx::{PgPool, Postgres};
 
 use super::AppState;
@@ -32,19 +30,6 @@ pub(super) mod location;
 pub(super) struct DatasetListQuery {
     /// Restrict results to the server-owned publication pointer.
     published: Option<bool>,
-}
-
-/// Query parameters for the dataset-scoped area list.
-#[derive(Debug, Deserialize)]
-pub(super) struct AreaListQuery {
-    /// Exact dataset row returned by `/api/datasets`.
-    dataset_id: Option<DatasetId>,
-    /// Hack selection, checked against the selected dataset identity.
-    hack: Option<Hack>,
-    /// Optional producer region filter.
-    region: Option<Region>,
-    /// `encounter_presence` adds each area's slot presence.
-    fields: Option<String>,
 }
 
 /// Query parameters for one area's detail.
@@ -195,27 +180,6 @@ pub(super) async fn list_datasets(
     Ok(Json(DatasetList { datasets }))
 }
 
-/// One area available in the selected dataset.
-#[derive(Debug, Serialize)]
-struct AreaListItem {
-    /// Zone-table area identity.
-    id: AreaId,
-    /// Place-name retained from the ROM.
-    rom_name: String,
-    /// Producer region classification.
-    region: Region,
-    /// Whether one or more encounter slots were published, when requested.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    has_encounters: Option<bool>,
-}
-
-/// Area list response.
-#[derive(Debug, Serialize)]
-pub(super) struct AreaList {
-    /// Matching areas; the service does not promise an order.
-    areas: Vec<AreaListItem>,
-}
-
 /// Expand to whether area `a` has at least one ordinary or Headbutt slot: the `has_encounters` contract.
 macro_rules! area_has_slots_sql {
     () => {
@@ -229,76 +193,6 @@ macro_rules! area_has_slots_sql {
     };
 }
 use area_has_slots_sql;
-
-/// Areas of dataset `$1` in region `$3` when not NULL, with slot presence when `$2`.
-///
-/// The left join keeps one NULL area row for a dataset with no matching area.
-/// Typed columns travel as JSON scalars so serde applies the producer spellings.
-const AREA_LIST_SQL: &str = concat!(
-    "SELECT d.hack, to_json(a.area_id), a.rom_name, to_json(a.region), CASE WHEN $2 THEN ",
-    area_has_slots_sql!(),
-    " END
-     FROM datasets d
-     LEFT JOIN areas a ON a.dataset_id = d.id AND ($3::text IS NULL OR a.region = $3)
-     WHERE d.id = $1"
-);
-
-/// One area-list row: the dataset hack, then area columns that are NULL on the marker row.
-type AreaListRow = (
-    String,
-    Option<SqlJson<AreaId>>,
-    Option<String>,
-    Option<SqlJson<Region>>,
-    Option<bool>,
-);
-
-/// List areas for one explicit dataset/hack pair, filtering the region in SQL.
-///
-/// A flat list travels as rows: building it as one JSON document in PostgreSQL
-/// costs more than the row protocol for this shape.
-pub(super) async fn list_areas(
-    State(state): State<AppState>,
-    query: Result<Query<AreaListQuery>, QueryRejection>,
-) -> Result<Json<AreaList>, ApiError> {
-    let Query(query) = query.map_err(|_| ApiError::BadRequest("invalid area query parameters"))?;
-    let scope = DatasetScope::require(query.dataset_id, query.hack)?;
-    let include_encounter_presence = match query.fields.as_deref() {
-        None => false,
-        Some("encounter_presence") => true,
-        Some(_) => return Err(ApiError::BadRequest("unsupported area fields")),
-    };
-    let rows: Vec<AreaListRow> = sqlx::query_as(AREA_LIST_SQL)
-        .bind(*scope.dataset_id.as_uuid())
-        .bind(include_encounter_presence)
-        .bind(query.region.map(region_text))
-        .fetch_all(state.require_pool()?)
-        .await?;
-    let (hack, ..) = rows
-        .first()
-        .ok_or(ApiError::NotFound("dataset not found"))?;
-    scope.check_hack(hack)?;
-    let areas = rows
-        .into_iter()
-        .filter_map(|(_, id, rom_name, region, has_encounters)| {
-            Some(AreaListItem {
-                id: id?.0,
-                rom_name: rom_name?,
-                region: region?.0,
-                has_encounters,
-            })
-        })
-        .collect();
-    Ok(Json(AreaList { areas }))
-}
-
-/// Return a producer region's SQL spelling without allocating a formatted string.
-const fn region_text(region: Region) -> &'static str {
-    match region {
-        Region::Johto => "johto",
-        Region::Kanto => "kanto",
-        Region::Postgame => "postgame",
-    }
-}
 
 /// Expand to the ROM and canonical identity keys of zone `a`, for inclusion in `json_build_object`.
 macro_rules! zone_json_sql {
@@ -434,9 +328,7 @@ mod tests {
     use uuid::Uuid;
 
     use crate::{AppState, DEFAULT_STATIC_DIR, router};
-    use sgss_data::model::{Hack, Region};
-
-    use super::region_text;
+    use sgss_data::model::Hack;
 
     const VALID_FIXTURE: &str =
         include_str!("../../../../sgss-data/fixtures/dataset-v3/valid.json");
@@ -589,8 +481,8 @@ mod tests {
 
     /// Missing selection intent is a JSON client error even without a database.
     #[tokio::test]
-    async fn area_list_rejects_missing_selection_as_json() {
-        let (status, body) = request("/api/areas").await;
+    async fn area_detail_rejects_missing_selection_as_json() {
+        let (status, body) = request("/api/areas/0?fields=slots").await;
         assert_eq!(status, StatusCode::BAD_REQUEST);
         assert_eq!(
             body,
@@ -638,8 +530,9 @@ mod tests {
 
     /// A malformed dataset UUID is rejected before any pool access.
     #[tokio::test]
-    async fn area_list_rejects_malformed_dataset_id_as_json() {
-        let (status, body) = request("/api/areas?dataset_id=not-a-uuid&hack=sacred_gold").await;
+    async fn area_detail_rejects_malformed_dataset_id_as_json() {
+        let (status, body) =
+            request("/api/areas/0?dataset_id=not-a-uuid&hack=sacred_gold&fields=slots").await;
         assert_eq!(status, StatusCode::BAD_REQUEST);
         assert_eq!(
             body,
@@ -895,25 +788,18 @@ mod tests {
             .bind(*first.dataset_id.as_uuid())
             .execute(pool)
             .await?;
-        let area_list_url = format!(
-            "/api/areas?dataset_id={}&hack={}&fields=encounter_presence",
-            first.dataset_id,
-            first.hack.as_str()
-        );
-        for url in [&index_url, &area_list_url] {
-            let (status, body) = request_with_pool(Some(pool.clone()), url).await;
-            assert_eq!(status, StatusCode::OK);
-            let body = body.ok_or("Headbutt-only presence returned invalid JSON")?;
-            let area = json_field(&body, "areas")?
-                .as_array()
-                .and_then(|areas| {
-                    areas
-                        .iter()
-                        .find(|area| area.get("id").and_then(Value::as_u64) == Some(1))
-                })
-                .ok_or("Headbutt-only fixture area missing")?;
-            assert_eq!(json_field(area, "has_encounters")?, &Value::Bool(true));
-        }
+        let (status, body) = request_with_pool(Some(pool.clone()), &index_url).await;
+        assert_eq!(status, StatusCode::OK);
+        let body = body.ok_or("Headbutt-only presence returned invalid JSON")?;
+        let area = json_field(&body, "areas")?
+            .as_array()
+            .and_then(|areas| {
+                areas
+                    .iter()
+                    .find(|area| area.get("id").and_then(Value::as_u64) == Some(1))
+            })
+            .ok_or("Headbutt-only fixture area missing")?;
+        assert_eq!(json_field(area, "has_encounters")?, &Value::Bool(true));
         sgss_api::importer::import_json(pool, VALID_FIXTURE, "valid.json").await?;
 
         let mut second_document: Value = serde_json::from_str(VALID_FIXTURE)?;
@@ -1043,7 +929,6 @@ mod tests {
 
         for path in [
             "/api/datasets",
-            "/api/areas?dataset_id=00000000-0000-0000-0000-000000000000&hack=sacred_gold",
             "/api/areas/0?dataset_id=00000000-0000-0000-0000-000000000000&hack=sacred_gold&fields=slots",
             "/api/locations?dataset_id=00000000-0000-0000-0000-000000000000&hack=sacred_gold",
             "/api/locations/1?dataset_id=00000000-0000-0000-0000-000000000000&hack=sacred_gold&revision_id=1&fields=slots",
@@ -1059,18 +944,12 @@ mod tests {
         Ok(())
     }
 
-    /// SQL filter spellings and producer hack spellings round-trip through wire decoding.
+    /// Stored hack spellings round-trip through wire decoding.
     #[test]
-    fn enum_database_spellings_round_trip_through_wire_decoding() {
-        for region in [Region::Johto, Region::Kanto, Region::Postgame] {
-            let decoded = serde_json::from_value::<Region>(Value::from(region_text(region)));
-            assert!(matches!(decoded, Ok(decoded) if decoded == region));
-        }
+    fn hack_database_spellings_round_trip_through_wire_decoding() {
         for hack in [Hack::SacredGold, Hack::StormSilver] {
             let decoded = serde_json::from_value::<Hack>(Value::from(hack.as_str()));
             assert!(matches!(decoded, Ok(decoded) if decoded == hack));
         }
-        serde_json::from_value::<Region>(Value::from("Johto"))
-            .expect_err("region spellings are lowercase");
     }
 }

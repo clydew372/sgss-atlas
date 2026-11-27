@@ -58,7 +58,6 @@ pub fn router(state: AppState, static_dir: &PathBuf) -> Router {
         .route("/version", get(|| async { Json(VersionInfo::current()) }))
         .route("/ready", get(ready))
         .route("/datasets", get(area::list_datasets))
-        .route("/areas", get(area::list_areas))
         .route("/areas/{id}", get(area::area_detail))
         .route("/locations", get(area::location::location_index))
         .route("/locations/{page_id}", get(area::location::location_detail))

@@ -60,6 +60,14 @@
   encounters report it in their datatip, and an off-map selection gets a short
   note on the map. R-03 and [Overworld Map](architecture/overworld-map.md)
   record the new layout; desktop and 320 px screenshots of real data checked it.
+* **Area list removed:** `GET /api/areas` (with `region` and
+  `fields=encounter_presence`) is gone. No client called it; the location index
+  already returns every zone with its region and `has_encounters`, so it was a
+  second contract for the same facts
+  ([Interface Information Budget](architecture/interface-information-budget.md)).
+  The parity run differs only on those 30 list URLs, which now get the JSON 404;
+  every other response is JSON-equal. Its route-error tests now target area
+  detail.
 
 ## 2026-10-12
 
