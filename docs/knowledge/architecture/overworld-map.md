@@ -45,9 +45,6 @@ sources:
   - id: krug
     resource: "scope: /mnt/data12/library/books/design/dont-make-me-think/chapters/chapter-03.md sections 1-6"
     title: Don't Make Me Think — Billboard Design 101
-  - id: full-window-reference
-    resource: "scope: /home/clydew372/projects/refs/pkmnmap4/public/main.css lines 1-45,97-116 and public/index.html lines 14-39"
-    title: Full-window map and compact floating controls with light panels
   - id: tidwell-layout
     resource: "scope: /mnt/data12/library/books/design/designing-interfaces/chapters/chapter-04.md lines 137-149,195-215,315-338"
     title: Designing Interfaces — UI regions, Center Stage and Collapsible Panels
@@ -176,9 +173,8 @@ wild encounters without changing selection. Hover reveals the label/action;
 keyboard focus has a separate solid white 3 px cue. Selecting an area choice
 restyles and frames matching visible regions; off-screen keyboard focus also
 pans into view. The map provides one keyboard stop and label per region,
-Enter/Space activation, pressed state, selected-region label, and reduced-motion-aware movement. Wheel zoom is
-enabled while the map is engaged; on narrow opening views it favors a usable
-map height over showing the unreadably small whole image.
+Enter/Space activation, pressed state, selected-region label, and reduced-motion-aware movement. On narrow opening
+views the map favors a usable height over showing the unreadably small whole image.
 Each area renders as one compound Leaflet polygon with even-odd fill/hit
 semantics, excluding hole interiors and retaining disconnected subpaths.
 Ring simplification is disabled so adjacent shared borders cannot diverge
