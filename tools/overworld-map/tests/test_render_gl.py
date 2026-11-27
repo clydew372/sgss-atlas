@@ -13,10 +13,10 @@ class ByteConversionTest(unittest.TestCase):
         np.testing.assert_array_equal(rg.unit_float_to_uchar_clamp(values), [0, 0, 1, 255, 255, 255])
 
     def test_background_survives_display_and_rows_flip_to_top_down(self):
-        scene = np.zeros((rg.CHUNK, rg.CHUNK, 4), np.float16)
+        scene = np.zeros((rg.CHUNK_SIZE, rg.CHUNK_SIZE, 4), np.float16)
         scene[:, :, :3] = rg.background_linear()
         scene[0, :, :3] = 1.0  # GL row 0 is the bottom of the chunk
-        pixels = rg.display_bytes(scene.view(np.uint16), rg.display_table(), np.zeros((rg.CHUNK, rg.CHUNK), np.float32))
+        pixels = rg.display_bytes(scene.view(np.uint16), rg.display_table(), np.zeros((rg.CHUNK_SIZE, rg.CHUNK_SIZE), np.float32))
         self.assertEqual((tuple(pixels[0, 0]), tuple(pixels[-1, 0])), (rg.BACKGROUND_SRGB8, (255, 255, 255)))
 
     def test_dither_stays_below_one_level(self):

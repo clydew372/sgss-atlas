@@ -25,7 +25,7 @@ from PIL import Image
 
 import scene_geometry as sg
 
-CHUNK = 2048
+CHUNK_SIZE = 2048
 BACKGROUND_SRGB8 = (31, 35, 40)
 ATLAS_WIDTH = 4096
 GL_SRGB8_ALPHA8 = 0x8C43
@@ -35,6 +35,7 @@ F32 = np.float32
 
 
 # ---------------------------------------------------------------- Blender colour math
+# Local names follow Blender's C sources so each port can be checked against them line by line.
 
 
 def _bits_to_float(bits: np.ndarray) -> np.ndarray:
@@ -143,41 +144,41 @@ class _Packed:
 
 
 def _pack_textures(images: list[Path]) -> tuple[np.ndarray, dict[Path, tuple[int, int, int, int]]]:
-    unique: dict[str, np.ndarray] = {}
-    digest_of: dict[Path, str] = {}
+    """Shelf-pack each distinct image, tallest first, into one atlas; returns it and each path's (x, y, w, h)."""
+    pixels_by_digest: dict[str, np.ndarray] = {}
+    digest_by_path: dict[Path, str] = {}
     for path in images:
-        data = path.read_bytes()
-        digest = hashlib.sha256(data).hexdigest()
-        digest_of[path] = digest
-        if digest not in unique:
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        digest_by_path[path] = digest
+        if digest not in pixels_by_digest:
             with Image.open(path) as image:
-                unique[digest] = np.asarray(image.convert("RGBA"))
-    order = sorted(unique, key=lambda key: (-unique[key].shape[0], -unique[key].shape[1], key))
+                pixels_by_digest[digest] = np.asarray(image.convert("RGBA"))
+    order = sorted(pixels_by_digest, key=lambda key: (-pixels_by_digest[key].shape[0], -pixels_by_digest[key].shape[1], key))
     placements: dict[str, tuple[int, int, int, int]] = {}
-    x = y = shelf = 0
+    x = y = shelf_height = 0
     for key in order:
-        h, w = unique[key].shape[:2]
+        h, w = pixels_by_digest[key].shape[:2]
         if w > ATLAS_WIDTH:
             raise ValueError(f"texture wider than the atlas: {w}")
         if x + w > ATLAS_WIDTH:
-            x, y, shelf = 0, y + shelf, 0
+            x, y, shelf_height = 0, y + shelf_height, 0
         placements[key] = (x, y, w, h)
-        x, shelf = x + w, max(shelf, h)
-    atlas = np.zeros((max(1, y + shelf), ATLAS_WIDTH, 4), np.uint8)
-    for key, (px, py, w, h) in placements.items():
-        atlas[py : py + h, px : px + w] = unique[key]
-    return atlas, {path: placements[digest] for path, digest in digest_of.items()}
+        x, shelf_height = x + w, max(shelf_height, h)
+    atlas = np.zeros((max(1, y + shelf_height), ATLAS_WIDTH, 4), np.uint8)
+    for key, (left, top, w, h) in placements.items():
+        atlas[top : top + h, left : left + w] = pixels_by_digest[key]
+    return atlas, {path: placements[digest] for path, digest in digest_by_path.items()}
 
 
 def _pack_scene(instances: list[sg.Instance], models: dict[Path, sg.Model]) -> _Packed:
-    images = sorted({m.image for model in models.values() for m in model.materials if m.image is not None})
-    atlas, rects = _pack_textures(images)
+    images = sorted({material.image for model in models.values() for material in model.materials if material.image is not None})
+    atlas, atlas_rects = _pack_textures(images)
     material_rows: list[np.ndarray] = []
     material_base: dict[Path, int] = {}
     for path in sorted(models):
         material_base[path] = len(material_rows)
         for material in models[path].materials:
-            rect = rects[material.image] if material.image is not None else (0, 0, 1, 1)
+            rect = atlas_rects[material.image] if material.image is not None else (0, 0, 1, 1)
             material_rows.append(
                 np.array(
                     [
@@ -194,7 +195,7 @@ def _pack_scene(instances: list[sg.Instance], models: dict[Path, sg.Model]) -> _
     view_direction = np.array([0, sg.COSINE, -sg.SINE], dtype=np.float32)
     forward = -view_direction  # camera +Z (viewinv z axis)
     vertex_blocks, opaque, blended_groups = [], [], []
-    base = 0
+    vertex_base = 0
     for instance_index, instance in enumerate(instances):
         model = models[instance.model]
         positions = (model.positions + instance.offset).astype(np.float32)
@@ -203,31 +204,31 @@ def _pack_scene(instances: list[sg.Instance], models: dict[Path, sg.Model]) -> _
         block[:, 3:5] = model.uvs
         block[:, 5:8] = colors[model.colors]
         vertex_material = np.zeros(len(positions), np.float32)
-        tri_material = model.triangle_materials + material_base[instance.model]
-        vertex_material[model.triangles.reshape(-1)] = np.repeat(tri_material, 3)
+        triangle_material = model.triangle_materials + material_base[instance.model]
+        vertex_material[model.triangles.reshape(-1)] = np.repeat(triangle_material, 3)
         block[:, 8] = vertex_material
         vertex_blocks.append(block)
-        modes = np.array([m.alpha_mode for m in model.materials], np.int32)[model.triangle_materials]
-        triangles = model.triangles + np.uint32(base)
-        opaque.append(triangles[modes != sg.ALPHA_BLEND].reshape(-1))
+        alpha_modes = np.array([material.alpha_mode for material in model.materials], np.int32)[model.triangle_materials]
+        triangles = model.triangles + np.uint32(vertex_base)
+        opaque.append(triangles[alpha_modes != sg.ALPHA_BLEND].reshape(-1))
         # One EEVEE sub-pass per (object, blended material), sorted by origin along the camera axis.
-        sorting_value = float(np.float32(instance.offset.astype(np.float32) @ forward.astype(np.float32)))
+        sort_depth = float(np.float32(instance.offset.astype(np.float32) @ forward.astype(np.float32)))
         for slot, material in enumerate(model.materials):
             if material.alpha_mode != sg.ALPHA_BLEND:
                 continue
             selected = triangles[model.triangle_materials == slot].reshape(-1)
             if len(selected):
-                blended_groups.append((sorting_value, instance_index, slot, selected))
-        base += len(positions)
+                blended_groups.append((sort_depth, instance_index, slot, selected))
+        vertex_base += len(positions)
     vertices = np.concatenate(vertex_blocks)
-    if base > 2**32 - 1:
+    if vertex_base > 2**32 - 1:
         raise ValueError("too many vertices")
     blended_groups.sort(key=lambda group: (group[0], group[1], group[2]))
     depth = vertices[:, 0:3].astype(np.float64) @ view_direction.astype(np.float64)
     return _Packed(
         vertices=vertices,
         opaque=np.concatenate(opaque).astype(np.uint32),
-        blended=np.concatenate([g[3] for g in blended_groups]).astype(np.uint32) if blended_groups else np.zeros(0, np.uint32),
+        blended=np.concatenate([indices for *_, indices in blended_groups]).astype(np.uint32) if blended_groups else np.zeros(0, np.uint32),
         materials=np.stack(material_rows),
         atlas=atlas,
         depth_range=(float(depth.min()) - 16.0, float(depth.max()) + 16.0),
@@ -262,7 +263,7 @@ void main() {
     color = in_color;
     material = int(in_material + 0.5);
 }
-""".replace("@HALF_CHUNK@", str(CHUNK // 2))
+""".replace("@HALF_CHUNK@", str(CHUNK_SIZE // 2))
 
 _SCENE_FRAGMENT = """
 #version 330
@@ -335,7 +336,7 @@ class Renderer:
         table = packed.materials.reshape(len(packed.materials), -1)
         self.materials = ctx.texture((packed.materials.shape[1], len(table)), 4, table.astype(np.float32).tobytes(), dtype="f4")
         self.materials.filter = (moderngl.NEAREST, moderngl.NEAREST)
-        size = (CHUNK, CHUNK)
+        size = (CHUNK_SIZE, CHUNK_SIZE)
         self.combined = ctx.texture(size, 4, dtype="f2")
         self.combined.filter = (moderngl.NEAREST, moderngl.NEAREST)
         self.depth = ctx.depth_texture(size)
@@ -350,7 +351,7 @@ class Renderer:
         self.chunk_origin = _uniform(scene, "chunk_origin")
         self.blended_pass = _uniform(scene, "blended_pass")
 
-    def info(self) -> dict[str, str]:
+    def identity(self) -> dict[str, str]:
         """Renderer identity for the manifest: output bytes depend on the GPU and driver."""
         return {
             "name": "render_gl (OpenGL 3.3 via moderngl, EGL)",
@@ -383,7 +384,7 @@ class Renderer:
             ctx.disable(moderngl.BLEND)
             self.scene_fbo.depth_mask = True
         ctx.disable(moderngl.DEPTH_TEST)
-        return np.frombuffer(self.combined.read(alignment=1), dtype=np.uint16).reshape(CHUNK, CHUNK, 4)
+        return np.frombuffer(self.combined.read(alignment=1), dtype=np.uint16).reshape(CHUNK_SIZE, CHUNK_SIZE, 4)
 
     def release(self) -> None:
         self.ctx.release()
@@ -418,12 +419,12 @@ def render_composite(
     width, height = padded_size
     composite = np.empty((height, width, 3), np.uint8)
     composite[:, :] = BACKGROUND_SRGB8
-    dither = dither_offsets(CHUNK, CHUNK)
+    dither = dither_offsets(CHUNK_SIZE, CHUNK_SIZE)
     table = display_table()
 
     def place(left: int, top: int, scene_bits: np.ndarray) -> None:
-        h = min(CHUNK, layout.image_height - top)
-        w = min(CHUNK, layout.image_width - left)
+        h = min(CHUNK_SIZE, layout.image_height - top)
+        w = min(CHUNK_SIZE, layout.image_width - left)
         composite[top : top + h, left : left + w] = display_bytes(scene_bits, table, dither)[:h, :w]
 
     renderer = Renderer(instances, models, layout.y_offset)
@@ -432,12 +433,12 @@ def render_composite(
         with ThreadPoolExecutor(max_workers=os.cpu_count()) as pool:
             pending = [
                 pool.submit(place, left, top, renderer.render_chunk(left, top))
-                for top in range(0, layout.image_height, CHUNK)
-                for left in range(0, layout.image_width, CHUNK)
+                for top in range(0, layout.image_height, CHUNK_SIZE)
+                for left in range(0, layout.image_width, CHUNK_SIZE)
             ]
             for future in pending:
                 future.result()
-        info = renderer.info()
+        identity = renderer.identity()
     finally:
         renderer.release()
-    return composite, info
+    return composite, identity

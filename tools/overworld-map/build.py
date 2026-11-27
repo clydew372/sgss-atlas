@@ -189,8 +189,8 @@ def render(work: Path, regions_path: Path, max_zoom: int) -> tuple[np.ndarray, i
     (work / "regions.json").write_text(json.dumps(regions, indent=2) + "\n")
     outlines = [{"areaId": region["areaId"], "polygons": region["polygons"]} for region in regions["regions"]]
     regions_path.write_text(pretty_json({"image": regions["image"], "regions": outlines}))
-    composite, renderer_info = render_gl.render_composite(instances, models, layout, padded)
-    return composite, layout.image_height, renderer_info
+    composite, renderer_identity = render_gl.render_composite(instances, models, layout, padded)
+    return composite, layout.image_height, renderer_identity
 
 
 # Composite and pyramid levels for forked workers: set before the pool forks, read-only afterwards,
