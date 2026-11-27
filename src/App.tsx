@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { fetchDatasets, type DatasetIdentity } from "./api";
 import { useAsyncResource } from "./asyncResource";
@@ -7,7 +7,7 @@ import { HACKS, hackName } from "./hacks";
 import { type LocationChoice, type RegionTarget } from "./locationPages";
 import { MemberCharts, PageCharts } from "./pageCharts";
 import { OverworldMap } from "./overworld/OverworldMap";
-import { loadLocationChoices, loadPairedDetail, type PairedDetail } from "./pairedLoads";
+import { loadLocationChoices, loadPairedDetail } from "./pairedLoads";
 
 const EMPTY_DATASETS: readonly DatasetIdentity[] = [];
 const NO_TARGETS: readonly RegionTarget[] = [];
@@ -56,22 +56,11 @@ export function App(): React.JSX.Element {
   const retry = useCallback(() => {
     setRefreshEpoch((current) => current + 1);
   }, []);
-  const datasetKey = JSON.stringify(["datasets", refreshEpoch]);
-  const datasetState = useAsyncResource(
-    datasetKey,
-    useCallback(() => fetchDatasets(), []),
-  );
+  // A new loader per retry refetches everything below it.
+  const datasetState = useAsyncResource(useCallback(() => fetchDatasets(), [refreshEpoch]));
   const datasets = datasetState.kind === "ready" ? datasetState.value : EMPTY_DATASETS;
-  const listKey =
-    datasetState.kind === "ready" && datasets.length > 0
-      ? JSON.stringify([refreshEpoch, datasets.map(({ id, game }) => [id, game.hack])])
-      : null;
   const locationState = useAsyncResource(
-    listKey,
-    useCallback(
-      () => (listKey === null ? null : loadLocationChoices(datasets)),
-      [datasets, listKey],
-    ),
+    useMemo(() => (datasets.length === 0 ? null : () => loadLocationChoices(datasets)), [datasets]),
   );
   const locationsReady = locationState.kind === "ready";
   const loadedLocations = locationState.kind === "ready" ? locationState.value : null;
@@ -81,13 +70,8 @@ export function App(): React.JSX.Element {
   useEffect(() => {
     if (locationsReady) setSelectedKey(choice?.key ?? "");
   }, [locationsReady, choice?.key]);
-  const detailKey = choice === null ? null : JSON.stringify([listKey, choice.key]);
-  const detailState = useAsyncResource<PairedDetail>(
-    detailKey,
-    useCallback(
-      () => (choice === null || detailKey === null ? null : loadPairedDetail(choice)),
-      [choice, detailKey],
-    ),
+  const detailState = useAsyncResource(
+    useMemo(() => (choice === null ? null : () => loadPairedDetail(choice)), [choice]),
   );
   const titleCounts = new Map<string, number>();
   for (const candidate of choices) {
