@@ -4,7 +4,7 @@ title: R-02 Area Encounter Data Vertical Slice
 description: Atlas validates producer-attested datasets, publishes the area/encounter projection, and compares the two published hacks in independent location/floor charts.
 tags: [requirement, data, api, accessibility]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
+generated: { by: oh-my-pi/anthropic-claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 sources:
   - id: user-requirement
     resource: "scope: implementation requirement in the current Atlas development session; outside this repository"
@@ -38,11 +38,6 @@ without pooling source-zone data or inventing identities. Source provenance
 remains inspectable through the scoped API. ROM extraction and schema ownership
 remain with `sgss-data`.
 
-The detailed persistence, HTTP, and consumer boundaries live in the
-[ingestion and serving architecture](../architecture/dataset-ingestion-and-area-serving.md);
-the [area encounter model](../models/area-encounters.md) partitions the cases
-used to derive verification.
-
 # Oracle
 
 The producer's supported parser and full-document attester are the acceptance
@@ -65,7 +60,7 @@ behavior. The architecture records producer-origin and measurement limits.
 | AC-6 | Missing publication/page/member/table, published-empty data, zero-share slots, failures, retries, and late responses retain distinct behavior; retry refreshes publication and index, and stale responses cannot replace the current selection. | API fixtures and running-browser state transitions. |
 | AC-7 | The browser uses the published pair and flat Area selector; page-level content and each visible floor/range render as independent encounter tables, with floor/range headings above rather than inside their tables, while source-member facts and provenance remain distinct. | Compare selector and rendered rows with scoped APIs; exercise floor grouping, external headings, repeated table headers, labeled horizontal scroll regions, page states, and keyboard navigation in the running browser. |
 | AC-8 | Atlas has no competing ROM extraction/schema owner; imports use the sibling `sgss-data` producer. | Workspace and command review. |
-| AC-9 | Area and canonical page detail query counts are bounded independently of slot count; area detail meets its repeatably checked local p95 budget, and page detail has a documented 150 ms local target. | Query-count instrumentation; the [area API attestation](../computations/bench-area-api-attestation.md) measures area detail repeatably. Page detail has only a one-time producer-schema-v9 local observation (42.20 ms), not a repeatable benchmark; producer-schema-v10/v11 and deployment performance remain unverified. |
+| AC-9 | Area and canonical page detail query counts are bounded independently of slot count; area detail meets its repeatably checked local p95 budget, and page detail has a documented 150 ms local target. | Query-count review; the [area API attestation](../computations/bench-area-api-attestation.md) measures area detail repeatably. The [Performance Budget](../architecture/performance-budget.md) records page detail's one-time observation and what remains unmeasured. |
 | AC-10 | Imported schema-v10/v11 Headbutt records and provenance remain dataset/member scoped; the browser presents published A/B/C groups as rows in the general wild encounter table, without adding shares or classifying trees as normal/special. Group A and B rows name their group in the Location cell; a published v11 special-tree location replaces the Group C label and separates Group C rows whose text differs between hacks. | Compare imported and served Headbutt facts, special-tree location, and provenance with producer input; exercise the group labels, the Group C label omission, group-specific species, levels, shares, and tree-count-free labels on the running browser. |
 
 # Correctness boundaries
@@ -100,5 +95,6 @@ The served slice includes ordinary encounters and the producer's separate
 Headbutt family; it still excludes items, events, evolutions, trainers, tutors,
 and breeding. The overworld map and tables are coordinated presentation views
 over this slice; see [R-03](r03-overworld-map.md) for period filtering and complete
-comparison. They do not add encounter occurrence identities or appearance-flag changes. The architecture concept records
-presentation details and evidence.
+comparison. They do not add encounter occurrence identities or appearance-flag
+changes. [Location Table Formatting](../architecture/location-table-formatting.md)
+records presentation details.

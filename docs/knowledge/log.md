@@ -126,6 +126,12 @@
   defers thresholds to the Performance Budget, and restates retry as loader
   replacement. The budget's Testability no longer claims data routes pin their
   key set or that query plans are tested; only `/api/version` pins its keys.
+* **R-02 defers to its owners:** The requirement repeated its Start here
+  pointers to the serving architecture and model, and AC-9's evidence restated
+  the page-detail observation the Performance Budget owns. AC-9 evidence now
+  says query counts are reviewed, since no test instruments them, and links
+  the budget; the scope note names Location Table Formatting instead of "the
+  architecture concept". Criterion IDs and obligations are unchanged.
 
 ## 2026-10-12
 
