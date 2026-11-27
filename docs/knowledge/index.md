@@ -1,5 +1,7 @@
 ---
-okf_version: "0.2"
+okf_version: "0.3"
+title: SGSS Atlas
+description: Requirements, architecture, decisions and runbooks for the Sacred Gold and Storm Silver encounter viewer; use it to change, verify or operate Atlas.
 ---
 
 # SGSS Atlas — Knowledge Bundle

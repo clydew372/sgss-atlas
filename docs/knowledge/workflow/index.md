@@ -33,4 +33,4 @@ evidence expected at completion.
 * [Definition of Done](definition-of-done.md) — completion evidence by change class, linked to the project gate and release contract.
 * [Reference-First Work](reference-reading.md) — select and read applicable source chapters.
 * [Defect Taxonomy](defect-taxonomy.md) — classify escaped defects and inform future obligations.
-* [Bundle Policy](okf-policy.md) — concept ownership, progressive discovery, provenance, and the limits of project validation beyond OKF v0.2.
+* [Bundle Policy](okf-policy.md) — Project rules for what OKF v0.3 leaves open — resource forms, type vocabulary, trust and lifecycle, index and log roles, and maintenance checks.

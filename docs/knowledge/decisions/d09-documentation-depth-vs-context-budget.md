@@ -7,8 +7,8 @@ status: draft
 generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
 sources:
   - id: okf
-    resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md
-    title: OKF v0.2 concepts and progressive-disclosure indexes
+    resource: https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md
+    title: OKF concepts and progressive-disclosure indexes
   - id: policy
     resource: ../workflow/okf-policy.md
     title: Project concept ownership and discovery review

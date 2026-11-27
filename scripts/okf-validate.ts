@@ -1,5 +1,5 @@
 /**
- * Validate the SGSS Atlas knowledge bundle against OKF v0.2 §11 and project
+ * Validate the SGSS Atlas knowledge bundle against OKF v0.3 §11 and project
  * rules in `docs/knowledge/workflow/okf-policy.md`. Exit code 0 means valid; 1
  * means violations were reported. This deterministic check runs in the verify
  * gate and pre-commit hook.
@@ -19,7 +19,10 @@ const RESERVED: Record<string, true> = { "index.md": true, "log.md": true };
 /** Actor syntax from OKF §7. */
 const ACTOR = /^(?:oh-my-pi|human|process):?\/?[A-Za-z0-9._-]+$/;
 
-/** ISO 8601 instant with an explicit UTC offset (OKF §5). */
+/**
+ * RFC 3339 date-time with an explicit offset. OKF v0.3 §5 also admits a bare
+ * date; the project requires the date-time form so timestamps compare exactly.
+ */
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 
 /** Date heading syntax for `log.md` (OKF §9). */
@@ -226,6 +229,23 @@ function validateConcept(file: string, text: string, out: Violation[]): void {
     checkActor(entry, `verified[${String(index)}]`, file, out);
   }
 
+  const supersededBy = at(parsed, "superseded_by");
+  if (supersededBy !== undefined && supersededBy !== null) {
+    if (status !== "deprecated") {
+      out.push({
+        file,
+        message: "superseded_by is meaningful only with status: deprecated (OKF §5.4)",
+      });
+    }
+    const target = isFilledText(supersededBy) ? classifyTarget(file, supersededBy) : undefined;
+    if (target?.kind !== "path" || !existsSync(target.path)) {
+      out.push({
+        file,
+        message: `superseded_by does not resolve to a bundle file: ${JSON.stringify(supersededBy)}`,
+      });
+    }
+  }
+
   const staleAfter = at(parsed, "stale_after");
   if (staleAfter !== undefined && (!isFilledText(staleAfter) || !INSTANT.test(staleAfter))) {
     out.push({ file, message: "stale_after is not an ISO 8601 instant with an offset" });
@@ -267,8 +287,8 @@ function validateIndex(file: string, text: string, out: Violation[]): void {
     const split = splitFrontmatter(text);
     const parsed = split === undefined ? undefined : (parseYaml(split.frontmatter) as unknown);
     const version = at(parsed, "okf_version");
-    if (String(version) !== "0.2") {
-      out.push({ file, message: 'bundle-root index.md must declare okf_version: "0.2"' });
+    if (String(version) !== "0.3") {
+      out.push({ file, message: 'bundle-root index.md must declare okf_version: "0.3"' });
     }
   }
 

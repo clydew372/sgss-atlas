@@ -9,7 +9,7 @@ generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
 
 ## Winner
 
-The format boundary wins: OKF v0.2 concepts with frontmatter live only under `docs/knowledge/`, while `AGENTS.md`, `.omp/skills/`, `.omp/rules/`, `.omp/hooks/`, and `.omp/agents/` use their own harness formats. Mixing the two would make each unreadable to its own consumer — validators, TTSR rules, and hooks parse their native shapes, not OKF frontmatter.
+The format boundary wins: OKF concepts with frontmatter live only under `docs/knowledge/`, while `AGENTS.md`, `.omp/skills/`, `.omp/rules/`, `.omp/hooks/`, and `.omp/agents/` use their own harness formats. Mixing the two would make each unreadable to its own consumer — validators, TTSR rules, and hooks parse their native shapes, not OKF frontmatter.
 
 ## How the loser's purpose survives
 

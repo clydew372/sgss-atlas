@@ -93,6 +93,13 @@
   anchor pointed at a renamed heading; d21's field-camera path and the system
   concept's brief path no longer resolved (the camera file moved, the brief is
   gone and now says so).
+* **OKF v0.3:** The bundle declares `okf_version: "0.3"` with a bundle title
+  and description, and the validator requires it. d17 names d23 in
+  `superseded_by`; the validator rejects `superseded_by` without
+  `status: deprecated` or with an unresolvable target. Bundle Policy cites the
+  relocated specification and records v0.3's equal path forms, out-of-bundle
+  paths as external, deprecated stubs for moved concepts, and that a rewrite
+  after human review voids the human-reviewed tier.
 
 ## 2026-10-12
 

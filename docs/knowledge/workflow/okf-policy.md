@@ -1,21 +1,22 @@
 ---
 type: Workflow
 title: Bundle Policy
-description: The decisions OKF v0.2 leaves open, fixed for this project.
+description: Project rules for what OKF v0.3 leaves open — resource forms, type vocabulary, trust and lifecycle, index and log roles, and maintenance checks.
 tags: [workflow, okf, knowledge]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
+generated: { by: oh-my-pi/anthropic-claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 sources:
   - id: okf-spec
-    resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md
-    title: Open Knowledge Format v0.2 specification
+    resource: https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md
+    title: Open Knowledge Format v0.3 specification
 ---
 
 # Where the bundle lives
 
 `docs/knowledge/`, committed with the repository. The bundle root
-`index.md` declares `okf_version: "0.2"`. Harness artifacts are linked from
-concepts, never given frontmatter.
+`index.md` declares `okf_version: "0.3"` with the bundle `title` and
+`description` (OKF §8.1). Harness artifacts are linked from concepts, never
+given frontmatter ([d19](../decisions/d19-knowledge-format-boundary.md)).
 
 The repository [README](../../../README.md) and tool READMEs are native entry
 points: introduce the project or tool, then link to the authoritative concept.
@@ -32,14 +33,20 @@ The [changelog](../../../CHANGELOG.md) records user-visible changes; bundle
 
 # Resource forms
 
-`resource`, `sources[].resource`, and body links take one of OKF §6.2's forms.
-The validator resolves the two that name a file in this repository and fails
-when the file is missing:
+`resource`, `sources[].resource`, `superseded_by`, and body links take one of
+OKF §6's forms. The validator resolves the two that name a file in this
+repository and fails when the file is missing:
 
 * **absolute URL** — reachable by anyone, for example the specification above.
   Not fetched: validation is offline and deterministic.
 * **Bundle-root path**, beginning with `/` — resolved from `docs/knowledge/`, not the machine filesystem. For example, `/requirements/r02-area-encounters.md` names a concept in the bundle.
 * **Relative path** — resolved from the directory of the citing concept. It may point within the bundle or leave it to another repository file; for example, `../../../AGENTS.md` from `docs/knowledge/workflow/okf-policy.md` reaches the repository-root file. Both forms are checked for existence.
+
+OKF v0.3 treats both in-bundle forms as equal; prefer relative paths, which
+the bundle already uses. A relative path that leaves `docs/knowledge/` is
+*external* to an OKF consumer, which will not read it from disk; the project
+validator still checks that it exists in this repository, so implementation
+citations cannot silently rot.
 
 An absolute URL is external and is not fetched. A source outside the repository
 without a followable repository path uses a scope descriptor in OKF §5.1 form:
@@ -78,7 +85,10 @@ the validator additionally enforces these type-specific requirements:
 | `Reference Audit` | The coverage matrix header row |
 
 The validator checks metadata presence, actor/time syntax, headings, selected
-body text, and repository path existence. Its actor regex currently accepts
+body text, `superseded_by` placement and target, and repository path existence.
+Timestamps must use the RFC 3339 date-time form with an offset; OKF also
+admits a bare date, but date-times compare `verified` against `generated`
+exactly. Its actor regex currently accepts
 `oh-my-pi/<version>`, `human:<id>`, and `process:<id>`, not every producer name
 allowed by OKF §7. This is a tooling limitation, not a narrower OKF standard.
 It does not assess claim truth, source authority, or the human meaning of a
@@ -93,10 +103,18 @@ evidence only.
 value; use it for concepts that have not been accepted as stable. `stable`
 means the concept is intended to be relied on, but a decision's resolution
 remains project guidance until superseded as described in that decision.
-`deprecated` preserves a superseded concept for history and links. Follow the
+`deprecated` preserves a retired concept for history and links; when another
+concept replaces it, `superseded_by` names that concept (OKF §5.4). To move or
+rename a concept, leave a short deprecated stub at the old path with
+`superseded_by` pointing at the new one, so existing links keep working. Follow the
 outcomes in [Decisions](../decisions/) unless recording a superseding decision;
 do not infer human approval from a status label. The validator does not restrict
 the status vocabulary or enforce transitions.
+
+Only a verification event at or after `generated.at` counts (OKF §5.3). An
+agent's meaningful rewrite of a human-verified concept therefore drops it out
+of the human-reviewed tier; keep the old `verified` entry as history and ask
+for a fresh review rather than moving its timestamp.
 
 The validator checks that `stable` has at least one syntactically valid
 `verified` entry and validates actor/time shape. It does not prove that a human
