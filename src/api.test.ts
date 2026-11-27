@@ -1,11 +1,6 @@
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
-import type { DatasetIdentity } from "./api";
 import { ApiError, fetchArea, fetchDatasets, fetchLocation, fetchLocations } from "./api";
-
-const sg: DatasetIdentity = {
-  id: "sacred-gold-dataset",
-  game: { hack: "sacred_gold", hack_version: "1.05" },
-};
+import { sg } from "./fixtures.test";
 
 afterEach(() => {
   mock.restore();
@@ -27,9 +22,9 @@ describe("request scope", () => {
     await fetchArea(7, sg);
     expect(requestedUrls(fetchSpy)).toEqual([
       "/api/datasets?published=true",
-      "/api/locations?dataset_id=sacred-gold-dataset&hack=sacred_gold",
-      "/api/locations/10?dataset_id=sacred-gold-dataset&hack=sacred_gold&revision_id=18446744073709551615&fields=slots",
-      "/api/areas/7?dataset_id=sacred-gold-dataset&hack=sacred_gold&fields=slots",
+      "/api/locations?dataset_id=sacred_gold&hack=sacred_gold",
+      "/api/locations/10?dataset_id=sacred_gold&hack=sacred_gold&revision_id=18446744073709551615&fields=slots",
+      "/api/areas/7?dataset_id=sacred_gold&hack=sacred_gold&fields=slots",
     ]);
   });
 });

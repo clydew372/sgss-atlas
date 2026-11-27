@@ -1,66 +1,69 @@
-import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
-import type { DatasetIdentity, LocationAreaSummary, LocationSummary } from "./api";
+import { afterEach, expect, mock, spyOn, test } from "bun:test";
 import { ApiError } from "./api";
-import type { LocationChoice } from "./locationPages";
-import { failureMessage, loadPairedDetail } from "./pairedLoads";
+import { detail, page, sg, ss, zone } from "./fixtures.test";
+import { failureMessage, loadLocationChoices, loadPairedDetail } from "./pairedLoads";
 
-const sg: DatasetIdentity = {
-  id: "sacred-gold-dataset",
-  game: { hack: "sacred_gold", hack_version: "1" },
-};
-
-const zone: LocationAreaSummary = {
-  id: 7,
-  rom_name: "Route 7",
-  region: "johto",
-  rom_map: { matrix_member: 1, event_member: 2 },
-  location_identity: { status: "unresolved", reason: "no canonical page" },
-  encounter_source: { status: "table", inspection: { status: "complete" } },
-  has_encounters: true,
-};
-
-const zoneChoice: LocationChoice = { kind: "zone", key: "zone-7", area: zone, datasets: [sg] };
-
-const place: LocationSummary = {
-  page_id: 10,
-  revision_id: "123",
-  canonical_title: "Route 2",
-  permalink: "https://bulbapedia.bulbagarden.net/wiki/Route_2",
-  area_ids: [],
-  sections: [],
-};
-
-const pageChoice: LocationChoice = { kind: "page", key: "page-10", page: place, datasets: [sg] };
-
-function respondWith(body: unknown, status = 200): void {
-  spyOn(globalThis, "fetch").mockResolvedValue(Response.json(body, { status }));
+/** Answer each request from `routes` by its path and hack; anything else is a 404. */
+function serve(routes: Record<string, unknown>): void {
+  const answer = (input: RequestInfo | URL): Promise<Response> => {
+    const url = new URL(input instanceof Request ? input.url : input, "http://atlas");
+    const body = routes[`${url.pathname} ${url.searchParams.get("hack") ?? ""}`];
+    return Promise.resolve(
+      body === undefined
+        ? Response.json({ error: "page not found" }, { status: 404 })
+        : Response.json(body),
+    );
+  };
+  spyOn(globalThis, "fetch").mockImplementation(answer as typeof fetch);
 }
 
 afterEach(() => {
   mock.restore();
 });
 
-describe("paired detail loads", () => {
-  test("loads a zone into one group", async () => {
-    respondWith({ area: zone, encounters: null, headbutt_encounters: null });
-    const paired = await loadPairedDetail(zoneChoice);
-    expect(paired.kind).toBe("zone");
-    if (paired.kind === "zone") {
-      expect(paired.group.entries.map(({ detail }) => detail.area.id)).toEqual([7]);
-    }
-  });
+test("location choices merge every hack's index", async () => {
+  const index = { pages: [page({ area_ids: [1] })], areas: [zone(1)] };
+  serve({ "/api/locations sacred_gold": index, "/api/locations storm_silver": index });
+  const { choices, regionTargets } = await loadLocationChoices([sg, ss]);
+  expect(choices.map(({ datasets }) => datasets)).toEqual([[sg, ss]]);
+  expect(regionTargets).toEqual([
+    { areaId: 1, label: "Route 2", choiceKey: choices[0]?.key ?? "" },
+  ]);
+});
 
-  test("loads a page into grouped sections", async () => {
-    respondWith({ page: place, areas: [] });
-    const paired = await loadPairedDetail(pageChoice);
-    expect(paired.kind).toBe("page");
+test("a choice loads each hack's detail into one group", async () => {
+  serve({
+    "/api/areas/1 sacred_gold": detail(zone(1)),
+    "/api/areas/1 storm_silver": detail(zone(1)),
+    "/api/locations/10 sacred_gold": { page: page(), areas: [detail(zone(1))] },
   });
+  const zoneDetail = await loadPairedDetail({
+    kind: "zone",
+    key: "z",
+    area: zone(1),
+    datasets: [sg, ss],
+  });
+  expect(
+    zoneDetail.kind === "zone" && zoneDetail.group.entries.map(({ dataset }) => dataset.id),
+  ).toEqual(["sacred_gold", "storm_silver"]);
+  const pageDetail = await loadPairedDetail({
+    kind: "page",
+    key: "p",
+    page: page(),
+    datasets: [sg],
+  });
+  expect(pageDetail.kind === "page" && pageDetail.groups.pageLevel.length).toBe(1);
+});
 
-  test("a failure names the hack it came from", async () => {
-    respondWith({ error: "page not found" }, 404);
-    const error = await loadPairedDetail(pageChoice).catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(ApiError);
-    expect(failureMessage(error)).toBe("Sacred Gold: page not found");
-    expect(failureMessage(new TypeError("offline"))).toBe("The request could not be completed.");
-  });
+test("a failure names the hack it came from", async () => {
+  serve({ "/api/locations/10 sacred_gold": { page: page(), areas: [] } });
+  const error = await loadPairedDetail({
+    kind: "page",
+    key: "p",
+    page: page(),
+    datasets: [sg, ss],
+  }).catch((caught: unknown) => caught);
+  expect(error).toBeInstanceOf(ApiError);
+  expect(failureMessage(error)).toBe("Storm Silver: page not found");
+  expect(failureMessage(new TypeError("offline"))).toBe("The request could not be completed.");
 });
