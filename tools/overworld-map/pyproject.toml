@@ -30,15 +30,16 @@ skip-magic-trailing-comma = true
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "PERF", "NPY", "PL"]
-ignore = [
-    "PLR2004", # binary layouts are parsed at fixed offsets; each literal cites its source structure inline
-]
+# Binary layouts are parsed at fixed offsets, and each literal cites its
+# source structure in a comment, so magic-value comparisons are expected.
+ignore = ["PLR2004"]
 
 [tool.ruff.lint.isort]
 split-on-trailing-comma = false
 
 [tool.ruff.lint.per-file-ignores]
-"vulture_allowlist.py" = ["B018"] # vulture's allowlist format is bare attribute expressions
+# Vulture's allowlist format is bare attribute expressions.
+"vulture_allowlist.py" = ["B018"]
 
 [tool.basedpyright]
 pythonVersion = "3.12"
