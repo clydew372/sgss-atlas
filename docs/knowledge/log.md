@@ -86,6 +86,13 @@
   supersedes d17; the encoding computation concept is deleted, the prototype is
   deprecated history, and the budget, d12, d13, d15, the hot-path rule and the
   reference audit name the served-path area-detail attestation instead.
+* **Docs drift sweep:** d18 and d12 described lint levels from before the
+  guideline lint table: the cargo group is now `warn` with the gate's
+  `-D warnings` making it fatal, and `multiple_crate_versions` is a plain
+  `allow`. The map architecture referred to a removed game-cell legend; a log
+  anchor pointed at a renamed heading; d21's field-camera path and the system
+  concept's brief path no longer resolved (the camera file moved, the brief is
+  gone and now says so).
 
 ## 2026-10-12
 
@@ -246,7 +253,7 @@
   indexes disable it. No original ROM font/window assets, sound, event markers,
   tile recoloring, producer, API, schema or encounter-table format changes.
   Recorded each visual/interaction choice and alternatives in the
-  [map architecture](architecture/overworld-map.md#game-inspired-exploration-chrome);
+  [map architecture](architecture/overworld-map.md#minimal-map-chrome);
   R-03 AC-10–AC-12 supply the observable criteria.
   Built and served the real frontend through Axum with existing paired
   publications. Desktop 1440×900 smoke proved Night and closed-detail retention

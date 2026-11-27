@@ -11,7 +11,7 @@ sources:
     title: Interactive overworld map, overworld regions only, choose Bulbapedia images or custom renders
     author: human:clydew372
   - id: field-camera
-    resource: "scope: HGSS decompilation on the authoring workstation; /mnt/data12/projects/pokemon-source/hgss/pokemon_gs/src/field/field_camera.dat preset 0"
+    resource: "scope: HGSS decompilation on the authoring workstation; /mnt/data12/projects/pokemon-source/hgss/pokemon_gs_VER20090723_2/src/field/field_camera.dat preset 0"
     title: Default field camera (angle X -0x229e, perspective)
   - id: archive-parity
     resource: "scope: byte comparison of retail and hack NitroFS archives in the 2026-10-07 research spike; no durable source artifact"

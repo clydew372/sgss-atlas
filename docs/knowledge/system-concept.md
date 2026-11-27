@@ -7,7 +7,7 @@ status: draft
 generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
 sources:
   - id: system-concept-block
-    resource: "scope: original project brief on the authoring workstation; outside this repository at /home/clydew372/projects/prompt.txt"
+    resource: "scope: original project brief on the authoring workstation; formerly outside this repository at /home/clydew372/projects/prompt.txt; no longer present there as of 2026-11-27 and no relocated copy is known"
     title: Original system concept and project objective
     author: human:clydew372
   - id: course-spec

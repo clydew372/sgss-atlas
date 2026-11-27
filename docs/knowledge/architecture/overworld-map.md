@@ -308,7 +308,7 @@ for Day may share a row even if Night differs, and selected levels cannot
 borrow another period. Published zero survives; all-day methods remain
 labelled All day in selected views.
 No matching rows is publication-scoped feedback, not in-game unavailability.
-The game-cell legend likewise describes published rows, not vanilla availability.
+The per-game cell labels likewise describe published rows, not vanilla availability.
 Compare restores the existing full-period projection and equal-rate colspans.
 
 R-03 AC-7–AC-9 and the [time-view model](../models/area-encounters.md#map-linked-time-view)
