@@ -15,16 +15,34 @@ from ndspy.rom import NintendoDSRom
 ZONE_COUNT = 540
 ZONE_RECORD_BYTES = 24
 MATRIX_PATH = "a/0/4/1"
+AREA_DATA_PATH = "a/0/4/2"
 AREA_BUILD_PATH = "a/0/4/3"
+MAP_TEXTURE_PATH = "a/0/4/4"
+LAND_DATA_PATH = "a/0/6/5"
+BUILDING_MODEL_PATH = "a/0/4/0"
+BUILDING_TEXTURE_PATH = "a/0/7/0"
 # Zone of the matrix's border filler cells (mountains, forest, sea edges).
 ZONE_ID_EVERYWHERE = 0
 # Matrix map-member value of an empty cell; such cells are skipped (README "Rebuild").
 EMPTY_MAP_MEMBER = 0xFFFF
+BUILDING_RECORD_BYTES = 48
+# Model id of an unused building slot in a land-data record.
+EMPTY_BUILDING_MODEL = 0xFFFFFFFF
 # Ground SRT animations (ARC_GROUND_ANM, area_ground_anime/ground_anm.narc) and
 # VRAM-transfer texture animations (ARC_FIELD_TRANS_ANIME, data/fldtanime.narc).
 GROUND_ANIMATION_PATH = "a/1/4/0"
 TEXTURE_TRANSFER_PATH = "a/1/3/9"
-ARCHIVE_PATHS = ("a/0/4/1", "a/0/6/5", "a/0/4/2", "a/0/4/3", "a/0/4/4", "a/0/4/0", "a/0/7/0", GROUND_ANIMATION_PATH, TEXTURE_TRANSFER_PATH)
+ARCHIVE_PATHS = (
+    MATRIX_PATH,
+    LAND_DATA_PATH,
+    AREA_DATA_PATH,
+    AREA_BUILD_PATH,
+    MAP_TEXTURE_PATH,
+    BUILDING_MODEL_PATH,
+    BUILDING_TEXTURE_PATH,
+    GROUND_ANIMATION_PATH,
+    TEXTURE_TRANSFER_PATH,
+)
 # The shoreline is drawn by two field animations that fieldmap.c steps once per
 # frame from map setup (FieldAnimeMain, then G3dAnime_Main). Unanimated, the
 # swave_p wave strip sits at the identity texture offset, which the game never
@@ -59,6 +77,7 @@ SRT_ELEMENT_STEP_MASK = 0xC0000000
 FX_ONE = 4096
 TRANSFER_RECORD_BYTES = 52
 TRANSFER_NAME_BYTES = 16
+RESOURCE_NAME_BYTES = 16
 TRANSFER_TABLE_ENTRIES = 18
 TRANSFER_END_CODE = 0xFF
 MAPTYPE_SHIFT = 8
@@ -82,19 +101,19 @@ def narc_members(rom: NintendoDSRom, path: str) -> list[bytes]:
 
 
 def locate_zone_table(arm9: bytes, matrix_member_count: int) -> int:
+    """ARM9 offset of the one word-aligned run of ZONE_COUNT plausible zone records."""
     matches = []
     for offset in range(0, len(arm9) - ZONE_COUNT * ZONE_RECORD_BYTES + 1, 4):
-        plausible = True
         for index in range(ZONE_COUNT):
             base = offset + index * ZONE_RECORD_BYTES
             wild_table_id = arm9[base]
-            if (wild_table_id != 0xFF and wild_table_id >= 142) or arm9[base + 1] >= 106 or u16(arm9, base + 4) >= matrix_member_count:
-                plausible = False
+            is_wild_table_valid = wild_table_id == 0xFF or wild_table_id < 142
+            if not is_wild_table_valid or arm9[base + 1] >= 106 or u16(arm9, base + 4) >= matrix_member_count:
                 break
-        if plausible:
+        else:
             matches.append(offset)
     if len(matches) != 1:
-        raise ValueError(f"zone table shape must have one match; found {len(matches)} at {[hex(v) for v in matches]}")
+        raise ValueError(f"zone table shape must have one match; found {len(matches)} at {[hex(match) for match in matches]}")
     return matches[0]
 
 
@@ -102,14 +121,14 @@ def zone_records(arm9: bytes, offset: int) -> list[dict]:
     records = []
     for area_id in range(ZONE_COUNT):
         base = offset + area_id * ZONE_RECORD_BYTES
-        flags = u32(arm9, base + 20)
+        map_type_id = (u32(arm9, base + 20) >> MAPTYPE_SHIFT) & MAPTYPE_MASK
         records.append(
             {
                 "areaId": area_id,
                 "areaDataId": arm9[base + 1],
                 "matrixId": u16(arm9, base + 4),
-                "mapTypeId": (flags >> MAPTYPE_SHIFT) & MAPTYPE_MASK,
-                "mapType": MAPTYPE_NAMES.get((flags >> MAPTYPE_SHIFT) & MAPTYPE_MASK, "unknown"),
+                "mapTypeId": map_type_id,
+                "mapType": MAPTYPE_NAMES.get(map_type_id, "unknown"),
             }
         )
     return records
@@ -167,19 +186,18 @@ def read_land(land: bytes) -> tuple[list[dict], bytes]:
         raise ValueError("land-data map model exceeds member bounds")
     building_at = 16 + bgs_len + permissions_len
     buildings = []
-    if buildings_len % 48 != 0:
-        raise ValueError(f"building table length {buildings_len} is not a multiple of 48")
-    for index in range(buildings_len // 48):
-        record = land[building_at + index * 48 : building_at + (index + 1) * 48]
+    if buildings_len % BUILDING_RECORD_BYTES != 0:
+        raise ValueError(f"building table length {buildings_len} is not a multiple of {BUILDING_RECORD_BYTES}")
+    for index in range(buildings_len // BUILDING_RECORD_BYTES):
+        record_at = building_at + index * BUILDING_RECORD_BYTES
+        record = land[record_at : record_at + BUILDING_RECORD_BYTES]
         model_id = u32(record, 0)
-        x = struct.unpack_from("<i", record, 4)[0] / 4096
-        y = struct.unpack_from("<i", record, 8)[0] / 4096
-        z = struct.unpack_from("<i", record, 12)[0] / 4096
+        position = [struct.unpack_from("<i", record, offset)[0] / FX_ONE for offset in (4, 8, 12)]
         rotations = [struct.unpack_from("<i", record, offset)[0] for offset in (16, 20, 24)]
         if any(rotations):
             raise ValueError(f"building record {index}: land-data rotation is non-zero {rotations}; map3d_object.c sets RotateFlg FALSE")
-        scales = [u32(record, offset) / 4096.0 for offset in (28, 32, 36)]
-        buildings.append({"modelId": model_id, "positionTiles": [x, y, z], "scale": scales})
+        scales = [u32(record, offset) / FX_ONE for offset in (28, 32, 36)]
+        buildings.append({"modelId": model_id, "positionTiles": position, "scale": scales})
     return buildings, model
 
 
@@ -198,12 +216,13 @@ def locate_u16_array(arm9: bytes, values: tuple[int, ...], label: str) -> int:
 
 def nitro_dict(data: bytes, base: int) -> list[tuple[str, int]]:
     """Return (name, entry offset) pairs of an NNSG3dResDict at `base`."""
-    count, entry_offset = data[base + 1], u16(data, base + 6)
-    unit, name_offset = u16(data, base + entry_offset), u16(data, base + entry_offset + 2)
+    count, entries_at = data[base + 1], base + u16(data, base + 6)
+    entry_bytes, names_at = u16(data, entries_at), entries_at + u16(data, entries_at + 2)
     entries = []
     for index in range(count):
-        name_at = base + entry_offset + name_offset + index * 16
-        entries.append((data[name_at : name_at + 16].rstrip(b"\0").decode("ascii"), base + entry_offset + 4 + index * unit))
+        name_at = names_at + index * RESOURCE_NAME_BYTES
+        name = data[name_at : name_at + RESOURCE_NAME_BYTES].rstrip(b"\0").decode("ascii")
+        entries.append((name, entries_at + 4 + index * entry_bytes))
     return entries
 
 
@@ -218,7 +237,9 @@ def map_model_materials(nsbmd: bytes, label: str) -> tuple[int, list[str]]:
     if len(models) != 1:
         raise ValueError(f"{label}: expected one model, found {len(models)}")
     model = block + u32(nsbmd, models[0][1])
-    return nsbmd[model + 0x16], [name for name, _ in nitro_dict(nsbmd, model + u32(nsbmd, model + 8) + 4)]
+    texture_matrix_mode = nsbmd[model + 0x16]
+    materials_at = model + u32(nsbmd, model + 8)
+    return texture_matrix_mode, [name for name, _ in nitro_dict(nsbmd, materials_at + 4)]
 
 
 def texture_entries(btx: bytes, label: str) -> dict[str, dict]:
@@ -297,17 +318,16 @@ def texture_transfers(members: list[bytes], frame: int) -> list[dict]:
 def apply_texture_transfers(pack: bytes, pack_id: int, members: list[bytes], transfers: list[dict]) -> bytes:
     """Overwrite texels as the VRAM transfer does: same-named texture, same size, palette untouched."""
     patched = bytearray(pack)
-    textures = texture_entries(pack, f"a/0/4/4 member {pack_id}")
+    textures = texture_entries(pack, f"{MAP_TEXTURE_PATH} member {pack_id}")
     for transfer in transfers:
         target = textures.get(transfer["texture"])
         if target is None:
             continue
         source = transfer["source"]
-        if (target["width"], target["height"], target["format"]) != (source["width"], source["height"], source["format"]) or target[
-            "format"
-        ] != TEXTURE_FORMAT_PALETTE16:
+        same_shape = all(target[key] == source[key] for key in ("width", "height", "format"))
+        if not same_shape or target["format"] != TEXTURE_FORMAT_PALETTE16:
             raise ValueError(
-                f"a/0/4/4 member {pack_id}: {transfer['texture']} does not match transfer texture {source['name']} "
+                f"{MAP_TEXTURE_PATH} member {pack_id}: {transfer['texture']} does not match transfer texture {source['name']} "
                 "as a same-size palette16 texture"
             )
         size = target["width"] * target["height"] // 2
@@ -462,7 +482,7 @@ def write_archive_parity(inputs: RomInputs, work: Path) -> None:
 
 
 def prepare_animation_inputs(inputs: RomInputs, matrix: MatrixInputs, work: Path) -> AnimationInputs:
-    area_members = inputs.archives["a/0/4/2"]
+    area_members = inputs.archives[AREA_DATA_PATH]
     ground_members = inputs.archives[GROUND_ANIMATION_PATH]
     transfer_members = inputs.archives[TEXTURE_TRANSFER_PATH]
     transfers = texture_transfers(transfer_members, FIELD_ANIMATION_FRAME)
@@ -497,14 +517,13 @@ def prepare_animation_inputs(inputs: RomInputs, matrix: MatrixInputs, work: Path
 
 
 def require_ground_animation_binding(map_model: bytes, member_id: int, srt_materials: list[str]) -> None:
-    matrix_mode, materials = map_model_materials(map_model, f"a/0/6/5 member {member_id} map model")
+    label = f"{LAND_DATA_PATH} member {member_id}"
+    matrix_mode, materials = map_model_materials(map_model, f"{label} map model")
     if matrix_mode != TEXTURE_MATRIX_MODE_MAYA:
-        raise ValueError(f"a/0/6/5 member {member_id}: model texMtxMode {matrix_mode} is not Maya; the SRT offset mapping assumes Maya")
+        raise ValueError(f"{label}: model texMtxMode {matrix_mode} is not Maya; the SRT offset mapping assumes Maya")
     # CSTM_NNS_G3dAnmObjInit (ground_anime.c) binds SRT entry i to material i, not by name.
     if materials[: len(srt_materials)] != srt_materials:
-        raise ValueError(
-            f"a/0/6/5 member {member_id}: materials {materials[: len(srt_materials)]} do not start with the SRT entries {srt_materials}"
-        )
+        raise ValueError(f"{label}: materials {materials[: len(srt_materials)]} do not start with the SRT entries {srt_materials}")
 
 
 def extract_building_specs(
@@ -512,7 +531,8 @@ def extract_building_specs(
 ) -> tuple[list[dict], set[tuple[int, int]], list[dict]]:
     archives = inputs.archives
     area_data_id = cell["areaDataId"]
-    model_set = u16(archives["a/0/4/2"][area_data_id], 0)
+    model_set = u16(archives[AREA_DATA_PATH][area_data_id], 0)
+    # An area's building textures share its model-set id.
     building_pack_id = model_set
     member_id = cell["mapMember"]
     allowed_models = area_models[model_set]
@@ -521,7 +541,7 @@ def extract_building_specs(
     building_specs = []
     for building in buildings:
         source_model_id = building["modelId"]
-        if source_model_id == 0xFFFFFFFF:
+        if source_model_id == EMPTY_BUILDING_MODEL:
             continue
         model_id = source_model_id if source_model_id in allowed_models else 0
         if model_id != source_model_id:
@@ -536,11 +556,11 @@ def extract_building_specs(
                     "renderedModelId": model_id,
                 }
             )
-        if model_id >= len(archives["a/0/4/0"]):
+        if model_id >= len(archives[BUILDING_MODEL_PATH]):
             raise ValueError(f"land member {member_id}: invalid building model {model_id}")
-        building_model_path = write_member(extracted / "building-models", model_id, archives["a/0/4/0"][model_id], ".nsbmd")
+        building_model_path = write_member(extracted / "building-models", model_id, archives[BUILDING_MODEL_PATH][model_id], ".nsbmd")
         building_texture_path = write_member(
-            extracted / "building-textures", building_pack_id, archives["a/0/7/0"][building_pack_id], ".nsbtx"
+            extracted / "building-textures", building_pack_id, archives[BUILDING_TEXTURE_PATH][building_pack_id], ".nsbtx"
         )
         building_pairs.add((model_id, building_pack_id))
         building_specs.append(
@@ -557,11 +577,11 @@ def extract_building_specs(
 
 def extract_matrix_cells(inputs: RomInputs, matrix: MatrixInputs, animation: AnimationInputs, work: Path) -> CellExtraction:
     archives = inputs.archives
-    area_members = archives["a/0/4/2"]
+    area_members = archives[AREA_DATA_PATH]
     area_build_members = archives[AREA_BUILD_PATH]
-    map_textures = archives["a/0/4/4"]
-    building_textures = archives["a/0/7/0"]
-    land_members = archives["a/0/6/5"]
+    map_textures = archives[MAP_TEXTURE_PATH]
+    building_textures = archives[BUILDING_TEXTURE_PATH]
+    land_members = archives[LAND_DATA_PATH]
     transfer_members = archives[TEXTURE_TRANSFER_PATH]
     extracted = work / "inputs"
     scene_cells: list[dict] = []
@@ -573,9 +593,9 @@ def extract_matrix_cells(inputs: RomInputs, matrix: MatrixInputs, animation: Ani
 
     for z in range(matrix.height):
         for x in range(matrix.width):
-            i = z * matrix.width + x
-            zone_id = matrix.zones[i]
-            member_id = matrix.map_members[i]
+            cell_index = z * matrix.width + x
+            zone_id = matrix.zones[cell_index]
+            member_id = matrix.map_members[cell_index]
             if member_id == EMPTY_MAP_MEMBER:
                 continue
             zone = inputs.records[zone_id]
@@ -604,7 +624,7 @@ def extract_matrix_cells(inputs: RomInputs, matrix: MatrixInputs, animation: Ani
                 "x": x,
                 "z": z,
                 "zoneId": zone_id,
-                "height": matrix.heights[i],
+                "height": matrix.heights[cell_index],
                 "mapMember": member_id,
                 "areaDataId": area_data_id,
                 "groundAnimation": ground_animation,
@@ -677,12 +697,13 @@ def write_extraction_reports(work: Path, excluded: dict[int, str], substitutions
 
 
 def ordered_regions(regions: dict[int, dict]) -> list[dict]:
-    regions_out = []
+    """Regions by area id, each with its cells in row-major matrix order."""
+    ordered = []
     for area_id in sorted(regions):
         region = regions[area_id]
         region["cells"].sort(key=lambda cell: (cell["z"], cell["x"]))
-        regions_out.append(region)
-    return regions_out
+        ordered.append(region)
+    return ordered
 
 
 def write_regions_json(work: Path, inputs: RomInputs, matrix: MatrixInputs, regions: list[dict], max_native_zoom: int) -> None:
