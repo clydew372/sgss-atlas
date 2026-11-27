@@ -31,7 +31,7 @@ recorded reason is a review finding.
 
 | Optimization | What preserves it |
 | --- | --- |
-| Bulk query instead of per-row | Each data request is one statement; area detail, the location index and page detail build their JSON document in PostgreSQL with set-based subqueries, and handlers never query inside slot/member loops |
+| Bulk query instead of per-row | Each data request is one statement; area detail, the location index and page detail build their JSON document in PostgreSQL with set-based subqueries and forward it unchanged, and handlers never query inside slot/member loops |
 | Index-only scans where the projection/index permits | Responses avoid incidental storage/layout promises; the explicit API contract, not observed database row order, owns any ordering guarantee |
 | Batch import writes | The importer binds each dataset section once as JSONB and expands it with one set-based statement inside one transaction; the hot-path rule forbids a database call in a record loop |
 | Serving precomputed geometry | Overworld region outlines and map tiles are generated offline (`tools/overworld-map/`) and served as static files; no request computes geometry |

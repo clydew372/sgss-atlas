@@ -148,8 +148,9 @@ JSON 404 responses. Location reads on history without a v9 catalog return 503
 backfilled with invented v9 state. API paths do not fall through to the static
 HTML service. Each data request is one SQL statement, so it reads one snapshot
 without an explicit transaction. Area detail, the location index and page detail
-assemble their nested JSON document in PostgreSQL with set-based subqueries;
-flat lists travel as rows, which the row protocol carries more cheaply. No
+assemble their nested JSON document in PostgreSQL with set-based subqueries,
+and the handler forwards that text unchanged; flat lists travel as rows, which
+the row protocol carries more cheaply. No
 database access occurs inside page, section, area, or slot loops, and slots are
 never joined through section membership.
 

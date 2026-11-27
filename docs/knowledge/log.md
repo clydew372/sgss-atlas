@@ -32,6 +32,13 @@
   4.1 ms, lists unchanged. Out-of-range ROM members, which the schema's CHECK
   constraints already exclude, are no longer re-validated in Rust; the
   pre-v9 503 is now proven through the routes in the lifecycle test.
+* **Forwarded JSON:** Detail handlers now send PostgreSQL's JSON text as the
+  body instead of decoding it into Rust views and re-encoding it. Over the
+  2,793 parity requests every response is JSON-equal to the previous release
+  (536 area details differ only in slot order, as recorded above); bodies grow
+  9–15% from PostgreSQL's separator spacing. Median latency against the
+  previous release: area detail 1.8 to 0.42 ms, location index 22.9 to 4.1 ms,
+  page detail 5.4 to 2.5 ms.
 
 ## 2026-10-12
 

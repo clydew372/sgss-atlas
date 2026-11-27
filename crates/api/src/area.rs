@@ -1,9 +1,9 @@
 //! Dataset, area and canonical location HTTP handlers.
 //!
-//! Each read is one SQL statement that assembles the response document in
-//! PostgreSQL, next to the facts that select its status: the dataset's hack and
-//! whether the selected zones carry the v9 canonical columns. Rust decodes the
-//! document into the typed views below, which define the wire contract.
+//! Each read is one SQL statement. Nested responses are assembled as JSON text in
+//! PostgreSQL, next to the facts that select their status: the dataset's hack
+//! and whether the selected zones carry the v9 canonical columns. The handler
+//! forwards that text unchanged, so no document is decoded only to be re-encoded.
 #![expect(
     clippy::map_err_ignore,
     reason = "rejections map to fixed, client-safe errors"
@@ -12,16 +12,11 @@
 use axum::Json;
 use axum::extract::rejection::{PathRejection, QueryRejection};
 use axum::extract::{Path, Query, State};
-use serde::de::DeserializeOwned;
+use axum::http::header;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use sgss_api::DatasetId;
-use sgss_data::model::{EncounterSource, Hack, LocationIdentity, Region};
-use sgss_data::provenance::FieldOrigin;
-use sgss_data::scalars::{
-    AreaId, FormId, HeadbuttGroup, HeadbuttSlotIndex, HeadbuttTreeCount, Level, Nullable,
-    RateBasisPoints, SlotIndex, SpeciesId, TreeLocation,
-};
+use sgss_data::model::{Hack, Region};
+use sgss_data::scalars::AreaId;
 use sqlx::postgres::PgArguments;
 use sqlx::query::QueryAs;
 use sqlx::types::Json as SqlJson;
@@ -91,22 +86,22 @@ impl DatasetScope {
 }
 
 /// One scoped read: the stored dataset hack, whether the selected zones carry
-/// v9 canonical columns, and the document (NULL when the requested item is absent).
-type ScopedRow<T> = (String, bool, Option<SqlJson<T>>);
+/// v9 canonical columns, and the JSON document (NULL when the item is absent).
+type ScopedRow = (String, bool, Option<String>);
+
+/// A JSON response body assembled by PostgreSQL.
+type JsonText = ([(header::HeaderName, &'static str); 1], String);
 
 /// Run a scoped read and map its row to the response or a deliberate error.
 ///
 /// Errors are checked in contract order: unknown dataset (404), hack mismatch
 /// (400), pre-v9 history (503), then a missing item (404 with `missing`).
-async fn read_scoped<T>(
+async fn read_scoped(
     pool: &PgPool,
-    query: QueryAs<'static, Postgres, ScopedRow<T>, PgArguments>,
+    query: QueryAs<'static, Postgres, ScopedRow, PgArguments>,
     scope: DatasetScope,
     missing: &'static str,
-) -> Result<T, ApiError>
-where
-    T: DeserializeOwned + Send + Unpin + 'static,
-{
+) -> Result<JsonText, ApiError> {
     let (hack, canonical, document) = query
         .fetch_optional(pool)
         .await
@@ -116,9 +111,8 @@ where
     if !canonical {
         return Err(ApiError::CanonicalLocationsUnavailable);
     }
-    document
-        .map(|document| document.0)
-        .ok_or(ApiError::NotFound(missing))
+    let document = document.ok_or(ApiError::NotFound(missing))?;
+    Ok(([(header::CONTENT_TYPE, "application/json")], document))
 }
 
 /// Public producer/game identity returned to a dataset selector.
@@ -309,33 +303,7 @@ const fn region_text(region: Region) -> &'static str {
     }
 }
 
-/// ROM and canonical identity of one zone, shared by the location index and area detail.
-#[derive(Debug, Serialize, Deserialize)]
-struct ZoneView {
-    /// Exact ROM zone identifier.
-    id: AreaId,
-    /// Display name extracted from the ROM.
-    rom_name: String,
-    /// Producer region classification.
-    region: Region,
-    /// Matrix/event resource members selected by the zone.
-    rom_map: RomMapView,
-    /// Tagged canonical identity state, kept separate from the ROM display name.
-    location_identity: LocationIdentity,
-    /// Tagged encounter-table source state.
-    encounter_source: EncounterSource,
-}
-
-/// ROM map resources selected by one zone header.
-#[derive(Debug, Serialize, Deserialize)]
-struct RomMapView {
-    /// ROM matrix archive member.
-    matrix_member: u16,
-    /// ROM event archive member.
-    event_member: u16,
-}
-
-/// Expand to the `ZoneView` keys of area `a`, for inclusion in `json_build_object`.
+/// Expand to the ROM and canonical identity keys of zone `a`, for inclusion in `json_build_object`.
 macro_rules! zone_json_sql {
     () => {
         "'id', a.area_id, 'rom_name', a.rom_name, 'region', a.region,
@@ -354,120 +322,9 @@ macro_rules! zone_is_canonical_sql {
 }
 use zone_is_canonical_sql;
 
-/// One area with source status and provenance attached to its identity.
-#[derive(Debug, Serialize, Deserialize)]
-struct AreaView {
-    /// ROM and canonical zone identity.
-    #[serde(flatten)]
-    zone: ZoneView,
-    /// Full producer provenance for area fact groups.
-    provenance: Vec<FieldOrigin>,
-}
-
-/// One named species/form used by an encounter slot.
-#[derive(Debug, Serialize, Deserialize)]
-struct SpeciesView {
-    /// National Pokédex identity.
-    id: SpeciesId,
-    /// Producer form id; `name` carries the species/form display string.
-    form: FormId,
-    /// Producer species/form display string.
-    name: String,
-    /// Provenance for the displayed name.
-    provenance: Value,
-}
-
-/// One encounter slot exactly as published by the producer.
-#[derive(Debug, Serialize, Deserialize)]
-struct SlotView {
-    /// Source slot identity within its method table.
-    slot: SlotIndex,
-    /// Producer encounter method.
-    method: String,
-    /// Producer time-of-day grouping.
-    time_of_day: String,
-    /// Slot share in integer basis points, not encounter frequency.
-    rate_bp: RateBasisPoints,
-    /// Species and form identity/name.
-    species: SpeciesView,
-    /// Minimum published level.
-    min_level: Level,
-    /// Maximum published level.
-    max_level: Level,
-}
-
-/// One published encounter table and all of its slot facts.
-#[derive(Debug, Serialize, Deserialize)]
-struct EncounterTableView {
-    /// Producer provenance for the slot group.
-    provenance: Value,
-    /// Slots retain their source distinctions; no order is promised.
-    slots: Vec<SlotView>,
-}
-
-/// One area's ROM-derived Headbutt encounters.
-#[derive(Debug, Serialize, Deserialize)]
-struct HeadbuttEncountersView {
-    /// Number of normal trees declared by the ROM.
-    normal_tree_count: HeadbuttTreeCount,
-    /// Number of special trees declared by the ROM.
-    special_tree_count: HeadbuttTreeCount,
-    /// Pinned special-tree description; required and nullable.
-    special_tree_location: Nullable<TreeLocation>,
-    /// Source provenance for the area's Headbutt table.
-    provenance: Value,
-    /// Applicable encounter groups, in producer order.
-    groups: Vec<HeadbuttGroupView>,
-}
-
-/// One applicable Headbutt encounter group.
-#[derive(Debug, Serialize, Deserialize)]
-struct HeadbuttGroupView {
-    /// A, B, or C encounter table identity.
-    group: HeadbuttGroup,
-    /// ROM slot positions in source order.
-    slots: Vec<HeadbuttSlotView>,
-}
-
-/// One slot in a Headbutt group.
-#[derive(Debug, Serialize, Deserialize)]
-struct HeadbuttSlotView {
-    /// Original zero-based position in the six-slot table.
-    slot: HeadbuttSlotIndex,
-    /// Slot share in integer basis points.
-    rate_bp: RateBasisPoints,
-    /// Species identity, display name, and name provenance.
-    species: HeadbuttSpeciesView,
-    /// Lowest encounter level.
-    min_level: Level,
-    /// Highest encounter level.
-    max_level: Level,
-}
-
-/// A Headbutt slot's species and producer name evidence.
-#[derive(Debug, Serialize, Deserialize)]
-struct HeadbuttSpeciesView {
-    /// National Pokédex identifier.
-    id: SpeciesId,
-    /// Dataset display name.
-    name: String,
-    /// Provenance for the displayed name.
-    provenance: Value,
-}
-
-/// Area detail response.
-#[derive(Debug, Serialize, Deserialize)]
-pub(super) struct AreaDetail {
-    /// Area identity and display facts.
-    area: AreaView,
-    /// `null` means no encounter record was published; it does not mean none are
-    /// possible in the game.
-    encounters: Option<EncounterTableView>,
-    /// ROM-derived Headbutt tree counts, groups, and slots; null for pre-v10 data.
-    headbutt_encounters: Option<HeadbuttEncountersView>,
-}
-
-/// Expand to the `AreaDetail` document of area `a`.
+/// Expand to the detail document of area `a`: its identity and provenance,
+/// `encounters` (NULL when no table was published) and `headbutt_encounters`
+/// (NULL before schema v10). Slots come in method, time and slot order.
 macro_rules! area_detail_json_sql {
     () => {
         concat!(
@@ -535,9 +392,9 @@ const AREA_DETAIL_SQL: &str = concat!(
     zone_is_canonical_sql!(),
     ", CASE WHEN ",
     zone_is_canonical_sql!(),
-    " THEN ",
+    " THEN (",
     area_detail_json_sql!(),
-    " END
+    ")::text END
      FROM datasets d
      LEFT JOIN areas a ON a.dataset_id = d.id AND a.area_id = $2
      WHERE d.id = $1"
@@ -548,7 +405,7 @@ pub(super) async fn area_detail(
     State(state): State<AppState>,
     path: Result<Path<String>, PathRejection>,
     query: Result<Query<AreaDetailQuery>, QueryRejection>,
-) -> Result<Json<AreaDetail>, ApiError> {
+) -> Result<JsonText, ApiError> {
     let Path(raw_area_id) = path.map_err(|_| ApiError::BadRequest("invalid area id"))?;
     let area_id = raw_area_id
         .parse::<u16>()
@@ -562,9 +419,7 @@ pub(super) async fn area_detail(
         .bind(*scope.dataset_id.as_uuid())
         .bind(i32::from(area_id));
     let missing = "area not found in selected dataset";
-    Ok(Json(
-        read_scoped(state.require_pool()?, sql, scope, missing).await?,
-    ))
+    read_scoped(state.require_pool()?, sql, scope, missing).await
 }
 
 #[cfg(test)]
