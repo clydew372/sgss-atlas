@@ -18,13 +18,13 @@ sources:
 
 Metrics as attention allocators win: coverage percentages and complexity
 measurements do not establish completeness or justify a change on their own.
-Deterministic attested metrics defend specific invariants ([d17](d17-deterministic-metric-gates-benchmark.md)).
+Attested metrics defend specific budgets on the served path ([d23](d23-real-path-evidence-vs-synthetic-benchmark.md)).
 Separately, complexity lints enabled at deny level can fail the gate; their
 thresholds are review triggers, not a target to optimize toward.
 
 ## How the loser's purpose survives
 
-The metric gate's purpose survives through deterministic attestation. Selected
+The metric gate's purpose survives through attestation of named budgets. Selected
 strict lint limits also require action when exceeded: simplify the design or
 record individually justified relief. Neither a low complexity count nor a
 high coverage percentage is evidence that acceptance criteria are met.

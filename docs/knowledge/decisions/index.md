@@ -23,7 +23,8 @@ When revisiting one, use its enforcement mechanism or record a superseding decis
 * [Memory safety over undefined behaviour](d14-undefined-behaviour-vs-memory-safety.md) - no speed claim justifies unsafe behavior.
 * [Simplicity unless the budget demands complexity](d15-complexity-vs-simplicity.md) - prefer simpler designs until an attested budget shows they fail.
 * [Unrepresentable invalid states over panics](d16-rust-panic-policy.md) - model invalid states with types and errors rather than process-aborting paths.
-* [Allocation counts gate, timing informs](d17-deterministic-metric-gates-benchmark.md) - exact allocation counts gate; timing informs and catches gross regression.
+* [Allocation counts gate, timing informs](d17-deterministic-metric-gates-benchmark.md) - deprecated; superseded by d23.
+* [Real-path evidence over a synthetic benchmark](d23-real-path-evidence-vs-synthetic-benchmark.md) - the synthetic response-encoding benchmark and its allocation gate are retired; response performance is evidenced on the served path. Supersedes d17.
 * [Scoped relief for transitive syn duplication](d18-transitive-duplicate-version-lint.md) - allow only the unresolvable duplicate-version lint while retaining the Cargo lint group.
 
 # Product and team boundaries

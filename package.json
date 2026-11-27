@@ -13,7 +13,6 @@
     "format:check": "biome format .",
     "lint": "eslint . --max-warnings 0",
     "validate:okf": "bun run scripts/okf-validate.ts",
-    "attest:bench": "bun run scripts/bench-attest.ts",
     "bench:areas": "bun run scripts/bench-area-api.ts",
     "gate": "bun run format:check && bun run lint && bun run typecheck && bun test && bun run validate:okf"
   },

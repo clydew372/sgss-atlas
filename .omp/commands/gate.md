@@ -13,7 +13,7 @@ Run whole gate, not only steps expected to pass; report each step's outcome.
 
 The hook invokes [scripts/verify.sh](../../scripts/verify.sh), also invoked
 by CI. That script owns the sequence: Rust format/lint/tests, the TypeScript
-and OKF gate (including Bun tests), encoding attestation, and Python map-builder
+and OKF gate (including Bun tests), and Python map-builder
 format/lint/types/dead-code/tests. Read the executable rather than maintaining
 a second step list here. A clean CI checkout still lacks the sibling producer;
 see [local prerequisites](../../docs/knowledge/workflow/local-development.md#prerequisites).

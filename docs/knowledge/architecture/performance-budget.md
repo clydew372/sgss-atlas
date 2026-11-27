@@ -5,8 +5,8 @@ description: The metric, threshold, and evidence status for each measured hot pa
 tags: [architecture, performance, budget]
 status: draft
 generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
-metric: benchmark-local area-payload encoding allocations/time and area/location-detail HTTP p95 latency
-threshold: "synthetic area-list benchmark: 0 allocations per 200 buffer-encoding calls after warm-up; area detail p95 <= 150 ms is repeatably attested; canonical page detail has a 150 ms local target without a repeatable attester"
+metric: area/location-detail HTTP p95 latency
+threshold: "area detail p95 <= 150 ms is repeatably attested; canonical page detail has a 150 ms local target without a repeatable attester"
 sources:
   - id: pikus-ch12
     resource: "scope: authoring-workstation book library; outside this repository at /mnt/data12/library/books/reference/Fedor G. Pikus - The art of writing efficient programs.pdf"
@@ -15,9 +15,6 @@ sources:
 
 # Choose evidence
 
-* **Synthetic encoder:** [prototype](../prototypes/response-encoding.md) owns
-  comparative numbers; [encoding attestation](../computations/bench-encode-attestation.md)
-  owns the fixed workload and baseline comparison.
 * **Area HTTP latency:** [area attestation](../computations/bench-area-api-attestation.md)
   owns the runnable measurement and historical receipts.
 * **Canonical-page latency:** use the target and limits below; no repeatable
@@ -33,8 +30,6 @@ Everything else is cold and is designed for clarity.
 
 | Component | Metric | Threshold | Tier | Status |
 | --- | --- | --- | --- | --- |
-| Synthetic area-list payload encoder (`crates/bench`) | Heap allocations per 200 calls, over 200 counted calls | 0 after warm-up | Micro-benchmark, attested | Measured in benchmark only; not production HTTP allocation evidence |
-| Synthetic area-list payload encoder (`crates/bench`) | Median encode time, 256 areas | <= 40 µs | Micro-benchmark, attested | Measured in benchmark only |
 | Area-detail query | p95 end-to-end HTTP latency, including JSON parsing | <= 150 ms | `bun run bench:areas`, nearest-rank p95 after 10 warmups over 200 requests | Producer-schema-v9 Sacred Gold zone 122: 8.48 ms; local development binary; producer-schema-v10/v11 and deployment unmeasured |
 | Canonical page detail | p95 end-to-end HTTP latency, full response parsed | 150 ms target; not repeatably attested | One-time local throwaway evaluation; no benchmark command or attester | Producer-schema-v9 Sacred Gold cave page 295251/revision 4554313: 42.20 ms, 212,896 bytes; producer-schema-v10/v11 and deployment unmeasured |
 | Overworld map rebuild (`tools/overworld-map/build.py`) | End-to-end wall time, both ROMs to manifest, workstation (i5-13600K, RTX 4070) | <= 60 s | End-to-end, `/usr/bin/time` around the documented rebuild plus the builder's printed stage receipt | Crisp native rebuild: 20.40 s (2026-10-12; extract 1.8, convert 0.3, render 6.6, tiles/review 11.2, manifest 0.1); earlier EEVEE-parity GL 13.05 s and Blender 551.6 s are historical |
@@ -55,11 +50,11 @@ Everything else is cold and is designed for clarity.
 
 # Enforcement
 
-The encoding thresholds apply to the synthetic benchmark in
-[`Response Encoding`](../prototypes/response-encoding.md), not to the API
-handler's `Json` response serialization. Its allocation count is checked by
-[the encoding attestation](../computations/bench-encode-attestation.md) through
-`scripts/bench-attest.ts`, which runs in the gate. Area-detail p95 is measured
+No performance threshold runs in the commit gate. The synthetic encoding
+benchmark that once did measured code off the response path and was retired by
+[d23](../decisions/d23-real-path-evidence-vs-synthetic-benchmark.md); its
+numbers remain in the [`Response Encoding`](../prototypes/response-encoding.md)
+prototype. Area-detail p95 is measured
 and threshold-checked by the [area API attestation](../computations/bench-area-api-attestation.md)
 through `scripts/bench-area-api.ts`.
 For the area-detail measurement, set `SGSS_DATASET_ID`, `SGSS_HACK`, and
@@ -80,7 +75,6 @@ weakening location naming evidence.
 
 # Testability
 
-The encoding and area-detail thresholds name commands that produce their
-numbers, and their attested rows carry receipt shapes so values cannot be
-improvised. The canonical page-detail target lacks a repeatable computation and
+The area-detail threshold names the command that produces its number, and its
+attested row carries a receipt shape so values cannot be improvised. The canonical page-detail target lacks a repeatable computation and
 must not be described as an attested budget until one exists.

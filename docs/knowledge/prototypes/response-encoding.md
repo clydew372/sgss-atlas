@@ -1,18 +1,23 @@
 ---
 type: Prototype Result
 title: Response Encoding
-description: Measured comparison of three ways to assemble the area-list payload; the result informed the response hot-path design.
+description: Historical comparison of three ways to assemble a synthetic area-list payload; the harness is retired and the response path no longer serializes in Rust.
 tags: [prototype, performance, encoding]
-status: draft
+status: deprecated
 generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
 sources:
   - id: harness
-    resource: ../../../crates/bench/benches/encode.rs
+    resource: "scope: git history; crates/bench/benches/encode.rs before its retirement"
     title: Encoding benchmark harness
-  - id: attestation
-    resource: /computations/bench-encode-attestation.md
-    title: Encoding attestation
+  - id: retirement
+    resource: ../decisions/d23-real-path-evidence-vs-synthetic-benchmark.md
+    title: Real-path evidence over a synthetic benchmark
 ---
+
+Retired by [d23](../decisions/d23-real-path-evidence-vs-synthetic-benchmark.md).
+Every data route now forwards a JSON document assembled by PostgreSQL, so none
+of these Rust encoding strategies is on the response path. The record below is
+kept for its method and numbers.
 
 # Question
 
@@ -66,7 +71,6 @@ production response-encoding path.
 
 # Testability
 
-The attestation reads one JSON receipt and checks benchmark output against its
-baseline. It demonstrates that the measured buffer strategy violates the
-allocation threshold if an allocation-per-call regression is introduced; it
-does not attest the production HTTP serializer.
+While it ran, an attester checked the harness's JSON receipt against a committed
+baseline and failed on an injected allocation-per-call regression. It never
+attested the production HTTP serializer.

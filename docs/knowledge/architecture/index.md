@@ -21,4 +21,4 @@ transitions; [workflow runbooks](../workflow/) own operational commands.
 * [Testability Provisions](testability-provisions.md) - inputs, outputs, reset, and seams architecture concepts must explain; the validator checks heading presence only.
 * [Foreclosure List](foreclosure-list.md) - optimizations preserved or surrendered by the design, and the mechanisms that detect those choices.
 
-* [Performance Budget](performance-budget.md) - metrics, thresholds, and evidence status for each measured hot path; synthetic benchmarks are not production guarantees.
+* [Performance Budget](performance-budget.md) - metrics, thresholds, and evidence status for each measured hot path.

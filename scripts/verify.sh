@@ -17,9 +17,6 @@ cargo test --workspace
 step "typescript and knowledge gate"
 bun run gate
 
-step "benchmark attestation"
-bun run attest:bench
-
 step "python: overworld map builder (format, lint, types, dead code, tests)"
 (
   cd tools/overworld-map

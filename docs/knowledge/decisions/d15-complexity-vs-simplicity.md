@@ -16,14 +16,14 @@ sources:
 
 ## Winner
 
-Simplicity wins by default: when a performance-driven complex design and a simpler one both meet the deterministic budget (allocation counts, d17), the simpler one lands. Strict lint gates exist to keep the tree readable by future sessions, not just fast.
+Simplicity wins by default: when a performance-driven complex design and a simpler one both meet the [performance budget](../architecture/performance-budget.md), the simpler one lands. Strict lint gates exist to keep the tree readable by future sessions, not just fast.
 
 ## How the loser's purpose survives
 
 Complexity's purpose survives by having to pay for itself: performance-driven
 complexity needs evidence that the simpler design misses the relevant budget.
-The encoding attester applies only to its synthetic benchmark, not every API,
-map, or database choice. Selected complexity lints may require refactoring or
+The budget's attested rows cover named components, not every API, map, or
+database choice. Selected complexity lints may require refactoring or
 individually justified relief; their thresholds are not performance evidence.
 
 ## Enforced where

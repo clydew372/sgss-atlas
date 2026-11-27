@@ -78,6 +78,14 @@
   and the `unknown-time-rate` cell that rendered literals the schema rejects.
   R-03 AC-9 and the area encounter model no longer require them. Static markup
   for all 93 location pages is byte-identical.
+* **Encoding benchmark retired:** Removed `crates/bench`, its attester,
+  baseline and measurement scripts, the `attest:bench` gate step and the bench
+  profile. It gated a synthetic `serde_json` area-list encoder that was never
+  on the response path, which now forwards PostgreSQL's JSON and has no area
+  list. [d23](decisions/d23-real-path-evidence-vs-synthetic-benchmark.md)
+  supersedes d17; the encoding computation concept is deleted, the prototype is
+  deprecated history, and the budget, d12, d13, d15, the hot-path rule and the
+  reference audit name the served-path area-detail attestation instead.
 
 ## 2026-10-12
 

@@ -1,5 +1,5 @@
 ---
-description: Hot-path constraints for Rust code on the request and extraction paths, and the attester that enforces the encoding one.
+description: Hot-path constraints for Rust code on the request and extraction paths.
 globs: ["crates/**/*.rs"]
 ---
 
@@ -18,8 +18,8 @@ code must not do.
 - **A string-built SQL statement.** `format!("SELECT … {value}")` is both an
   injection surface and a statement the database cannot cache. Use bind
   parameters, always.
-- **A per-record allocation on a response path.** Encode into a caller-owned
-  buffer; the encoding path is attested at zero allocations per response.
+- **A per-record allocation on a response path.** Forward the JSON document
+  PostgreSQL assembles; do not decode rows into structs only to encode them again.
 - **Per-element dynamic dispatch where a uniform rule exists**, and node-per-element
   traversal where a contiguous pass would do.
 - **Work whose result is discarded**, loop-invariant computation inside the loop,
@@ -29,11 +29,8 @@ code must not do.
 
 ## Enforcement
 
-The encoding path's allocation count is enforced by
-`docs/knowledge/computations/bench-encode-attestation.md` through
-`scripts/bench-attest.ts`, which runs in the gate. Everything else here is
-enforced at review by `.omp/agents/domain-reviewer.md`, which checks the shapes
-above on any change touching the request or extraction paths.
+These shapes are enforced at review by `.omp/agents/domain-reviewer.md`, which
+checks them on any change touching the request or extraction paths.
 
 ## Optimization is its own work item
 

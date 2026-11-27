@@ -33,13 +33,13 @@ CI-enforced check unless the row says so. For completion evidence, use
 | Reference-first work | Every task or delegated slice | Agent directive plus source-selection procedure | `AGENTS.md`; `docs/knowledge/workflow/reference-reading.md` | Every agent |
 | Requirement elicitation | New requirement or vague ask | Skill guidance, loaded on demand | `.omp/skills/requirement-elicitation/SKILL.md` | Main |
 | Test design | Behavior change | Skill guidance, loaded on demand | `.omp/skills/test-design/SKILL.md` | Main |
-| Performance budget | Hot path or performance claim | Skill guidance; only the encoding allocation count is attested in the gate | `.omp/skills/performance-budget/SKILL.md`; `.omp/rules/rust-hot-path.md` | Main |
+| Performance budget | Hot path or performance claim | Skill guidance; no performance metric runs in the gate (d23) | `.omp/skills/performance-budget/SKILL.md`; `.omp/rules/rust-hot-path.md` | Main |
 | Design review | Decision expensive to reverse | Skill guidance, loaded on demand | `.omp/skills/design-review/SKILL.md` | Main |
 | UI work | Screen, map, table, filter, or navigation change | Skill guidance and reviewer role; not automatically run by CI | `.omp/skills/ui-work/SKILL.md`; `.omp/agents/ui-reviewer.md` | Main / reviewer |
 | Release | Course submission, demo, or deployment | Skill and release command checklist; human accepts residual risk | `.omp/skills/release/SKILL.md`; `.omp/commands/release.md` | Main / human |
 | Debt sweep | Iteration boundary, pre-release, or growing smell list | Skill procedure | `.omp/skills/debt-sweep/SKILL.md` | Main |
 | Producer ROM extraction | Parser, layout, or extraction change in sibling `sgss-data` | Extraction skill, applicable to producer work | `.omp/skills/rom-data-extraction/SKILL.md` | Producer owner |
-| Hot-path invariants | Rust change under `crates/` | Rule is review guidance; encoding allocation count has deterministic attestation | `.omp/rules/rust-hot-path.md`; `scripts/bench-attest.ts` | Main / reviewer |
+| Hot-path invariants | Rust change under `crates/` | Rule is review guidance | `.omp/rules/rust-hot-path.md`; `.omp/agents/domain-reviewer.md` | Main / reviewer |
 | Strong types | Rust domain types | Rule guidance; workspace lints enforce language-level restrictions, not domain newtypes | `.omp/rules/rust-strong-types.md`; `Cargo.toml` | Main |
 | TypeScript names | TypeScript declarations | TTSR rule guidance | `.omp/rules/ts-weasel-words.md` | Main |
 | Rust documentation shape | Rust doc comments | TTSR rule guidance | `.omp/rules/rust-doc-shape.md` | Main |

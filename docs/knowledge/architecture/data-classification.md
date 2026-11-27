@@ -40,10 +40,6 @@ data flow, not a claim that every runtime buffer has a classified owner.
 | Connection pool | Shared-for-write | The API process | Every handler, by clone of the pool handle | Process lifetime |
 | Static frontend assets | Read-only | The API process | Every request, by path | Deploy lifetime |
 
-The area-encoding buffer in the benchmark crate is benchmark-local state, not
-the HTTP response buffer or a production API ownership guarantee; see the
-[prototype](../prototypes/response-encoding.md).
-
 # Rules
 
 * `sgss-data` owns ROM-to-dataset extraction. Atlas's offline overworld-map
@@ -55,8 +51,6 @@ the HTTP response buffer or a production API ownership guarantee; see the
 * Shared-for-write is confined to PostgreSQL and the connection pool. No
   in-process mutable global state is added; a new one requires an entry here
   first.
-* The encoding benchmark owns and reuses its local buffer across measured calls;
-  this does not describe a production HTTP response buffer.
 
 # Thread safety
 
@@ -69,5 +63,4 @@ only during its offline asset build.
 
 Read-only data is observed through its API results; database writes are
 transactional during import, while each read is a single statement over one
-snapshot. The encoding-buffer allocation invariant belongs to the
-benchmark attestation, not the serving API.
+snapshot.

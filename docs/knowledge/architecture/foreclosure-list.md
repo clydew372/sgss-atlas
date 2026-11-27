@@ -49,13 +49,12 @@ recorded reason is a review finding.
 Each kept optimization has an evidence path: review the serving and importer
 implementation against the [hot-path rule](../../../.omp/rules/rust-hot-path.md).
 That rule is guidance, not a static gate proving absence of calls in loops.
-The [encoding attestation](../computations/bench-encode-attestation.md) checks
-benchmark-local buffer allocations, not the production HTTP serializer.
 Re-examine given-up choices at each drift audit; preserved opportunities are
 not claims that the query planner selected a particular plan.
 
 # Testability
 
-The kept query and geometry paths can be reviewed in code; the encoding
-allocation invariant is automatically checked by the benchmark attester. These
-checks do not establish end-to-end HTTP response allocation behavior.
+The kept query and geometry paths can be reviewed in code, and area-detail
+latency is measured end to end by the
+[area API attestation](../computations/bench-area-api-attestation.md). No check
+establishes HTTP response allocation behavior.
