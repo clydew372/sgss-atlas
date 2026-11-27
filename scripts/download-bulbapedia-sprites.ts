@@ -7,6 +7,8 @@ import { isArchivesHttpsUrl } from "./bulbagarden-url";
 type ArchivesImage = { url: string; timestamp: string; size: number; sha1: string };
 type Untrusted<T> = Partial<Record<keyof T, unknown>>;
 type SpriteRecord = ReturnType<typeof spriteRecord>;
+/** `retrievedAt` is when the download run that wrote every sprite finished. */
+type SpriteManifest = { retrievedAt: string; sprites: SpriteRecord[] };
 
 const spriteDirectory = join(process.cwd(), "public/pokemon-sprites/bulbagarden");
 const manifestPath = join(spriteDirectory, "manifest.json");
@@ -29,12 +31,11 @@ function filenameOf(speciesId: number): string {
  * The manifest entry; its key order is the manifest's byte layout. The file is
  * `filenameOf(speciesId)`, a base-form 32×32 PNG, so only Archives facts are kept.
  */
-function spriteRecord(speciesId: number, image: ArchivesImage, retrievedAt: string) {
+function spriteRecord(speciesId: number, image: ArchivesImage) {
   return {
     speciesId,
     sourceUrl: image.url,
     sourceTimestamp: image.timestamp,
-    retrievedAt,
     size: image.size,
     sha1: image.sha1,
   };
@@ -78,11 +79,19 @@ function requirePng(bytes: Buffer, expected: ArchivesImage, failure: string): vo
 
 /** The manifest must be exactly what a download would write, and every file must match it. */
 async function checkLocal(): Promise<number> {
-  const manifest: unknown = JSON.parse(await readFile(manifestPath, "utf8"));
-  if (!Array.isArray(manifest) || manifest.length !== speciesCount) {
-    throw new Error(`${manifestPath}: expected ${speciesCount} manifest entries`);
+  const manifest = JSON.parse(
+    await readFile(manifestPath, "utf8"),
+  ) as Untrusted<SpriteManifest> | null;
+  const sprites = manifest?.sprites;
+  if (
+    typeof manifest?.retrievedAt !== "string" ||
+    Object.keys(manifest).length !== 2 ||
+    !Array.isArray(sprites) ||
+    sprites.length !== speciesCount
+  ) {
+    throw new Error(`${manifestPath}: expected retrievedAt and ${speciesCount} sprites`);
   }
-  for (const [index, entry] of (manifest as Untrusted<SpriteRecord>[]).entries()) {
+  for (const [index, entry] of (sprites as Untrusted<SpriteRecord>[]).entries()) {
     const speciesId = index + 1;
     const filename = filenameOf(speciesId);
     const image = requireArchivesImage(
@@ -94,14 +103,13 @@ async function checkLocal(): Promise<number> {
       },
       filename,
     );
-    const expected = { ...spriteRecord(speciesId, image, ""), retrievedAt: entry.retrievedAt };
-    if (JSON.stringify(expected) !== JSON.stringify(entry)) {
+    if (JSON.stringify(spriteRecord(speciesId, image)) !== JSON.stringify(entry)) {
       throw new Error(`${filename}: manifest entry is invalid`);
     }
     const bytes = await readFile(join(spriteDirectory, filename));
     requirePng(bytes, image, `${filename}: local bytes do not match the manifest`);
   }
-  return manifest.length;
+  return sprites.length;
 }
 
 async function archivesRequest<T>(
@@ -152,11 +160,12 @@ async function download(): Promise<number> {
       const bytes = Buffer.from(await archivesRequest(image.url, filename, (r) => r.arrayBuffer()));
       requirePng(bytes, image, `${filename}: download does not match Archives metadata`);
       await writeFile(join(spriteDirectory, filename), bytes);
-      records.push(spriteRecord(speciesId, image, new Date().toISOString()));
+      records.push(spriteRecord(speciesId, image));
       console.info(`Verified ${filename} (${bytes.length} bytes)`);
     }
   }
-  await writeFile(manifestPath, `${JSON.stringify(records, null, 2)}\n`);
+  const manifest: SpriteManifest = { retrievedAt: new Date().toISOString(), sprites: records };
+  await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
   return records.length;
 }
 

@@ -47,4 +47,5 @@ browser.
 `public/pokemon-sprites/bulbagarden/` holds exactly 493 base-form 32×32 PNGs
 matching the manifest's sizes and SHA-1s. Without `--check` the script
 downloads them again from Bulbagarden Archives, verifies them against Archives
-metadata and rewrites the manifest.
+metadata and rewrites the manifest: each sprite's Archives URL, timestamp, size
+and SHA-1, under the time the run finished.
