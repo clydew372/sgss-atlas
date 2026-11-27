@@ -19,7 +19,6 @@ export interface LevelInterval {
 export interface EncounterChartCell {
   readonly rateBp: number;
   readonly levels: readonly LevelInterval[];
-  readonly slots: readonly ChartSlot[];
 }
 
 export interface EncounterChartRow {
@@ -35,11 +34,9 @@ export interface EncounterChart {
   readonly rows: readonly EncounterChartRow[];
 }
 
-type RateCell = Pick<EncounterChartCell, "rateBp" | "levels">;
-
 export interface CombinedEncounterChartRow {
   readonly species: Pick<SlotSpecies, "id" | "form" | "name">;
-  readonly cells: Readonly<Record<string, RateCell | null>>;
+  readonly cells: Readonly<Record<string, EncounterChartCell | null>>;
   readonly games: readonly Hack[];
 }
 
@@ -131,15 +128,6 @@ function compareCharts(
   );
 }
 
-function compareSlots(left: ChartSlot, right: ChartSlot): number {
-  return (
-    compareText(left.time_of_day, right.time_of_day) ||
-    left.slot - right.slot ||
-    left.min_level - right.min_level ||
-    left.max_level - right.max_level
-  );
-}
-
 /** Merge overlapping and adjacent level ranges; gaps stay separate. */
 function levelUnion(slots: readonly ChartSlot[]): LevelInterval[] {
   const ordered = slots
@@ -200,7 +188,6 @@ export function buildEncounterCharts(slots: readonly ChartSlot[]): readonly Enco
                 : {
                     rateBp: cellSlots.reduce((sum, { rate_bp }) => sum + rate_bp, 0),
                     levels: levelUnion(cellSlots),
-                    slots: [...cellSlots].sort(compareSlots),
                   };
             return [time, cell];
           }),
@@ -214,14 +201,14 @@ type RowFacts = Omit<CombinedEncounterChartRow, "games">;
 /** Split a species row wherever its periods' levels differ, so each row has one Levels value. */
 function displayRows(chart: EncounterChart): readonly RowFacts[] {
   return chart.rows.flatMap(({ species: { id, form, name }, cells }) => {
-    const byLevels = new Map<string, Record<string, RateCell | null>>();
+    const byLevels = new Map<string, Record<string, EncounterChartCell | null>>();
     for (const time of chart.times) {
       const cell = cells[time];
       if (cell == null) continue;
       const row = entry(byLevels, formatLevels(cell.levels), () =>
         Object.fromEntries(chart.times.map((key) => [key, null])),
       );
-      row[time] = { rateBp: cell.rateBp, levels: cell.levels };
+      row[time] = cell;
     }
     return [...byLevels.values()].map((rowCells) => ({
       species: { id, form, name },

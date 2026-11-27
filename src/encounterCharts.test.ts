@@ -294,7 +294,6 @@ describe("encounter chart projection for synthetic inputs", () => {
     expect(row?.cells["morning"]?.rateBp).toBe(2500);
     expect(formatBasisPoints(row?.cells["morning"]?.rateBp ?? -1)).toBe("25.00%");
     expect(formatLevels(row?.cells["morning"]?.levels ?? [])).toBe("2, 4–5");
-    expect(row?.cells["morning"]?.slots.map((slot) => slot.slot)).toEqual([1, 2]);
     expect(row?.cells["day"]?.rateBp).toBe(1000);
     expect(formatLevels(row?.cells["day"]?.levels ?? [])).toBe("3");
     expect(row?.cells["night"]).toBeNull();
@@ -375,10 +374,6 @@ describe("encounter chart projection for synthetic inputs", () => {
       "night_fishing",
       "meridian_sound",
     ]);
-    expect(
-      charts.find(({ method }) => methodKey(method) === "meridian_sound")?.rows[0]?.cells["day"]
-        ?.slots,
-    ).toHaveLength(2);
   });
 
   test("separates all-day cells, same-name IDs, forms, and unknown time families", () => {
@@ -458,7 +453,7 @@ describe("encounter chart projection for synthetic inputs", () => {
     ).toBe("1, 100");
   });
 
-  test("sorts charts, cells, and slots deterministically without mutating input", () => {
+  test("sorts charts and cells deterministically without mutating input", () => {
     const unsorted = [
       syntheticSlot({
         slot: 3,
@@ -505,7 +500,7 @@ describe("encounter chart projection for synthetic inputs", () => {
     expect(
       firstProjection.map(({ method, timeFamily }) => `${methodKey(method)}/${timeFamily}`),
     ).toEqual(["grass/split", "a_method/all", "z_method/split"]);
-    expect(chartFor(unsorted, "grass", "split").rows[0]?.cells["night"]?.slots[0]?.slot).toBe(2);
+    expect(chartFor(unsorted, "grass", "split").rows[0]?.cells["night"]?.rateBp).toBe(20);
     expect(buildEncounterCharts([])).toEqual([]);
     expect(
       formatLevels(
