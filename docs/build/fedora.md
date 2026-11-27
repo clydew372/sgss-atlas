@@ -5,8 +5,7 @@ toolchain for linking Rust, rustup, Bun, uv and PostgreSQL 14 or newer.
 
 ## Install the tools
 
-1. Install the system packages. Bun's installer needs `unzip`. Fedora's `uv`
-   package uses the system Python, which the map builder supports.
+1. Install the system packages. Bun's installer needs `unzip`.
 
    ```sh
    sudo dnf install gcc git unzip uv postgresql-server
@@ -20,7 +19,16 @@ toolchain for linking Rust, rustup, Bun, uv and PostgreSQL 14 or newer.
    curl -fsSL https://bun.sh/install | bash
    ```
 
-3. Open a new terminal, so that your `PATH` includes `~/.cargo/bin` and
+3. Install Python 3.14 for the map builder's checks. Its pinned dependencies
+   support Python 3.12 to 3.14, which can be older than Fedora's system
+   Python, and Fedora's `uv` downloads an interpreter only when you ask it
+   to.
+
+   ```sh
+   uv python install 3.14
+   ```
+
+4. Open a new terminal, so that your `PATH` includes `~/.cargo/bin` and
    `~/.bun/bin`.
 
 ## Set up PostgreSQL

@@ -33,7 +33,7 @@ bun run check
 ```
 
 `rustup toolchain install` installs the Rust version and components that
-`rust-toolchain.toml` names. On its first run, `bun run check` also downloads
-a Python interpreter for the map builder's checks. When it passes, continue
-with the [quick start](../../README.md#quick-start) or
+`rust-toolchain.toml` names. If no Python from 3.12 to 3.14 is installed, the
+first `bun run check` has uv download one for the map builder's checks. When it
+passes, continue with the [quick start](../../README.md#quick-start) or
 [Development](../development.md).
