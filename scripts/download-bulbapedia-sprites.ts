@@ -151,13 +151,18 @@ async function resolveBatch(titles: string[]): Promise<ArchivesImage[]> {
 async function download(): Promise<number> {
   await mkdir(spriteDirectory, { recursive: true });
   const records: SpriteRecord[] = [];
-  for (let first = 1; first <= speciesCount; first += batchSize) {
-    const count = Math.min(batchSize, speciesCount + 1 - first);
-    const titles = Array.from({ length: count }, (_, index) => `File:${filenameOf(first + index)}`);
+  for (let firstSpeciesId = 1; firstSpeciesId <= speciesCount; firstSpeciesId += batchSize) {
+    const batchCount = Math.min(batchSize, speciesCount + 1 - firstSpeciesId);
+    const titles = Array.from(
+      { length: batchCount },
+      (_, index) => `File:${filenameOf(firstSpeciesId + index)}`,
+    );
     for (const [index, image] of (await resolveBatch(titles)).entries()) {
-      const speciesId = first + index;
+      const speciesId = firstSpeciesId + index;
       const filename = filenameOf(speciesId);
-      const bytes = Buffer.from(await archivesRequest(image.url, filename, (r) => r.arrayBuffer()));
+      const bytes = Buffer.from(
+        await archivesRequest(image.url, filename, (response) => response.arrayBuffer()),
+      );
       requirePng(bytes, image, `${filename}: download does not match Archives metadata`);
       await writeFile(join(spriteDirectory, filename), bytes);
       records.push(spriteRecord(speciesId, image));
@@ -173,7 +178,7 @@ const mode = process.argv.slice(2).join(" ");
 if (mode !== "" && mode !== "--check") {
   throw new Error("Usage: bun run scripts/download-bulbapedia-sprites.ts [--check]");
 }
-const count = mode === "--check" ? await checkLocal() : await download();
+const spriteCount = mode === "--check" ? await checkLocal() : await download();
 console.info(
-  `${mode === "--check" ? "Verified" : "Downloaded and verified"} ${count} canonical Bulbagarden PNGs.`,
+  `${mode === "--check" ? "Verified" : "Downloaded and verified"} ${spriteCount} canonical Bulbagarden PNGs.`,
 );

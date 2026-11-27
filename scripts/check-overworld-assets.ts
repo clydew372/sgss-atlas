@@ -10,7 +10,8 @@ const { files } = JSON.parse(await readFile(manifestPath, "utf8")) as {
 };
 if (files === undefined) throw new Error(`${manifestPath}: expected a files digest`);
 
-const sha256 = (data: Buffer | string): string => createHash("sha256").update(data).digest("hex");
+const sha256 = (contents: Buffer | string): string =>
+  createHash("sha256").update(contents).digest("hex");
 
 // The build hashes the sha256sum lines of every published file, sorted by repository path.
 const published = [regionsPath];
