@@ -17,8 +17,7 @@ provenance live in the concepts, not in this directory listing.
 * [Change area and encounter behavior](requirements/r02-area-encounters.md) — observable import, API, and paired-browser obligations with their partitions.
 * [Change table presentation](architecture/location-table-formatting.md) — the one uniform table layout, method order, rate cells and sprites, separate from encounter facts.
 * [Change map interaction](requirements/r03-overworld-map.md) — region selection, time filtering, and the header, map and encounter-panel layout.
-* [Rebuild map assets](workflow/overworld-map-assets.md) — offline builder prerequisites, commands, and validation.
-* [Maintain table sprites](workflow/location-table-presentation-assets.md) — Pokémon sprite sources and offline validation, not encounter extraction.
+* [Rebuild map assets or sprites](workflow/presentation-assets.md) — offline builder and sprite commands and their validation.
 * [Change build identity](requirements/r01-version-endpoint.md) — running binary identity and its verification oracle.
 * [Review performance evidence](architecture/performance-budget.md) — metrics, thresholds, measured scope, and attestation links.
 * [Work on the project](workflow/) — work triggers, completion evidence, and required reference reading.

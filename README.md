@@ -13,10 +13,8 @@ Night (initially Day), or All times to see the full period comparison.
   task-oriented routes to requirements, models, architecture, and decisions.
 * [Check a change](docs/knowledge/workflow/definition-of-done.md) —
   completion evidence and the verification command for each kind of change.
-* [Rebuild overworld assets](docs/knowledge/workflow/overworld-map-assets.md) —
+* [Rebuild map assets or sprites](docs/knowledge/workflow/presentation-assets.md) —
   offline tools, ROM inputs, and asset validation.
-* [Maintain encounter-table presentation assets](docs/knowledge/workflow/location-table-presentation-assets.md) —
-  Pokémon sprites and their offline check.
 * [Maintain these docs](docs/knowledge/workflow/okf-policy.md) —
   concept ownership, progressive discovery, source attribution, and validation limits.
 

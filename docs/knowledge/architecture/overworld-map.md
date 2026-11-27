@@ -20,7 +20,7 @@ sources:
 
 The map is read-only presentation. `tools/overworld-map/` is Atlas's only ROM
 reader; the API and importer never open ROMs, and the map owns no names or
-encounter facts. Commands are in the [asset runbook](../workflow/overworld-map-assets.md).
+encounter facts. Commands are in [Presentation Asset Maintenance](../workflow/presentation-assets.md).
 
 `extract.py` takes both ROMs and refuses to continue unless their map/field
 archives and ARM9 zone tables are byte-identical, so one render serves both.
