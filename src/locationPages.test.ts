@@ -1,544 +1,244 @@
 import { describe, expect, test } from "bun:test";
-import type {
-  AreaDetail,
-  DatasetIdentity,
-  EncounterSlot,
-  LocationAreaSummary,
-  LocationIndex,
-  LocationPageDetail,
-  LocationSectionSummary,
-  LocationSummary,
-} from "./api";
-import { buildLocationChoices, buildRegionTargets, groupLocationDetails } from "./locationPages";
+import type { DatasetIdentity, LocationAreaSummary, LocationIndex, LocationSummary } from "./api";
+import { dataset, detail, headbutt, page, section, sg, slot, ss, zone } from "./fixtures.test";
+import {
+  buildLocationChoices,
+  buildRegionTargets,
+  groupLocationDetails,
+  type LocationChoice,
+  type ZoneGroup,
+} from "./locationPages";
 
-const dataset = (hack: "sacred_gold" | "storm_silver", id: string = hack): DatasetIdentity => ({
-  id,
-  game: {
-    hack,
-    hack_version: "1.0",
-  },
+const sg2 = dataset("sacred_gold", "sg-second");
+const unmapped = { status: "unresolved", reason: "no mapping" } as const;
+const mapped = (page_id: number, ...section_ids: number[]) =>
+  ({ status: "mapped", page_id, section_ids }) as const;
+const indexes = (...lists: readonly [DatasetIdentity, LocationIndex][]) =>
+  lists.map(([owner, index]) => ({ dataset: owner, index }));
+const index = (pages: readonly LocationSummary[], areas: readonly LocationAreaSummary[]) => ({
+  pages,
+  areas,
 });
+const owners = ({ datasets }: { readonly datasets: readonly DatasetIdentity[] }) =>
+  datasets.map(({ id }) => id).join("+");
+const summary = (choices: readonly LocationChoice[]) =>
+  choices.map((choice) =>
+    choice.kind === "page"
+      ? [choice.kind, choice.page.canonical_title, choice.page.revision_id, owners(choice)]
+      : [choice.kind, choice.area.rom_name, choice.area.rom_map.matrix_member, owners(choice)],
+  );
 
-const sg = dataset("sacred_gold");
-const ss = dataset("storm_silver");
-const coverage = { status: "verified" as const };
-const map = { matrix_member: 1, event_member: 2 };
-
-function page(overrides: Partial<LocationSummary> = {}): LocationSummary {
-  return {
-    page_id: 10,
-    revision_id: "18446744073709551615",
-    canonical_title: "Route 2",
-    permalink: "https://bulbapedia.bulbagarden.net/wiki/Route_2",
-    area_ids: [],
-    sections: [],
-    ...overrides,
-  };
-}
-
-function area(
-  id: number,
-  options: {
-    name?: string;
-    identity?: LocationAreaSummary["location_identity"];
-    encounterSource?: LocationAreaSummary["encounter_source"];
-    hasEncounters?: boolean;
-    matrix?: number;
-    event?: number;
-  } = {},
-): LocationAreaSummary {
-  return {
-    id,
-    rom_name: options.name ?? `Route ${id}`,
-    region: "johto",
-    rom_map: {
-      matrix_member: options.matrix ?? map.matrix_member,
-      event_member: options.event ?? map.event_member,
-    },
-    location_identity: options.identity ?? { status: "mapped", page_id: 10, section_ids: [] },
-    encounter_source: options.encounterSource ?? {
-      status: "table",
-      inspection: { status: "complete" },
-    },
-    has_encounters: options.hasEncounters ?? true,
-  };
-}
-
-const section = (
-  id: number,
-  path: readonly string[],
-  areaIds: readonly number[],
-): LocationSectionSummary => ({
-  section_id: id,
-  heading_path: path,
-  coverage,
-  guide_scope: { status: "in_scope" },
-  area_ids: areaIds,
-});
-
-const slot = (rate_bp: number): EncounterSlot => ({
-  slot: 0,
-  method: "grass",
-  time_of_day: "morning",
-  rate_bp,
-  species: { id: 25, form: 0, name: "Pikachu" },
-  min_level: 5,
-  max_level: 5,
-});
-
-function detail(
-  areaSummary: LocationAreaSummary,
-  slots: readonly EncounterSlot[] = [slot(1000)],
-): AreaDetail {
-  return {
-    area: { ...areaSummary },
-    encounters: { slots },
-    headbutt_encounters: null,
-  };
-}
-
-function pageDetail(
-  datasetAreas: readonly LocationAreaSummary[],
-  sections: readonly LocationSectionSummary[],
-  pageValue = page({ area_ids: datasetAreas.map(({ id }) => id), sections }),
-): LocationPageDetail {
-  return {
-    page: {
-      ...pageValue,
-      sections,
-    },
-    areas: datasetAreas.map((item) => detail(item)),
-  };
-}
-
-function index(
-  pages: readonly LocationSummary[],
-  areas: readonly LocationAreaSummary[],
-): LocationIndex {
-  return { pages, areas };
-}
-
-describe("canonical location projection", () => {
-  test("keeps eligible page revisions distinct", () => {
-    const firstPage = page({ area_ids: [1] });
-    const secondRevision = page({ revision_id: "18446744073709551614", area_ids: [2] });
-    const goldArea = area(1);
-    const silverArea = area(2);
-    const choices = buildLocationChoices([
-      { dataset: ss, index: index([secondRevision], [silverArea]) },
-      { dataset: sg, index: index([firstPage], [goldArea]) },
-    ]);
-    expect(
-      choices.flatMap((choice) =>
-        choice.kind === "page"
-          ? [[choice.kind, choice.page.revision_id, choice.datasets.map(({ game }) => game.hack)]]
-          : [],
-      ),
-    ).toEqual([
-      ["page", "18446744073709551614", ["storm_silver"]],
-      ["page", "18446744073709551615", ["sacred_gold"]],
+describe("location choices", () => {
+  test("page revisions stay distinct; owners are deduplicated by dataset id", () => {
+    const current = page({ area_ids: [1] });
+    const older = page({ revision_id: "1", area_ids: [1] });
+    const lists = indexes(
+      [sg, index([current], [zone(1)])],
+      [sg2, index([current], [zone(1)])],
+      [sg, index([current], [zone(1)])],
+      [ss, index([older], [zone(1)])],
+    );
+    expect(summary(buildLocationChoices(lists))).toEqual([
+      ["page", "Route 2", "1", "storm_silver"],
+      ["page", "Route 2", "18446744073709551615", "sacred_gold+sg-second"],
     ]);
   });
 
-  test("retains a matching-page owner even when its members have no slots", () => {
-    const choices = buildLocationChoices([
-      { dataset: sg, index: index([page({ area_ids: [1] })], [area(1)]) },
-      { dataset: ss, index: index([page({ area_ids: [2] })], [area(2, { hasEncounters: false })]) },
-    ]);
-    expect(choices.map((choice) => choice.datasets.map(({ game }) => game.hack))).toEqual([
-      ["sacred_gold", "storm_silver"],
-    ]);
-  });
-  test("deduplicates choice owners by dataset ID", () => {
-    const sharedPage = page({ area_ids: [1] });
-    const sharedArea = area(1);
-    const duplicateIndex = {
-      dataset: sg,
-      index: index([sharedPage], [sharedArea]),
-    };
-    const choices = buildLocationChoices([duplicateIndex, duplicateIndex]);
-    const pageChoice = choices.find((choice) => choice.kind === "page");
-    expect(pageChoice?.datasets.map(({ id }) => id)).toEqual([sg.id]);
-
-    const otherGold = dataset("sacred_gold", "sacred-gold-second");
-    const sameHackChoices = buildLocationChoices([
-      duplicateIndex,
-      { dataset: otherGold, index: index([sharedPage], [sharedArea]) },
-    ]);
-    expect(sameHackChoices[0]?.datasets.map(({ id }) => id)).toEqual([sg.id, otherGold.id]);
-
-    const sharedRawZone = area(20, {
-      identity: { status: "unresolved", reason: "unmapped" },
-    });
-    const rawChoices = buildLocationChoices([
-      { dataset: sg, index: index([], [sharedRawZone]) },
-      { dataset: sg, index: index([], [sharedRawZone]) },
-    ]);
-    expect(rawChoices[0]?.datasets.map(({ id }) => id)).toEqual([sg.id]);
-    const sameHackRawChoices = buildLocationChoices([
-      { dataset: sg, index: index([], [sharedRawZone]) },
-      { dataset: otherGold, index: index([], [sharedRawZone]) },
-    ]);
-    expect(sameHackRawChoices[0]?.datasets.map(({ id }) => id)).toEqual([sg.id, otherGold.id]);
-  });
-
-  test("includes mapped slot-bearing pages and preserves the exact title", () => {
-    const selectedPage = page({ canonical_title: "Mt. Silver Cave", area_ids: [8] });
-    const choices = buildLocationChoices([
-      { dataset: sg, index: index([selectedPage], [area(8)]) },
-    ]);
-    expect(choices).toHaveLength(1);
-    expect(choices[0]).toMatchObject({
-      kind: "page",
-      page: { canonical_title: "Mt. Silver Cave" },
-    });
-  });
-
-  test("retains slot-bearing unresolved and not-applicable zones without canonicalizing them", () => {
-    const unresolved = area(20, {
-      name: "Lake of Rage",
-      identity: { status: "unresolved", reason: "no article binding" },
-    });
-    const inapplicable = area(21, {
-      name: "Unused",
-      identity: { status: "not_applicable", reason: "no geography" },
-    });
-    const absent = area(22, {
-      name: "No slots",
-      identity: { status: "unresolved", reason: "unknown" },
-      hasEncounters: false,
-    });
-    const choices = buildLocationChoices([
-      { dataset: sg, index: index([], [unresolved, inapplicable, absent]) },
-    ]);
-    expect(
-      choices.flatMap((choice) =>
-        choice.kind === "zone"
-          ? [[choice.kind, choice.area.id, choice.area.location_identity.status]]
-          : [],
-      ),
-    ).toEqual([
-      ["zone", 20, "unresolved"],
-      ["zone", 21, "not_applicable"],
-    ]);
-  });
-
-  test("keeps distinct raw facts as separate hack-owned selections", () => {
-    const goldZone = area(88, {
-      name: "Lake",
-      identity: { status: "unresolved", reason: "unresolved" },
-    });
-    const silverZone = area(88, {
-      name: "Lake",
-      matrix: 9,
-      identity: { status: "unresolved", reason: "unresolved" },
-    });
-    const choices = buildLocationChoices([
-      { dataset: ss, index: index([], [silverZone]) },
-      { dataset: sg, index: index([], [goldZone]) },
-    ]);
-    expect(choices).toHaveLength(2);
-    expect(
-      choices.flatMap((choice) =>
-        choice.kind === "zone"
-          ? [[choice.area.rom_map.matrix_member, choice.datasets.map(({ game }) => game.hack)]]
-          : [],
-      ),
-    ).toEqual([
-      [1, ["sacred_gold"]],
-      [9, ["storm_silver"]],
-    ]);
-  });
-});
-
-describe("page encounter grouping", () => {
-  test("keeps same-species tables from two zones independent at 1000 and 5000", () => {
-    const sharedSection = section(4, ["Johto", "Route 2"], [1, 2]);
-    const firstArea = area(1, { identity: { status: "mapped", page_id: 10, section_ids: [4] } });
-    const secondArea = area(2, { identity: { status: "mapped", page_id: 10, section_ids: [4] } });
-    const page = pageDetail([firstArea, secondArea], [sharedSection]);
-    const grouped = groupLocationDetails([
-      {
-        dataset: sg,
-        detail: {
-          ...page,
-          areas: [detail(firstArea, [slot(1000)]), detail(secondArea, [slot(5000)])],
-        },
-      },
-    ]);
-    expect(
-      grouped.sections[0]?.members.map(({ entries }) => [
-        entries[0]?.detail.area.id,
-        entries[0]?.detail.encounters?.slots[0]?.species.id,
-        entries[0]?.detail.encounters?.slots[0]?.rate_bp,
-      ]),
-    ).toEqual([
-      [1, 25, 1000],
-      [2, 25, 5000],
-    ]);
-    expect(grouped.sections[0]?.members).toHaveLength(2);
-  });
-
-  test("keeps mapped Headbutt-only page and section members in their owner groups", () => {
-    const headbuttArea: NonNullable<AreaDetail["headbutt_encounters"]> = {
-      special_tree_location: null,
-      groups: [
-        {
-          group: "a",
-          slots: [
-            {
-              slot: 0,
-              rate_bp: 5000,
-              species: { id: 190, name: "Aipom" },
-              min_level: 10,
-              max_level: 12,
-            },
-          ],
-        },
+  test("a page is offered when any owner's member has slots, under its exact title", () => {
+    const cave = page({ canonical_title: "Mt. Silver Cave", area_ids: [1] });
+    const quiet = page({ page_id: 11, canonical_title: "Quiet", area_ids: [3] });
+    const lists = indexes(
+      [
+        sg,
+        index(
+          [cave, quiet],
+          [zone(1), zone(3, { location_identity: mapped(11), has_encounters: false })],
+        ),
       ],
-    };
-    const pageLevelArea = area(95, {
-      encounterSource: { status: "no_table" },
-    });
-    const sectionArea = area(96, {
-      encounterSource: { status: "no_table" },
-      identity: { status: "mapped", page_id: 10, section_ids: [4] },
-    });
-    const sourceSection = section(4, ["Bell Tower", "1F"], [96]);
-    const selectedPage = page({
-      area_ids: [95, 96],
-      sections: [sourceSection],
-    });
-    const response = pageDetail([pageLevelArea, sectionArea], [sourceSection], selectedPage);
+      [ss, index([cave], [zone(2, { has_encounters: false })])],
+    );
+    expect(summary(buildLocationChoices(lists))).toEqual([
+      ["page", "Mt. Silver Cave", "18446744073709551615", "sacred_gold+storm_silver"],
+    ]);
+  });
+
+  test("unmapped slot-bearing zones are choices, shared only on equal ROM facts", () => {
+    const raw = (id: number, rom_name: string, overrides: Partial<LocationAreaSummary> = {}) =>
+      zone(id, { rom_name, location_identity: unmapped, ...overrides });
+    const lake = raw(88, "Lake");
+    const lists = indexes(
+      [ss, index([], [raw(88, "Lake", { rom_map: { matrix_member: 9, event_member: 2 } })])],
+      [
+        sg,
+        index([], [lake, raw(21, "Unused", { location_identity: { status: "not_applicable" } })]),
+      ],
+      [sg2, index([], [lake, raw(22, "No slots", { has_encounters: false }), raw(23, "Lake 10")])],
+      [sg, index([], [lake, raw(24, "Lake 9")])],
+    );
+    expect(summary(buildLocationChoices(lists))).toEqual([
+      ["zone", "Lake", 1, "sacred_gold+sg-second"],
+      ["zone", "Lake", 9, "storm_silver"],
+      ["zone", "Lake 9", 1, "sacred_gold"],
+      ["zone", "Lake 10", 1, "sg-second"],
+      ["zone", "Unused", 1, "sacred_gold"],
+    ]);
+  });
+});
+
+test("region targets label each area and link it to its choice", () => {
+  const route = page({
+    area_ids: [41, 45, 47],
+    sections: [
+      section(1, ["Routes", "Listed only"], [45]),
+      section(7, ["Routes", "Northern path"], [45]),
+      section(8, ["Route 2"], [47]),
+    ],
+  });
+  const quiet = page({ page_id: 11, canonical_title: "Quiet Route", area_ids: [43] });
+  const lists = indexes(
+    [
+      ss,
+      index(
+        [],
+        [zone(46, { rom_name: "Silver Name", location_identity: unmapped, has_encounters: false })],
+      ),
+    ],
+    [
+      sg,
+      index(
+        [route, quiet],
+        [
+          zone(41),
+          zone(42, { rom_name: "Hidden Grove", location_identity: unmapped }),
+          zone(43, { location_identity: mapped(11), has_encounters: false }),
+          zone(44, { rom_name: "Woods", location_identity: unmapped, has_encounters: false }),
+          zone(45, { location_identity: mapped(10, 7) }),
+          zone(46, { rom_name: "Gold Name", location_identity: unmapped, has_encounters: false }),
+          zone(47, { location_identity: mapped(10, 8) }),
+          zone(48, { rom_name: "Lost page", location_identity: mapped(99) }),
+        ],
+      ),
+    ],
+  );
+  const choices = buildLocationChoices(lists);
+  const key = (label: string) => summary(choices).findIndex(([, title]) => title === label);
+  expect(
+    buildRegionTargets(lists, choices).map(({ areaId, label, choiceKey }) => [
+      areaId,
+      label,
+      choiceKey === null ? null : choices.findIndex((choice) => choice.key === choiceKey),
+    ]),
+  ).toEqual([
+    [41, "Route 2", key("Route 2")],
+    [42, "Hidden Grove", key("Hidden Grove")],
+    [43, "Quiet Route", null],
+    [44, "Woods", null],
+    [45, "Route 2 — Northern path", key("Route 2")],
+    [46, "Gold Name", null],
+    [47, "Route 2", key("Route 2")],
+    [48, "Lost page", null],
+  ]);
+});
+
+describe("page detail grouping", () => {
+  const ids = (groups: readonly ZoneGroup[]) =>
+    groups.map(({ entries }) => [
+      entries.map(({ detail: { area } }) => area.id).join(),
+      entries.map(({ dataset: owner }) => owner.id).join("+"),
+    ]);
+
+  test("each zone is its own member in area order, in every section that lists it", () => {
+    const first = zone(1, { location_identity: mapped(10, 4, 5) });
+    const second = zone(2, { location_identity: mapped(10, 4) });
+    const sections = [section(4, ["Route 2"], [2, 1]), section(5, ["Route 2", "North"], [1])];
     const grouped = groupLocationDetails([
       {
         dataset: sg,
         detail: {
-          ...response,
-          areas: [pageLevelArea, sectionArea].map((summary) => ({
-            ...detail(summary, []),
-            encounters: null,
-            headbutt_encounters: headbuttArea,
-          })),
+          page: page({ sections }),
+          areas: [detail(first), detail(second, [slot({ rate_bp: 5000 })])],
         },
       },
     ]);
-
     expect(
-      grouped.pageLevel.map(({ entries }) => [
-        entries[0]?.detail.area.id,
-        entries[0]?.detail.headbutt_encounters?.groups[0]?.group,
-      ]),
-    ).toEqual([[95, "a"]]);
-    expect(
-      grouped.sections[0]?.members.map(({ entries }) => [
-        entries[0]?.detail.area.id,
-        entries[0]?.detail.headbutt_encounters?.groups[0]?.group,
-      ]),
-    ).toEqual([[96, "a"]]);
-  });
-
-  test("preserves repeated authoritative memberships without duplicating or summing table facts", () => {
-    const first = section(4, ["Johto", "Routes"], [1]);
-    const second = section(5, ["Johto", "Routes", "Route 2"], [1]);
-    const mappedArea = area(1, {
-      identity: { status: "mapped", page_id: 10, section_ids: [4, 5] },
-    });
-    const grouped = groupLocationDetails([
-      { dataset: sg, detail: pageDetail([mappedArea], [first, second]) },
-    ]);
-    expect(
-      grouped.sections.map(
-        ({ members }) => members[0]?.entries[0]?.detail.encounters?.slots[0]?.rate_bp,
+      grouped.sections.map(({ members }) =>
+        members.map(({ entries }) => [
+          entries[0]?.detail.area.id,
+          entries[0]?.detail.encounters?.slots[0]?.rate_bp,
+        ]),
       ),
-    ).toEqual([1000, 1000]);
-    expect(grouped.sections.every(({ members }) => members.length === 1)).toBe(true);
+    ).toEqual([
+      [
+        [1, 1000],
+        [2, 5000],
+      ],
+      [[1, 1000]],
+    ]);
   });
 
-  test("separates equal opaque section IDs and leaf labels by full heading path", () => {
-    const north = section(4, ["Johto", "North", "Cave"], [1]);
-    const south = section(4, ["Johto", "South", "Cave"], [2]);
-    const firstArea = area(1, { identity: { status: "mapped", page_id: 10, section_ids: [4] } });
-    const secondArea = area(2, { identity: { status: "mapped", page_id: 10, section_ids: [4] } });
+  test("sections stay apart by heading path and by page revision", () => {
+    const cave = (path: string, revision_id = page().revision_id) =>
+      page({ revision_id, sections: [section(4, ["Johto", path, "Cave"], [1])] });
+    const member = detail(zone(1, { location_identity: mapped(10, 4) }));
     const grouped = groupLocationDetails([
-      { dataset: sg, detail: pageDetail([firstArea], [north]) },
-      { dataset: ss, detail: pageDetail([secondArea], [south]) },
+      { dataset: ss, detail: { page: cave("South"), areas: [member] } },
+      { dataset: sg, detail: { page: cave("North"), areas: [member] } },
+      { dataset: ss, detail: { page: cave("North", "42"), areas: [member] } },
     ]);
-    expect(
-      grouped.sections.map(({ section: item, datasets, members }) => [
-        item.heading_path,
-        datasets.map(({ game }) => game.hack),
-        members.map(({ entries }) => entries[0]?.detail.area.id),
-      ]),
-    ).toEqual([
-      [["Johto", "North", "Cave"], ["sacred_gold"], [1]],
-      [["Johto", "South", "Cave"], ["storm_silver"], [2]],
-    ]);
+    expect(grouped.sections.map((group) => [group.section.heading_path[1], owners(group)])).toEqual(
+      [
+        ["North", "sacred_gold"],
+        ["South", "storm_silver"],
+        ["North", "storm_silver"],
+      ],
+    );
   });
-  test("keeps identical section IDs isolated across page revisions", () => {
-    const firstArea = area(1, { identity: { status: "mapped", page_id: 10, section_ids: [4] } });
-    const secondArea = area(1, { identity: { status: "mapped", page_id: 10, section_ids: [4] } });
-    const firstPage = page({ area_ids: [1], sections: [section(4, ["Johto", "Cave"], [1])] });
-    const secondPage = page({
-      revision_id: "42",
-      area_ids: [1],
-      sections: [section(4, ["Johto", "Cave"], [1])],
-    });
+
+  test("zones pair across hacks only on equal ROM facts; members with nothing to show are dropped", () => {
+    const noTable = { encounter_source: { status: "no_table" } } as const;
+    const inSection = { location_identity: mapped(10, 4) };
+    const trees = headbutt(null, ["a", "Aipom"]);
+    const sections = [section(4, ["Route 2"], [93, 94, 95, 96])];
     const grouped = groupLocationDetails([
-      {
-        dataset: sg,
-        detail: pageDetail([firstArea], [section(4, ["Johto", "Cave"], [1])], firstPage),
-      },
       {
         dataset: ss,
-        detail: pageDetail([secondArea], [section(4, ["Johto", "Cave"], [1])], secondPage),
+        detail: {
+          page: page(),
+          areas: [detail(zone(90)), detail(zone(91, { rom_name: "Other" }))],
+        },
       },
-    ]);
-    expect(grouped.sections).toHaveLength(2);
-    expect(grouped.sections[0]?.datasets.map(({ game }) => game.hack)).toEqual(["sacred_gold"]);
-    expect(grouped.sections[1]?.datasets.map(({ game }) => game.hack)).toEqual(["storm_silver"]);
-  });
-
-  test("keeps page-level areas and paired counterparts while retaining absent counterparts", () => {
-    const firstArea = area(90);
-    const secondArea = area(90);
-    const absentArea = area(91, { hasEncounters: false });
-    const grouped = groupLocationDetails([
-      { dataset: ss, detail: pageDetail([secondArea], []) },
-      { dataset: sg, detail: pageDetail([firstArea, absentArea], []) },
-    ]);
-    expect(grouped.pageLevel).toHaveLength(2);
-    expect(grouped.pageLevel[0]?.entries.map(({ dataset }) => dataset.game.hack)).toEqual([
-      "sacred_gold",
-      "storm_silver",
-    ]);
-    expect(
-      grouped.pageLevel[0]?.entries[0]?.detail.encounters?.slots.map(({ rate_bp }) => rate_bp),
-    ).toEqual([1000]);
-    expect(grouped.pageLevel[1]?.entries.map(({ dataset }) => dataset.game.hack)).toEqual([
-      "sacred_gold",
-    ]);
-  });
-
-  test("omits explicit no-table members but retains unresolved and listed-empty sources", () => {
-    const noTable = area(1, {
-      identity: { status: "mapped", page_id: 10, section_ids: [4] },
-      encounterSource: { status: "no_table" },
-    });
-    const unresolved = area(2, {
-      identity: { status: "mapped", page_id: 10, section_ids: [4] },
-      encounterSource: { status: "unresolved", reason: "missing source mapping" },
-    });
-    const emptyTable = area(3, {
-      identity: { status: "mapped", page_id: 10, section_ids: [4] },
-      hasEncounters: false,
-    });
-    const emptyDetail = detail(emptyTable, []);
-    const grouped = groupLocationDetails([
       {
         dataset: sg,
         detail: {
-          ...pageDetail(
-            [noTable, unresolved, emptyTable],
-            [section(4, ["Johto", "Route 2"], [1, 2, 3])],
-          ),
-          areas: [detail(noTable), detail(unresolved), emptyDetail],
+          page: page({ sections }),
+          areas: [
+            detail(zone(90)),
+            detail(zone(91, noTable), null, trees),
+            detail(zone(92, noTable), null),
+            detail(
+              zone(93, {
+                ...inSection,
+                encounter_source: { status: "unresolved", reason: "missing" },
+              }),
+            ),
+            detail(zone(94, inSection), []),
+            detail(zone(95, { ...inSection, ...noTable }), null),
+            detail(zone(96, { ...inSection, ...noTable }), null, trees),
+          ],
         },
       },
     ]);
-
-    expect(grouped.sections[0]?.members.map(({ entries }) => entries[0]?.detail.area.id)).toEqual([
-      2, 3,
+    expect(ids(grouped.pageLevel)).toEqual([
+      ["90,90", "sacred_gold+storm_silver"],
+      ["91", "storm_silver"],
+      ["91", "sacred_gold"],
     ]);
-  });
-});
-describe("overworld region targets", () => {
-  test("maps eligible pages and encounter-bearing unmapped zones to selector keys", () => {
-    const routePage = page({ area_ids: [41] });
-    const mapped = area(41, { identity: { status: "mapped", page_id: 10, section_ids: [] } });
-    const wildZone = area(42, {
-      name: "Hidden Grove",
-      identity: { status: "unresolved", reason: "no mapping" },
-    });
-    const quietPage = page({ page_id: 11, canonical_title: "Quiet Route", area_ids: [43] });
-    const quietMapped = area(43, {
-      name: "Quiet Route",
-      identity: { status: "mapped", page_id: 11, section_ids: [] },
-      hasEncounters: false,
-      encounterSource: { status: "no_table" },
-    });
-    const quietUnmapped = area(44, {
-      name: "Unmapped Woods",
-      identity: { status: "unresolved", reason: "no mapping" },
-      hasEncounters: false,
-      encounterSource: { status: "no_table" },
-    });
-    const lists = [
-      {
-        dataset: sg,
-        index: index([routePage, quietPage], [mapped, wildZone, quietMapped, quietUnmapped]),
-      },
-    ];
-    const choices = buildLocationChoices(lists);
-    const pageChoice = choices.find((choice) => choice.kind === "page");
-    const zoneChoice = choices.find((choice) => choice.kind === "zone");
-    if (pageChoice?.kind !== "page" || zoneChoice?.kind !== "zone") {
-      throw new Error("Expected both an eligible page choice and an unmapped zone choice");
-    }
-    const targets = buildRegionTargets(lists, choices);
-    expect(targets).toEqual([
-      { areaId: 41, label: "Route 2", choiceKey: pageChoice.key },
-      { areaId: 42, label: "Hidden Grove", choiceKey: zoneChoice.key },
-      { areaId: 43, label: "Quiet Route", choiceKey: null },
-      { areaId: 44, label: "Unmapped Woods", choiceKey: null },
-    ]);
-  });
-
-  test("uses the first hack in canonical hack order for duplicate area labels", () => {
-    const goldArea = area(46, {
-      name: "Gold Name",
-      identity: { status: "unresolved", reason: "no mapping" },
-      hasEncounters: false,
-      encounterSource: { status: "no_table" },
-    });
-    const silverArea = area(46, {
-      name: "Silver Name",
-      identity: { status: "unresolved", reason: "no mapping" },
-      hasEncounters: false,
-      encounterSource: { status: "no_table" },
-    });
-    const lists = [
-      { dataset: ss, index: index([], [silverArea]) },
-      { dataset: sg, index: index([], [goldArea]) },
-    ];
-    expect(buildRegionTargets(lists, buildLocationChoices(lists))).toEqual([
-      { areaId: 46, label: "Gold Name", choiceKey: null },
-    ]);
-  });
-
-  test("adds the final heading to section-level region labels", () => {
-    const routePage = page({
-      canonical_title: "Johto Route 2",
-      area_ids: [45],
-      sections: [
-        {
-          section_id: 7,
-          heading_path: ["Routes", "Northern path"],
-          coverage,
-          guide_scope: { status: "in_scope" },
-          area_ids: [45],
-        },
+    expect(grouped.sections.map(({ members }) => ids(members))).toEqual([
+      [
+        ["93", "sacred_gold"],
+        ["94", "sacred_gold"],
+        ["96", "sacred_gold"],
       ],
-    });
-    const sectionArea = area(45, {
-      identity: { status: "mapped", page_id: 10, section_ids: [7] },
-    });
-    const lists = [{ dataset: sg, index: index([routePage], [sectionArea]) }];
-    const choices = buildLocationChoices(lists);
-    const pageChoice = choices.find((choice) => choice.kind === "page");
-    if (pageChoice?.kind !== "page") throw new Error("Expected an eligible page choice");
-    expect(buildRegionTargets(lists, choices)).toEqual([
-      { areaId: 45, label: "Johto Route 2 — Northern path", choiceKey: pageChoice.key },
     ]);
   });
 });
