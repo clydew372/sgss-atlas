@@ -1,5 +1,9 @@
 //! Shared database operations used by the API and its dataset import command.
 
+pub mod importer;
+
+use sqlx::PgPool;
+
 /// Stable identity of one imported producer dataset.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(transparent)]
@@ -24,10 +28,6 @@ impl std::fmt::Display for DatasetId {
         std::fmt::Display::fmt(&self.0, f)
     }
 }
-
-pub mod importer;
-
-use sqlx::PgPool;
 
 /// Apply Atlas's embedded PostgreSQL migrations.
 ///
