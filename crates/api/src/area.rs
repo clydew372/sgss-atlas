@@ -23,7 +23,7 @@ use sqlx::types::Json as SqlJson;
 use sqlx::{PgPool, Postgres};
 
 use super::AppState;
-use crate::error::{ApiError, database_failure};
+use crate::error::ApiError;
 
 pub(super) mod location;
 
@@ -104,12 +104,13 @@ async fn read_scoped(
 ) -> Result<JsonText, ApiError> {
     let (hack, canonical, document) = query
         .fetch_optional(pool)
-        .await
-        .map_err(|error| database_failure!(error, "scoped read failed"))?
+        .await?
         .ok_or(ApiError::NotFound("dataset not found"))?;
     scope.check_hack(&hack)?;
     if !canonical {
-        return Err(ApiError::CanonicalLocationsUnavailable);
+        return Err(ApiError::Unavailable(
+            "canonical locations require a v9 import",
+        ));
     }
     let document = document.ok_or(ApiError::NotFound(missing))?;
     Ok(([(header::CONTENT_TYPE, "application/json")], document))
@@ -190,10 +191,7 @@ pub(super) async fn list_datasets(
     } else {
         dataset_list_sql!("datasets d")
     };
-    let datasets = sqlx::query_as(sql)
-        .fetch_all(state.require_pool()?)
-        .await
-        .map_err(|error| database_failure!(error, "dataset list query failed"))?;
+    let datasets = sqlx::query_as(sql).fetch_all(state.require_pool()?).await?;
     Ok(Json(DatasetList { datasets }))
 }
 
@@ -274,8 +272,7 @@ pub(super) async fn list_areas(
         .bind(include_encounter_presence)
         .bind(query.region.map(region_text))
         .fetch_all(state.require_pool()?)
-        .await
-        .map_err(|error| database_failure!(error, "area list query failed"))?;
+        .await?;
     let (hack, ..) = rows
         .first()
         .ok_or(ApiError::NotFound("dataset not found"))?;

@@ -40,7 +40,9 @@ pub struct AppState {
 impl AppState {
     /// Require PostgreSQL for data routes without making health depend on it.
     pub(crate) fn require_pool(&self) -> Result<&PgPool, error::ApiError> {
-        self.pool.as_ref().ok_or(error::ApiError::Unavailable)
+        self.pool
+            .as_ref()
+            .ok_or(error::ApiError::Unavailable("database is not configured"))
     }
 }
 

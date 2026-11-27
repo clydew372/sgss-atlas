@@ -2,66 +2,43 @@
 
 use axum::Json;
 use axum::http::StatusCode;
-use axum::response::IntoResponse;
-use serde::Serialize;
+use axum::response::{IntoResponse, Response};
+use serde_json::json;
 
 /// Deliberate JSON error returned by every API handler.
 #[derive(Debug)]
 pub(super) enum ApiError {
     /// Request identifier or query parameters are malformed or inconsistent.
     BadRequest(&'static str),
-    /// Selected dataset or area does not exist.
+    /// Selected dataset, area or page, or the API route, does not exist.
     NotFound(&'static str),
-    /// Database is not configured, or history predates canonical projections.
-    Unavailable,
-    /// Dataset exists but has no current-v9 location projection.
-    CanonicalLocationsUnavailable,
+    /// No database is configured, or the history predates canonical locations.
+    Unavailable(&'static str),
     /// Database contents or query failed unexpectedly.
     Internal,
 }
 
 impl IntoResponse for ApiError {
-    fn into_response(self) -> axum::response::Response {
+    fn into_response(self) -> Response {
         let (status, message) = match self {
             Self::BadRequest(message) => (StatusCode::BAD_REQUEST, message),
             Self::NotFound(message) => (StatusCode::NOT_FOUND, message),
-            Self::Unavailable => (
-                StatusCode::SERVICE_UNAVAILABLE,
-                "database is not configured",
-            ),
-            Self::CanonicalLocationsUnavailable => (
-                StatusCode::SERVICE_UNAVAILABLE,
-                "canonical locations require a v9 import",
-            ),
+            Self::Unavailable(message) => (StatusCode::SERVICE_UNAVAILABLE, message),
             Self::Internal => (StatusCode::INTERNAL_SERVER_ERROR, "database request failed"),
         };
-        (status, Json(ErrorBody { error: message })).into_response()
+        (status, Json(json!({ "error": message }))).into_response()
     }
 }
 
-/// Stable JSON body for an API error.
-#[derive(Debug, Serialize)]
-struct ErrorBody {
-    /// Human-readable error safe to return to the client.
-    error: &'static str,
+/// Log a database failure and hide its details behind the generic 500.
+impl From<sqlx::Error> for ApiError {
+    fn from(error: sqlx::Error) -> Self {
+        tracing::info!(%error, "database request failed");
+        Self::Internal
+    }
 }
-
-/// Log a database failure at INFO and map it to the generic API error.
-macro_rules! database_failure {
-    ($error:expr, $message:literal) => {{
-        let error = $error;
-        tracing::info!(%error, $message);
-        $crate::error::ApiError::Internal
-    }};
-}
-pub(crate) use database_failure;
 
 /// Return a JSON 404 for an unmatched API path instead of the SPA index page.
-pub(super) async fn api_not_found() -> impl IntoResponse {
-    (
-        StatusCode::NOT_FOUND,
-        Json(ErrorBody {
-            error: "API route not found",
-        }),
-    )
+pub(super) async fn api_not_found() -> ApiError {
+    ApiError::NotFound("API route not found")
 }
