@@ -137,6 +137,9 @@
   R-03's single Requirement block is split under topic subheadings (regions
   and selection, layout and time view, chrome, outlines, raster, scope)
   without changing its obligations or criterion IDs.
+* **Retired benchmark tense:** The deprecated response-encoding prototype
+  still described `crates/bench` as present; it now says the crate was
+  retired by d23 and that handlers forward PostgreSQL-built JSON.
 
 ## 2026-10-12
 

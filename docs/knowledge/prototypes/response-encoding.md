@@ -4,7 +4,7 @@ title: Response Encoding
 description: Historical comparison of three ways to assemble a synthetic area-list payload; the harness is retired and the response path no longer serializes in Rust.
 tags: [prototype, performance, encoding]
 status: deprecated
-generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
+generated: { by: oh-my-pi/anthropic-claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 sources:
   - id: harness
     resource: "scope: git history; crates/bench/benches/encode.rs before its retirement"
@@ -30,9 +30,11 @@ How should the API assemble the JSON body for a list of areas? Three candidates:
 * **C — per record:** serialize each area separately and concatenate, the shape
   a per-record loop produces when written without thinking about allocation.
 
-The benchmark is a standalone prototype in `crates/bench`; it is not wired to
-the API handler. Its interface therefore documents a benchmark choice, not the
-production response-encoding path.
+The benchmark was a standalone prototype in `crates/bench`, never wired to the
+API handler, and was retired by
+[d23](../decisions/d23-real-path-evidence-vs-synthetic-benchmark.md). These
+numbers document a benchmark choice, not the production response path, where
+handlers now forward JSON text built by PostgreSQL.
 
 # Numbers
 
