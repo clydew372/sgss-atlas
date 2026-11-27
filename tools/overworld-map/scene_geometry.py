@@ -88,15 +88,15 @@ def _accessor(gltf: dict, buffers: list[bytes], index: int, normalize: bool = Tr
     width = _TYPE_WIDTHS[accessor["type"]]
     count = accessor["count"]
     view = gltf["bufferViews"][accessor["bufferView"]]
-    data = buffers[view["buffer"]]
+    buffer = buffers[view["buffer"]]
     start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
-    element = dtype.itemsize * width
-    stride = view.get("byteStride", element)
-    if stride == element:
-        values = np.frombuffer(data, dtype=dtype, count=count * width, offset=start).reshape(count, width)
+    element_bytes = dtype.itemsize * width
+    stride = view.get("byteStride", element_bytes)
+    if stride == element_bytes:
+        values = np.frombuffer(buffer, dtype=dtype, count=count * width, offset=start).reshape(count, width)
     else:
         rows = np.lib.stride_tricks.as_strided(
-            np.frombuffer(data, dtype=np.uint8, offset=start), shape=(count, element), strides=(stride, 1)
+            np.frombuffer(buffer, dtype=np.uint8, offset=start), shape=(count, element_bytes), strides=(stride, 1)
         )
         values = np.ascontiguousarray(rows).view(dtype).reshape(count, width)
     if normalize and accessor.get("normalized", False):
@@ -278,8 +278,8 @@ def scene_instances(scene: dict) -> list[Instance]:
     instances = []
     for cell in scene["cells"]:
         offset = cell_offset(cell)
-        key = (cell["x"], cell["z"])
-        instances.append(Instance(Path(cell["convertedMap"]), offset, key, True))
+        cell_position = (cell["x"], cell["z"])
+        instances.append(Instance(Path(cell["convertedMap"]), offset, cell_position, True))
         for building in cell["buildings"]:
             if Path(building["convertedModel"]).name in EXCLUDED_MODEL_FILES:
                 continue
@@ -288,7 +288,7 @@ def scene_instances(scene: dict) -> list[Instance]:
             px, py, pz = building["positionTiles"]
             # The renderer adds land-data positions to the cell centre without the matrix height.
             building_offset = np.array([offset[0] + np.float32(px), offset[1] - np.float32(pz), np.float32(py)], dtype=np.float32)
-            instances.append(Instance(Path(building["convertedModel"]), building_offset, key, False))
+            instances.append(Instance(Path(building["convertedModel"]), building_offset, cell_position, False))
     return instances
 
 
@@ -331,19 +331,19 @@ def ground_height(model: Model, offset: np.ndarray) -> float:
     edge_a = triangles[:, 1] - triangles[:, 0]
     edge_b = triangles[:, 2] - triangles[:, 0]
     cross = np.cross(edge_a, edge_b).astype(np.float32)
-    length = np.sqrt((cross.astype(np.float64) ** 2).sum(axis=1))
+    cross_length = np.sqrt((cross.astype(np.float64) ** 2).sum(axis=1))
     with np.errstate(invalid="ignore", divide="ignore"):
-        normal_z = cross[:, 2].astype(np.float64) / length
-    keep = normal_z > GROUND_NORMAL_MIN_Z
-    weighted: dict[float, float] = {}
-    heights = triangles[keep][:, :, 2].astype(np.float64)
-    areas = length[keep] * 0.5
+        normal_z = cross[:, 2].astype(np.float64) / cross_length
+    is_ground = normal_z > GROUND_NORMAL_MIN_Z
+    area_by_height: dict[float, float] = {}
+    heights = triangles[is_ground][:, :, 2].astype(np.float64)
+    areas = cross_length[is_ground] * 0.5
     for vertex_z, area in zip(heights, areas, strict=True):
         height = round((vertex_z[0] + vertex_z[1] + vertex_z[2]) / 3, 2)
-        weighted[height] = weighted.get(height, 0.0) + float(area)
-    if not weighted:
+        area_by_height[height] = area_by_height.get(height, 0.0) + float(area)
+    if not area_by_height:
         raise ValueError("map cell has no near-horizontal ground faces")
-    return max(weighted, key=weighted.__getitem__)
+    return max(area_by_height, key=area_by_height.__getitem__)
 
 
 def projected_corners(cells: list[dict], y_offset: float) -> dict[tuple[int, int], tuple[int, int]]:
@@ -365,8 +365,18 @@ def projected_corners(cells: list[dict], y_offset: float) -> dict[tuple[int, int
 
 def rectangle_outlines(cells: list[dict], corners: dict[tuple[int, int], tuple[int, int]]) -> list[list[list[int]]]:
     """Trace matrix-cell boundaries before projection, retaining holes and separate components."""
-    remaining = {(cell["x"], cell["z"]) for cell in cells}
     outlines = []
+    for component in _connected_components({(cell["x"], cell["z"]) for cell in cells}):
+        for ring in _boundary_rings(_boundary_edges(component)):
+            points = [corners[corner] for corner in ring]
+            triples = zip(points[-1:] + points[:-1], points, points[1:] + points[:1], strict=True)
+            outlines.append([list(point) for before, point, after in triples if not _passes_straight_through(before, point, after)])
+    return outlines
+
+
+def _connected_components(remaining: set[tuple[int, int]]) -> list[list[tuple[int, int]]]:
+    """Edge-connected groups of cells, each grown from its smallest remaining cell; empties `remaining`."""
+    components = []
     while remaining:
         seed = min(remaining)
         remaining.remove(seed)
@@ -379,41 +389,46 @@ def rectangle_outlines(cells: list[dict], corners: dict[tuple[int, int], tuple[i
                     remaining.remove(neighbor)
                     pending.append(neighbor)
                     component.append(neighbor)
-        edges = set()
-        for x, z in component:
-            ring = [(x, z), (x + 1, z), (x + 1, z + 1), (x, z + 1)]
-            for start, end in zip(ring, ring[1:] + ring[:1], strict=True):
-                reverse = (end, start)
-                if reverse in edges:
-                    edges.remove(reverse)
-                else:
-                    edges.add((start, end))
-        while edges:
-            start, current = min(edges)
-            edges.remove((start, current))
-            ring = [start, current]
-            while current != start:
-                dx, dz = current[0] - ring[-2][0], current[1] - ring[-2][1]
-                # Split touching loops at a diagonal pinch instead of revisiting a vertex.
-                directions = ((dz, -dx), (dx, dz), (-dz, dx), (-dx, -dz))
-                next_edge = next(
-                    (
-                        (current, (current[0] + nx, current[1] + nz))
-                        for nx, nz in directions
-                        if (current, (current[0] + nx, current[1] + nz)) in edges
-                    ),
-                    None,
-                )
-                if next_edge is None:
-                    raise ValueError(f"Unclosed region boundary at matrix corner {current}")
-                edges.remove(next_edge)
-                current = next_edge[1]
-                if current != start:
-                    ring.append(current)
-            points = [corners[point] for point in ring]
-            neighbours = zip(points[-1:] + points[:-1], points, points[1:] + points[:1], strict=True)
-            outlines.append([list(b) for a, b, c in neighbours if not _passes_straight_through(a, b, c)])
-    return outlines
+        components.append(component)
+    return components
+
+
+def _boundary_edges(component: list[tuple[int, int]]) -> set[tuple[tuple[int, int], tuple[int, int]]]:
+    """Directed cell edges that no neighboring cell shares, each running the same way round its cell."""
+    edges = set()
+    for x, z in component:
+        ring = [(x, z), (x + 1, z), (x + 1, z + 1), (x, z + 1)]
+        for start, end in zip(ring, ring[1:] + ring[:1], strict=True):
+            reverse = (end, start)
+            if reverse in edges:
+                edges.remove(reverse)
+            else:
+                edges.add((start, end))
+    return edges
+
+
+def _boundary_rings(edges: set[tuple[tuple[int, int], tuple[int, int]]]) -> list[list[tuple[int, int]]]:
+    """Chain boundary edges into closed corner rings, each starting at its smallest edge; empties `edges`."""
+    rings = []
+    while edges:
+        start, current = min(edges)
+        edges.remove((start, current))
+        ring = [start, current]
+        while current != start:
+            dx, dz = current[0] - ring[-2][0], current[1] - ring[-2][1]
+            # Split touching loops at a diagonal pinch instead of revisiting a vertex.
+            for nx, nz in ((dz, -dx), (dx, dz), (-dz, dx), (-dx, -dz)):
+                next_edge = (current, (current[0] + nx, current[1] + nz))
+                if next_edge in edges:
+                    break
+            else:
+                raise ValueError(f"Unclosed region boundary at matrix corner {current}")
+            edges.remove(next_edge)
+            current = next_edge[1]
+            if current != start:
+                ring.append(current)
+        rings.append(ring)
+    return rings
 
 
 def _passes_straight_through(a: tuple[int, int], b: tuple[int, int], c: tuple[int, int]) -> bool:
