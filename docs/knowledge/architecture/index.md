@@ -8,7 +8,7 @@ transitions; [workflow runbooks](../workflow/) own operational commands.
 
 * [Dataset Ingestion and Area Serving](dataset-ingestion-and-area-serving.md) - The Atlas boundary to the producer-supported sgss-data schema, PostgreSQL publication, and the explicit area/encounter HTTP contract.
 * [Data Classification](data-classification.md) - Ownership, access, and lifetime classes for the data this system moves, decided before any interface is written.
-* [Interface Information Budget](interface-information-budget.md) - Minimum-information responses and intent-bearing requests applied to dataset, area, and canonical-location HTTP contracts.
+* [Interface Information Budget](interface-information-budget.md) - Minimum-information responses, intent-bearing requests, and the entitlement record for every public HTTP, Rust and frontend interface.
 * [Producer provenance limits](producer-provenance-limits.md) - Distinguish dataset conformance from factual source verification and scope historical schema-v4 origin findings.
 
 # Presentation work

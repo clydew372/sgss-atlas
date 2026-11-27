@@ -116,6 +116,16 @@
   active view above detail, both from the overlay layout; the radios are in
   the header and a selected-period table names its period in the rate header.
   Its duplicated runbook pointers and blank filler lines were removed.
+* **One entitlement record:** Entitlement factors were split between the
+  serving architecture and the Interface Information Budget. They are now one
+  table in the budget, which AGENTS.md already names, covering every route,
+  the Headbutt fields, the publication pointer, the Rust import entry points
+  and the browser projections and types. The serving architecture gained a
+  Start here route, states that detail routes require `fields=slots`, drops
+  the removed area list's region filter and the Axum serialization disclaimer,
+  defers thresholds to the Performance Budget, and restates retry as loader
+  replacement. The budget's Testability no longer claims data routes pin their
+  key set or that query plans are tested; only `/api/version` pins its keys.
 
 ## 2026-10-12
 

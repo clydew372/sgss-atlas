@@ -4,7 +4,7 @@ title: Dataset Ingestion and Area Serving
 description: The Atlas boundary to the producer-supported sgss-data schema, PostgreSQL publication, and the explicit area/encounter HTTP contract.
 tags: [architecture, dataset, database, api, provenance]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
+generated: { by: oh-my-pi/anthropic-claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 sources:
   - id: producer-schema
     resource: "../../../../sgss-data/crates/dataset/src/model.rs"
@@ -50,22 +50,30 @@ sources:
     title: Current CI checkout and verification steps
 ---
 
+# Start here
+
+* **Import, schema boundary, or publication:** [Producer boundary and publication](#producer-boundary-and-publication).
+* **Add or change a data route:** [Data HTTP contract](#data-http-contract), then
+  record both entitlement factors in the
+  [Interface Information Budget](interface-information-budget.md#entitlement).
+* **Health, version, or readiness:** [Operational HTTP contract](#operational-http-contract).
+* **Browser loading and selection:** [Browser consumer boundary](#browser-consumer-boundary).
+* **Run it locally:** [Local development and dataset import](../workflow/local-development.md).
+* **Acceptance checks:** [R-02](../requirements/r02-area-encounters.md).
+
 # Context
 
 Atlas imports and serves producer-owned data without becoming a second
 ROM-to-dataset parser or schema owner. The producer exposes `Dataset::parse`
 and `conformance::attest`; Atlas invokes both before opening its publication
-transaction. [R-02](../requirements/r02-area-encounters.md) owns observable
-acceptance checks.
-
-For operational steps, use [Local development and dataset import](../workflow/local-development.md).
-For source-verification limits and historical findings, use [Producer provenance limits](producer-provenance-limits.md).
+transaction. Source-verification limits and historical findings belong to
+[Producer provenance limits](producer-provenance-limits.md).
 
 # Designs considered
 
 | Design | Performance disposition | Foreclosure |
 | --- | --- | --- |
-| Normalize dataset identity, areas, species/forms, encounter tables, and slots in PostgreSQL; store each producer provenance collection as JSONB; use indexed filters and one joined detail query. | List is one indexed query; detail is a fixed one-query join regardless of slot count. PostgreSQL can filter region and serve as the sole source of truth. | Requires migrations and one transaction per import. |
+| Normalize dataset identity, areas, species/forms, encounter tables, and slots in PostgreSQL; store each producer provenance collection as JSONB; build each response in one set-based statement. | Each data route is one statement regardless of slot count, and PostgreSQL is the sole source of truth. | Requires migrations and one transaction per import. |
 | Store the whole producer document as JSONB and interpret it during every request. | Simpler write path, but region filtering and slot/species joins lack typed relational indexes and repeat document traversal on every read. | Forecloses the existing index-only and bulk-query paths. |
 
 # Decision
@@ -135,17 +143,17 @@ The dataset and area data routes are:
   — one pinned page, every section/membership, and each page-member zone's
   independent exact-area encounter payload.
 
-`hack` and `dataset_id` are required and must identify the same dataset. Page and
-revision identity are explicit; revision ids remain decimal strings. Malformed
-ids/query values receive JSON 400 responses. Unknown datasets/pages/areas receive
+`hack` and `dataset_id` are required and must identify the same dataset. Area
+and page detail also require `fields=slots`; without it they answer JSON 400
+(`fields=slots is required`). Page and revision identity are explicit; revision
+ids remain decimal strings. Malformed ids/query values receive JSON 400 responses. Unknown datasets/pages/areas receive
 JSON 404 responses. Location reads on history without a v9 catalog return 503
 (`canonical locations require a v9 import`); historical area facts are never
 backfilled with invented v9 state. API paths do not fall through to the static
 HTML service. Each data request is one SQL statement, so it reads one snapshot
 without an explicit transaction. Every data route assembles its JSON document
 in PostgreSQL with set-based subqueries, and the handler forwards that text
-unchanged. No
-database access occurs inside page, section, area, or slot loops, and slots are
+unchanged. No database access occurs inside page, section, area, or slot loops, and slots are
 never joined through section membership.
 
 ## Operational HTTP contract
@@ -172,16 +180,20 @@ their source tables. The shipped `Pokemon Locations` guide excludes Headbutt
 and is not a factual cross-check. Published Group C location text participates
 in chart identity; see the model for rendering and pairing behavior.
 
+Selection loads per page/revision owner, not per section or member. Retry
+advances a refresh epoch that replaces the dataset loader; the location-index
+and detail loaders follow from its result. Each resource renders only the
+result of its current loader, so a delayed response cannot replace the current
+selection.
+
 ## Navigation boundary choice
 
 Considered client-side first-identity/version sorting and detail-fetch filtering,
 versus a database publication pointer and requested slot-existence metadata.
 Choose the latter: unordered histories cannot define publication, and fetching
 every detail just to populate a selector adds per-area requests. The pointer is
-shared-for-write only in PostgreSQL and updated in one import transaction.
-These affordances have one coordinated browser consumer (blast radius) and
-occur on every browsing session (bottleneck likelihood); no latency improvement
-is claimed. Historical identities and explicit scoped detail remain available,
+shared-for-write only in PostgreSQL and updated in one import transaction; no
+latency improvement is claimed. Historical identities and explicit scoped detail remain available,
 but the browser deliberately gives up player-selected history browsing.
 See [data ownership](data-classification.md) and
 [interface entitlement](interface-information-budget.md).
@@ -201,57 +213,19 @@ claims.
 
 # Entitlement
 
-The dataset list and area endpoints are new public affordances. Bottleneck
-likelihood: area detail is requested when an area is selected and may return
-many slots, so explicit `fields=slots` and a bounded joined query are justified.
-Blast radius: the browser ships with this API, but the HTTP contract is public
-and should remain minimal. No count, slot-order promise, capacity, or data
-completeness claim is added.
-
-The additive Headbutt detail field reuses these scoped area/page-member routes.
-Bottleneck likelihood: selected-location reads may include up to three
-six-slot groups per member; one set-based joined projection serves them without
-per-slot queries. Blast radius: the wire shape persists with dataset-scoped
-facts and the browser is its coordinated consumer; older imported identities
-return `null`, while v10 empty groups remain explicit. `special_tree_location`
-adds one nullable bounded string (1–256 characters) per Headbutt record; it is
-read from the same row as the tree counts, so the query count is unchanged.
-
-The location index and page-detail routes are new public affordances. Bottleneck
-likelihood: the index is required for navigation boot and page detail returns
-every member table for the selected article, so explicit dataset/hack/revision
-scope and a fixed-query read are justified. Blast radius: Atlas's browser is the
-coordinated consumer, while persisted location identities and this HTTP contract
-outlive one browser build. Neither route promises order beyond producer ordinals,
-counts, encounter completeness, or merged cross-hack data.
-
-The public Rust entry points `import_json` and `migrate_database` are package
-interfaces shared by the API and import command. Bottleneck likelihood: low;
-they run once per import or service startup, not per request. Blast radius:
-limited to the Atlas API package's binary callers, which must change together
-with either signature.
-
-The browser's canonical-page projection and exact-zone fallback projection are
-internal UI/test interfaces. Bottleneck likelihood: one index is needed at
-browse boot and selected page detail contains all member tables; selection
-loads per page/revision owner rather than per section or member. Blast radius:
-the browser and projection tests. Member tables retain independent facts and
-rates; shared section membership affects display placement only. A shared
-browse-refresh epoch keys publication, index and detail resources: Retry
-refreshes all three, and a ready response renders only when its dataset pair,
-selection and epoch match current state. Delayed responses cannot replace the
-current selection.
+Entitlement records (bottleneck likelihood and blast radius) for these routes,
+the Headbutt fields, the publication pointer, the Rust import entry points and
+the browser projections live in the
+[Interface Information Budget](interface-information-budget.md#entitlement).
 
 # Performance disposition
 
-The design keeps the existing bulk-query, index-only, and PostgreSQL-source-of-
-truth decisions available. The area-detail p95 has a 150 ms threshold and a
-repeatable benchmark; its recorded receipt uses producer schema v9. Canonical
-page detail has a 150 ms local p95 target over a populated page, including
-response parsing, but only a one-time producer-schema-v9 observation. The
-bounded set-based query must not trade completeness for latency. Neither
-observation establishes producer-schema-v10/v11 performance or deployment latency.
-No allocation claim is made for SQLx row decoding or Axum JSON serialization.
+The design keeps the bulk-query, index-only, and PostgreSQL-source-of-truth
+options available ([Foreclosure List](foreclosure-list.md)). Thresholds,
+measured scope and evidence status belong to the
+[Performance Budget](performance-budget.md); the set-based statements must not
+trade completeness for latency. Handlers forward PostgreSQL's JSON text, and no
+allocation claim is made for the response path.
 
 # Testability
 
@@ -259,7 +233,7 @@ No allocation claim is made for SQLx row decoding or Axum JSON serialization.
   areas, species, slots, and provenance; a disposable PostgreSQL database starts
   empty or is reset by dropping only the test-created database.
 * **Observable output:** import receipts, persisted rows, HTTP status/JSON,
-  query counts, benchmark p95, and the rendered browser DOM are externally
+  query counts, the area-detail p95 attestation, and the rendered browser DOM are externally
   observable.
 * **Reset:** each test owns a uniquely named disposable database or runs inside
   a rollback transaction; an exact re-import uses the same identity and is

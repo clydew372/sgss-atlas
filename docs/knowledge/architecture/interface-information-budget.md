@@ -1,10 +1,10 @@
 ---
 type: Interface Contract
 title: Interface Information Budget
-description: Minimum-information responses and intent-bearing requests applied to dataset, area, and canonical-location HTTP contracts.
+description: Minimum-information responses, intent-bearing requests, and the entitlement record for every public HTTP, Rust and frontend interface.
 tags: [architecture, interfaces, performance, api]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
+generated: { by: oh-my-pi/anthropic-claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 sources:
   - id: routes
     resource: ../../../crates/api/src/area.rs
@@ -61,8 +61,9 @@ user-visible `ApiError`.
 
 The caller states intent, so the server may choose a cheaper plan:
 
-* `?fields=slots` on area and page detail — requests encounter facts with the
-  selected location rather than receiving them during navigation boot.
+* `fields=slots`, required on area and page detail — the caller states that
+  it wants encounter facts for the selected location, which navigation boot
+  never receives.
 * `?published=true` on dataset listing — resolves the atomically imported
   publication per hack instead of making the browser guess from version text.
 * `/api/locations` requests the full page/zone navigation index without slots;
@@ -89,39 +90,31 @@ affordance you can add later over the promise you cannot retract.
 
 # Entitlement
 
-A richer affordance is added only when both factors are named:
-1. **Likelihood of being a bottleneck**, from stated requirements. Area and
-   page details are requested on selection and can include many slots, so
-   explicit `fields=slots` and bounded set-based queries are justified.
-   Location index is required at browser boot and omits detailed provenance and
-   slots.
-2. **Blast radius.** The HTTP surface has one coordinated browser consumer, but
-   the location projection and API contract outlive a browser build; migrate and
-   update the response types together. Publication storage remains an independent,
-   constrained migration.
+A richer affordance is added only when both factors are named. This table is
+the project's single entitlement record; [AGENTS.md](../../../AGENTS.md)
+requires a row for every new public interface.
 
-Frontend-only typed inputs are compile-time contracts, not HTTP affordances.
-`DatasetIndex` and `DatasetAreaDetail` name the existing inputs to location
-grouping. Their bottleneck likelihood is low: they add no request, runtime
-decoding, or response field. Their blast radius is bounded to TypeScript
-consumers of the grouping helpers; structural assignments expose drift at
-compile time. Keep these types at the shared location-page boundary rather
-than promising additional server data.
+| Affordance | Bottleneck likelihood | Blast radius |
+| --- | --- | --- |
+| `GET /api/areas/{id}` with required `fields=slots` | Requested on selection and may return many slots; one set-based statement regardless of slot count. | Public HTTP contract with one coordinated browser consumer; the contract outlives a browser build. |
+| `headbutt_encounters` and `special_tree_location` on area and page-member detail | Up to three six-slot groups per member, read in the same statement; `special_tree_location` is one nullable 1–256-character string from the tree-count row, so the statement count is unchanged. | Persisted with dataset-scoped facts; imports before schema v10 return `null`, v10 empty groups stay explicit, and imports before v11 have no special-tree text. |
+| `GET /api/locations` | Required at navigation boot; omits detailed provenance and slots. | The location projection and contract outlive a browser build; migrate and update the response types together. |
+| `GET /api/locations/{page_id}` with explicit revision and `fields=slots` | Returns every member table for the selected article in one statement. | As for the index; no ordering beyond producer ordinals, counts, completeness, or merged cross-hack data. |
+| `GET /api/datasets?published=true` and the per-hack publication pointer | Every browsing session; avoids guessing publication from version text or fetching every detail to fill the selector. | One browser consumer; publication storage remains an independent, constrained migration. |
+| Rust `import_json` and `migrate_database` | Low; once per import or service start. | The API package's binaries, which change together with either signature. |
+| Browser canonical-page and exact-zone projections | One index at boot; detail loads per page/revision owner, not per section or member. | The browser and projection tests; member tables keep independent facts and rates. |
+| Frontend `DatasetIndex` and `DatasetAreaDetail` | Low; no request, runtime decoding or wire field. | TypeScript consumers of the grouping helpers; structural assignment exposes drift at compile time. |
+| Frontend `EncounterTimeView` | Low; filters already-requested slots. | App and the chart renderers; no producer facts, complete-source floor grouping or HTTP contract change. |
 
-`EncounterTimeView` is another frontend-only contract: it selects Morning,
-Day, Night or full comparison for renderer consumers. Bottleneck likelihood
-is low: filtering uses already requested area/page slots and adds no request
-or wire field. Blast radius is limited to App and the paired chart renderers;
-it does not change producer facts, complete-source floor grouping, or HTTP
-contracts. Keep time local to presentation rather than adding an unneeded
-time-scoped serving promise.
-
-Neither response promises ordering outside stored producer ordinals, a count,
+Frontend-only types are compile-time contracts, not HTTP affordances; keep them
+at the shared location-page boundary rather than promising additional server
+data. No response promises ordering outside stored producer ordinals, a count,
 positive-rate availability, or encounter completeness.
 
 # Testability
 
-Both directions are observable: the served JSON is asserted field-by-field in
-tests, so adding a promise fails the test that pins the exact key set; and the
-query plan for an intent-rich request is checkable with `EXPLAIN`, so a filter
-that silently becomes a post-filter is detectable.
+`/api/version` pins its exact key set in a route test, so an added field fails
+it. Data routes are asserted field by field in the disposable-schema lifecycle
+test, which does not reject added fields: review any response-shape change
+against this concept. A filter that silently becomes a post-filter can be found
+by running `EXPLAIN` on the route's statement; no test does this.
