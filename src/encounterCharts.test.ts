@@ -1,534 +1,238 @@
 import { describe, expect, test } from "bun:test";
-import type { CombinedEncounterChartRow } from "./encounterCharts";
-import type { EncounterSlot, Hack, SlotSpecies, TimeOfDay } from "./api";
+import type { AreaDetail, DatasetIdentity, EncounterSlot } from "./api";
 import {
-  buildCombinedEncounterCharts as buildCombinedChartProjection,
-  buildEncounterCharts as buildChartProjection,
+  areaChartEntry,
+  buildCombinedEncounterCharts,
+  type CombinedEncounterChart,
   formatBasisPoints,
   formatLevels,
   sharedTimeRate,
-  sourceChartSlot,
 } from "./encounterCharts";
 import { methodKey } from "./encounterMethods";
+import { detail, headbutt, sg, slot, species, ss, zone } from "./fixtures.test";
 
-const chartSlots = (slots: readonly EncounterSlot[]) => slots.map(sourceChartSlot);
-
-function buildEncounterCharts(slots: readonly EncounterSlot[]) {
-  return buildChartProjection(chartSlots(slots));
-}
-
-function buildCombinedEncounterCharts(
-  entries: readonly { readonly hack: Hack; readonly slots: readonly EncounterSlot[] }[],
-) {
-  return buildCombinedChartProjection(
-    entries.map(({ hack, slots }) => ({ hack, slots: chartSlots(slots) })),
+const charts = (...entries: readonly [DatasetIdentity, AreaDetail][]) =>
+  buildCombinedEncounterCharts(
+    entries.map(([owner, member]) => areaChartEntry({ dataset: owner, detail: member })),
   );
-}
+const slots = (...entries: readonly [DatasetIdentity, readonly EncounterSlot[]][]) =>
+  charts(
+    ...entries.map(([owner, list]): [DatasetIdentity, AreaDetail] => [
+      owner,
+      detail(zone(1), list),
+    ]),
+  );
+const families = (list: readonly CombinedEncounterChart[]) =>
+  list.map(({ method, timeFamily }) => `${methodKey(method)}/${timeFamily}`);
+/** Each row as species id, games, then each time's `rate@levels` or null. */
+const rows = (chart: CombinedEncounterChart | undefined) =>
+  (chart?.rows ?? []).map(({ species: { id }, games, cells }) => [
+    id,
+    games.join("+"),
+    ...(chart?.times ?? []).map((time) => {
+      const cell = cells[time];
+      return cell == null ? null : `${cell.rateBp}@${formatLevels(cell.levels)}`;
+    }),
+  ]);
 
-describe("combined encounter chart projection for synthetic inputs", () => {
-  test("shares identical aggregated facts without summing rates across hacks", () => {
-    const first = syntheticSlot({
-      slot: 0,
-      method: "grass",
-      time_of_day: "morning",
-      rate_bp: 2000,
-      min_level: 2,
-      max_level: 2,
-    });
-    const second = syntheticSlot({ ...first, slot: 1, rate_bp: 500, min_level: 4, max_level: 5 });
-    const charts = buildCombinedEncounterCharts([
-      {
-        hack: "storm_silver",
-        slots: [
-          { ...first, rate_bp: 1500 },
-          { ...second, rate_bp: 1000 },
-        ],
-      },
-      { hack: "sacred_gold", slots: [first, second] },
+describe("one hack's encounter charts", () => {
+  test("same-cell shares sum, levels unite across gaps, zero stays distinct from absent", () => {
+    const at = (id: number, min_level: number, max_level = min_level) =>
+      slot({ species: species(id), min_level, max_level });
+    const [chart, ...rest] = slots([
+      sg,
+      [
+        slot({ rate_bp: 500, min_level: 4, max_level: 5 }),
+        slot({ rate_bp: 2000, min_level: 2, max_level: 2 }),
+        at(26, 4, 5),
+        at(26, 1, 3),
+        at(27, 1),
+        at(27, 3),
+        at(27, 4),
+        slot({ time_of_day: "night", rate_bp: 0, species: species(28) }),
+      ],
     ]);
-    expect(
-      charts[0]?.rows.map((row) => ({
-        games: row.games,
-        rate: row.cells["morning"]?.rateBp,
-        levels: formatLevels(row.cells["morning"]?.levels ?? []),
-        night: row.cells["night"],
-      })),
-    ).toEqual([
-      {
-        games: ["sacred_gold", "storm_silver"],
-        rate: 2500,
-        levels: "2, 4–5",
-        night: null,
-      },
+    expect(rest).toEqual([]);
+    expect(chart?.times).toEqual(["morning", "day", "night"]);
+    expect(rows(chart)).toEqual([
+      [25, "sacred_gold", "2500@2, 4–5", null, null],
+      [26, "sacred_gold", "2000@1–5", null, null],
+      [27, "sacred_gold", "3000@1, 3–4", null, null],
+      [28, "sacred_gold", null, null, "0@5"],
+    ]);
+    expect([0, 1, 2500, 9999].map(formatBasisPoints)).toEqual([
+      "0.00%",
+      "0.01%",
+      "25.00%",
+      "99.99%",
     ]);
   });
 
-  test("keeps differing rates, levels, zero versus absence, and exclusive species hack-specific", () => {
-    const make = (id: number, rate: number, level: number, time: TimeOfDay = "morning") =>
-      syntheticSlot({
-        slot: id,
-        method: "grass",
-        time_of_day: time,
-        rate_bp: rate,
-        min_level: level,
-        max_level: level,
-        species: syntheticSpecies(id),
-      });
-    const charts = buildCombinedEncounterCharts([
-      {
-        hack: "sacred_gold",
-        slots: [
+  test("methods follow the table order, unknown codes after it in code-point order", () => {
+    const methods = [
+      "toString",
+      "pastoral_sound",
+      "meridian_sound",
+      "meridian_sound",
+      "night_fishing",
+      "surf_swarm",
+      "swarm",
+      "super_rod",
+      "good_rod",
+      "old_rod",
+      "surf",
+      "rock_smash",
+      "building",
+      "cave",
+      "grass",
+      "__proto__",
+      "constructor",
+    ];
+    const list = charts([
+      sg,
+      detail(
+        zone(1),
+        [
+          slot({ time_of_day: "all" }),
+          ...methods.map((method, index) => slot({ slot: index, method })),
+        ],
+        headbutt("The hill trees.", ["c", "Heracross"], ["b", "Pineco"], ["a", "Aipom"]),
+      ),
+    ]);
+    expect(families(list)).toEqual([
+      "grass/split",
+      "grass/all",
+      "cave/split",
+      "building/split",
+      "rock_smash/split",
+      "headbutt_group_a/all",
+      "headbutt_group_b/all",
+      '["headbutt_group_c","The hill trees."]/all',
+      "surf/split",
+      "old_rod/split",
+      "good_rod/split",
+      "super_rod/split",
+      "swarm/split",
+      "surf_swarm/split",
+      "night_fishing/split",
+      "meridian_sound/split",
+      "pastoral_sound/split",
+      "__proto__/split",
+      "constructor/split",
+      "toString/split",
+    ]);
+    expect(rows(list[15])).toEqual([[25, "sacred_gold", "2000@5", null, null]]);
+  });
+});
+
+describe("charts paired across hacks", () => {
+  test("identical facts share one row; rates are never summed across hacks", () => {
+    const pair = [
+      slot({ rate_bp: 2000, min_level: 2, max_level: 2 }),
+      slot({ rate_bp: 500, min_level: 4 }),
+    ];
+    expect(rows(slots([ss, pair], [sg, pair])[0])).toEqual([
+      [25, "sacred_gold+storm_silver", "2500@2, 4–5", null, null],
+    ]);
+  });
+
+  test("a differing rate, level, zero or species keeps each hack's row separate", () => {
+    const make = (
+      id: number,
+      rate_bp: number,
+      min_level: number,
+      time_of_day: EncounterSlot["time_of_day"] = "morning",
+    ) => slot({ species: species(id), rate_bp, min_level, max_level: min_level, time_of_day });
+    const [chart] = slots(
+      [
+        sg,
+        [
           make(2, 1000, 4),
           make(3, 1000, 4),
           make(4, 1000, 4),
           make(4, 0, 4, "night"),
           make(6, 1000, 4),
         ],
-      },
-      {
-        hack: "storm_silver",
-        slots: [make(2, 2000, 4), make(3, 1000, 5), make(4, 1000, 4), make(5, 1000, 4)],
-      },
-    ]);
-    const rows = charts[0]?.rows ?? [];
-    expect(
-      rows.map((row) => [
-        row.species.id,
-        row.games,
-        row.cells["morning"]?.rateBp,
-        formatLevels(row.cells["morning"]?.levels ?? []),
-        row.cells["night"]?.rateBp ?? null,
-      ]),
-    ).toEqual([
-      [2, ["sacred_gold"], 1000, "4", null],
-      [2, ["storm_silver"], 2000, "4", null],
-      [3, ["sacred_gold"], 1000, "4", null],
-      [3, ["storm_silver"], 1000, "5", null],
-      [4, ["sacred_gold"], 1000, "4", 0],
-      [4, ["storm_silver"], 1000, "4", null],
-      [5, ["storm_silver"], 1000, "4", null],
-      [6, ["sacred_gold"], 1000, "4", null],
-    ]);
-  });
-
-  test("splits unequal time levels and retains exact families and overlays", () => {
-    const make = (time: TimeOfDay, rate: number, min: number, max = min, method = "grass") =>
-      syntheticSlot({
-        slot: 0,
-        method,
-        time_of_day: time,
-        rate_bp: rate,
-        min_level: min,
-        max_level: max,
-      });
-    const slots = [
-      make("morning", 10, 2),
-      make("day", 20, 4),
-      make("all", 30, 2),
-      make("night", 50, 6, 6, "surf_swarm"),
-    ];
-    const charts = buildCombinedEncounterCharts([
-      { hack: "storm_silver", slots },
-      { hack: "sacred_gold", slots },
-    ]);
-    expect(charts.map(({ method, timeFamily }) => `${methodKey(method)}/${timeFamily}`)).toEqual([
-      "grass/split",
-      "grass/all",
-      "surf_swarm/split",
-    ]);
-    expect(
-      charts[0]?.rows.map((row) => [
-        row.games,
-        row.cells["morning"]?.rateBp ?? null,
-        row.cells["day"]?.rateBp ?? null,
-        formatLevels((row.cells["morning"] ?? row.cells["day"])?.levels ?? []),
-      ]),
-    ).toEqual([
-      [["sacred_gold", "storm_silver"], 10, null, "2"],
-      [["sacred_gold", "storm_silver"], null, 20, "4"],
-    ]);
-    expect(charts[1]?.rows[0]?.cells["all"]?.rateBp).toBe(30);
-    expect(charts[2]?.rows[0]?.cells["night"]?.rateBp).toBe(50);
-    expect(buildCombinedEncounterCharts([])).toEqual([]);
-    expect(
-      buildCombinedEncounterCharts([
-        { hack: "sacred_gold", slots: [] },
-        { hack: "storm_silver", slots },
-      ]).flatMap((chart) => chart.rows.map((row) => row.games)),
-    ).toEqual(Array.from({ length: 4 }, () => ["storm_silver"]));
-  });
-
-  test("preserves forms and names and keeps game order independent of shuffled inputs", () => {
-    const make = (id: number, form: number, name: string) =>
-      syntheticSlot({
-        slot: id,
-        method: "grass",
-        time_of_day: "morning",
-        rate_bp: 1,
-        min_level: 1,
-        max_level: 1,
-        species: syntheticSpecies(id, form, name),
-      });
-    const common = [make(1, 0, "Alpha"), make(1, 1, "Alpha"), make(2, 0, "Alpha")];
-    const gold = [...common, make(3, 0, "Before")];
-    const silver = [...common, make(3, 0, "After")];
-    const forward = buildCombinedEncounterCharts([
-      { hack: "storm_silver", slots: silver },
-      { hack: "sacred_gold", slots: gold },
-    ]);
-    const reverse = buildCombinedEncounterCharts([
-      { hack: "sacred_gold", slots: [...gold].reverse() },
-      { hack: "storm_silver", slots: [...silver].reverse() },
-    ]);
-    expect(forward).toEqual(reverse);
-    expect(
-      forward[0]?.rows.map((row) => [
-        row.species.id,
-        row.species.form,
-        row.species.name,
-        row.games,
-      ]),
-    ).toEqual([
-      [1, 0, "Alpha", ["sacred_gold", "storm_silver"]],
-      [1, 1, "Alpha", ["sacred_gold", "storm_silver"]],
-      [2, 0, "Alpha", ["sacred_gold", "storm_silver"]],
-      [3, 0, "After", ["storm_silver"]],
-      [3, 0, "Before", ["sacred_gold"]],
-    ]);
-  });
-});
-const syntheticSpecies = (id: number, form = 0, name = `Species ${id}`): SlotSpecies => ({
-  id,
-  form,
-  name,
-});
-
-const syntheticSlot = (
-  overrides: Partial<EncounterSlot> &
-    Pick<EncounterSlot, "slot" | "method" | "time_of_day" | "rate_bp" | "min_level" | "max_level">,
-): EncounterSlot => ({
-  slot: overrides.slot,
-  method: overrides.method,
-  time_of_day: overrides.time_of_day,
-  rate_bp: overrides.rate_bp,
-  species: overrides.species ?? syntheticSpecies(16),
-  min_level: overrides.min_level,
-  max_level: overrides.max_level,
-});
-
-function chartFor(slots: readonly EncounterSlot[], method: string, timeFamily: "split" | "all") {
-  const chart = buildEncounterCharts(slots).find(
-    (candidate) => methodKey(candidate.method) === method && candidate.timeFamily === timeFamily,
-  );
-  if (chart === undefined) throw new Error(`Missing synthetic chart ${method}/${timeFamily}`);
-  return chart;
-}
-
-describe("encounter chart projection for synthetic inputs", () => {
-  test("keeps prototype-named unfamiliar methods after known encounter methods", () => {
-    const inputs = ["constructor", "grass", "toString", "__proto__"].map((method, slot) =>
-      syntheticSlot({
-        slot,
-        method,
-        time_of_day: "all",
-        rate_bp: 2500,
-        min_level: 5,
-        max_level: 5,
-      }),
-    );
-    expect(buildEncounterCharts(inputs).map((chart) => methodKey(chart.method))).toEqual([
-      "grass",
-      "__proto__",
-      "constructor",
-      "toString",
-    ]);
-  });
-
-  test("aggregates same-cell shares and retains distinct gapped levels", () => {
-    const species = syntheticSpecies(16);
-    const inputs = [
-      syntheticSlot({
-        slot: 2,
-        method: "grass",
-        time_of_day: "morning",
-        rate_bp: 500,
-        min_level: 4,
-        max_level: 5,
-        species,
-      }),
-      syntheticSlot({
-        slot: 1,
-        method: "grass",
-        time_of_day: "morning",
-        rate_bp: 2000,
-        min_level: 2,
-        max_level: 2,
-        species,
-      }),
-      syntheticSlot({
-        slot: 4,
-        method: "grass",
-        time_of_day: "day",
-        rate_bp: 1000,
-        min_level: 3,
-        max_level: 3,
-        species,
-      }),
-    ];
-    const charts = buildEncounterCharts(inputs);
-
-    const row = chartFor(inputs, "grass", "split").rows[0];
-    expect(row).toBeDefined();
-    expect(row?.cells["morning"]?.rateBp).toBe(2500);
-    expect(formatBasisPoints(row?.cells["morning"]?.rateBp ?? -1)).toBe("25.00%");
-    expect(formatLevels(row?.cells["morning"]?.levels ?? [])).toBe("2, 4–5");
-    expect(row?.cells["day"]?.rateBp).toBe(1000);
-    expect(formatLevels(row?.cells["day"]?.levels ?? [])).toBe("3");
-    expect(row?.cells["night"]).toBeNull();
-    expect(charts[0]?.times).toEqual(["morning", "day", "night"]);
-  });
-
-  test("keeps an explicit zero-rate slot distinct from a missing cell", () => {
-    const result = buildEncounterCharts([
-      syntheticSlot({
-        slot: 0,
-        method: "surf",
-        time_of_day: "night",
-        rate_bp: 0,
-        min_level: 1,
-        max_level: 1,
-      }),
-    ]);
-    const row = chartFor(
-      [
-        syntheticSlot({
-          slot: 0,
-          method: "surf",
-          time_of_day: "night",
-          rate_bp: 0,
-          min_level: 1,
-          max_level: 1,
-        }),
       ],
-      "surf",
-      "split",
-    ).rows[0];
-    expect(row?.cells["night"]?.rateBp).toBe(0);
-    expect(formatBasisPoints(row?.cells["night"]?.rateBp ?? -1)).toBe("0.00%");
-    expect(row?.cells["morning"]).toBeNull();
-    expect(result).toHaveLength(1);
-  });
-
-  test("preserves partial radio shares and separates exact methods", () => {
-    const species = syntheticSpecies(25);
-    const sources = [
-      syntheticSlot({
-        slot: 0,
-        method: "meridian_sound",
-        time_of_day: "day",
-        rate_bp: 1000,
-        min_level: 12,
-        max_level: 12,
-        species,
-      }),
-      syntheticSlot({
-        slot: 1,
-        method: "meridian_sound",
-        time_of_day: "day",
-        rate_bp: 1000,
-        min_level: 12,
-        max_level: 12,
-        species,
-      }),
-      ...["grass", "surf", "swarm", "surf_swarm", "night_fishing"].map((method, slot) =>
-        syntheticSlot({
-          slot,
-          method,
-          time_of_day: "day",
-          rate_bp: 1000,
-          min_level: 12,
-          max_level: 12,
-          species,
-        }),
-      ),
-    ];
-    const charts = buildEncounterCharts(sources);
-    expect(chartFor(sources, "meridian_sound", "split").rows[0]?.cells["day"]?.rateBp).toBe(2000);
-    expect(charts.map(({ method }) => methodKey(method))).toEqual([
-      "grass",
-      "surf",
-      "swarm",
-      "surf_swarm",
-      "night_fishing",
-      "meridian_sound",
+      [ss, [make(2, 2000, 4), make(3, 1000, 5), make(4, 1000, 4), make(5, 1000, 4)]],
+    );
+    expect(rows(chart)).toEqual([
+      [2, "sacred_gold", "1000@4", null, null],
+      [2, "storm_silver", "2000@4", null, null],
+      [3, "sacred_gold", "1000@4", null, null],
+      [3, "storm_silver", "1000@5", null, null],
+      [4, "sacred_gold", "1000@4", null, "0@4"],
+      [4, "storm_silver", "1000@4", null, null],
+      [5, "storm_silver", "1000@4", null, null],
+      [6, "sacred_gold", "1000@4", null, null],
     ]);
   });
 
-  test("separates all-day cells, same-name IDs, and forms", () => {
-    const inputs = [
-      syntheticSlot({
-        slot: 1,
-        method: "grass",
-        time_of_day: "all",
-        rate_bp: 8000,
-        min_level: 1,
-        max_level: 2,
-        species: syntheticSpecies(1, 0, "Same"),
-      }),
-      syntheticSlot({
-        slot: 0,
-        method: "grass",
-        time_of_day: "morning",
-        rate_bp: 500,
-        min_level: 3,
-        max_level: 3,
-        species: syntheticSpecies(1, 0, "Same"),
-      }),
-      syntheticSlot({
-        slot: 2,
-        method: "grass",
-        time_of_day: "morning",
-        rate_bp: 600,
-        min_level: 4,
-        max_level: 4,
-        species: syntheticSpecies(2, 0, "Same"),
-      }),
-      syntheticSlot({
-        slot: 3,
-        method: "grass",
-        time_of_day: "morning",
-        rate_bp: 700,
-        min_level: 5,
-        max_level: 5,
-        species: syntheticSpecies(1, 1, "Same"),
-      }),
+  test("a species row splits where its periods' levels differ", () => {
+    const list = [
+      slot({ min_level: 2, max_level: 2 }),
+      slot({ time_of_day: "day", rate_bp: 2000, min_level: 4 }),
     ];
-    const charts = buildEncounterCharts(inputs);
-    expect(
-      charts
-        .filter(({ method }) => methodKey(method) === "grass")
-        .map(({ timeFamily }) => timeFamily),
-    ).toEqual(["split", "all"]);
-    expect(chartFor(inputs, "grass", "all").rows[0]?.cells["all"]?.rateBp).toBe(8000);
-    expect(chartFor(inputs, "grass", "split").rows).toHaveLength(3);
-    expect(formatBasisPoints(1)).toBe("0.01%");
-    expect(formatBasisPoints(9999)).toBe("99.99%");
-    expect(
-      formatLevels([
-        { min: 1, max: 1 },
-        { min: 100, max: 100 },
-      ]),
-    ).toBe("1, 100");
+    const paired = slots([sg, list], [ss, list]);
+    expect(rows(paired[0])).toEqual([
+      [25, "sacred_gold+storm_silver", "1000@2", null, null],
+      [25, "sacred_gold+storm_silver", null, "2000@4–5", null],
+    ]);
+    expect(slots([sg, list.toReversed()], [ss, list.toReversed()])).toEqual(paired);
+    expect(rows(slots([sg, []], [ss, list])[0]).map(([, games]) => games)).toEqual([
+      "storm_silver",
+      "storm_silver",
+    ]);
+    expect(charts()).toEqual([]);
   });
 
-  test("sorts charts and cells deterministically without mutating input", () => {
-    const unsorted = [
-      syntheticSlot({
-        slot: 3,
-        method: "z_method",
-        time_of_day: "night",
-        rate_bp: 10,
-        min_level: 4,
-        max_level: 4,
-        species: syntheticSpecies(10),
-      }),
-      syntheticSlot({
-        slot: 2,
-        method: "grass",
-        time_of_day: "night",
-        rate_bp: 20,
-        min_level: 4,
-        max_level: 5,
-        species: syntheticSpecies(2),
-      }),
-      syntheticSlot({
-        slot: 1,
-        method: "grass",
-        time_of_day: "morning",
-        rate_bp: 30,
-        min_level: 2,
-        max_level: 2,
-        species: syntheticSpecies(2),
-      }),
-      syntheticSlot({
-        slot: 0,
-        method: "a_method",
-        time_of_day: "all",
-        rate_bp: 40,
-        min_level: 1,
-        max_level: 1,
-        species: syntheticSpecies(1),
-      }),
-    ];
-    const untouchedOrder = [...unsorted];
-    const firstProjection = buildEncounterCharts(unsorted);
-    const secondProjection = buildEncounterCharts([...unsorted].reverse());
-    expect(firstProjection).toEqual(secondProjection);
-    expect(unsorted).toEqual(untouchedOrder);
+  test("forms and names stay distinct and input order never changes the result", () => {
+    const named = (id: number, form: number, name: string) =>
+      slot({ species: species(id, form, name) });
+    const common = [named(1, 0, "Alpha"), named(1, 1, "Alpha"), named(2, 0, "Alpha")];
+    const gold = [...common, named(3, 0, "Before")];
+    const silver = [...common, named(3, 0, "After")];
+    const forward = slots([ss, silver], [sg, gold]);
+    expect(slots([sg, gold.toReversed()], [ss, silver.toReversed()])).toEqual(forward);
     expect(
-      firstProjection.map(({ method, timeFamily }) => `${methodKey(method)}/${timeFamily}`),
-    ).toEqual(["grass/split", "a_method/all", "z_method/split"]);
-    expect(chartFor(unsorted, "grass", "split").rows[0]?.cells["night"]?.rateBp).toBe(20);
-    expect(buildEncounterCharts([])).toEqual([]);
-    expect(
-      formatLevels(
-        chartFor(
-          [
-            syntheticSlot({
-              slot: 0,
-              method: "grass",
-              time_of_day: "morning",
-              rate_bp: 1,
-              min_level: 1,
-              max_level: 3,
-            }),
-            syntheticSlot({
-              slot: 1,
-              method: "grass",
-              time_of_day: "morning",
-              rate_bp: 1,
-              min_level: 4,
-              max_level: 5,
-            }),
-          ],
-          "grass",
-          "split",
-        ).rows[0]?.cells["morning"]?.levels ?? [],
-      ),
-    ).toBe("1–5");
+      forward[0]?.rows.map(({ species: { id, form, name }, games }) => [
+        id,
+        form,
+        name,
+        games.join("+"),
+      ]),
+    ).toEqual([
+      [1, 0, "Alpha", "sacred_gold+storm_silver"],
+      [1, 1, "Alpha", "sacred_gold+storm_silver"],
+      [2, 0, "Alpha", "sacred_gold+storm_silver"],
+      [3, 0, "After", "storm_silver"],
+      [3, 0, "Before", "sacred_gold"],
+    ]);
   });
 });
 
-describe("shared split-time rate query", () => {
-  const cells = (
-    rates: Partial<Record<"morning" | "day" | "night", number | null>>,
-  ): CombinedEncounterChartRow["cells"] => {
-    const result: Record<string, { rateBp: number; levels: never[] } | null> = {};
-    for (const [time, rateBp] of Object.entries(rates)) {
-      result[time] = rateBp === null ? null : { rateBp, levels: [] };
-    }
-    return result;
-  };
-
-  test("returns one rate only for three present, equal canonical split-time cells", () => {
-    const cases: readonly [
-      string,
-      CombinedEncounterChartRow["cells"],
-      "split" | "all",
-      number | null,
-    ][] = [
-      ["equal published rates", cells({ morning: 1000, day: 1000, night: 1000 }), "split", 1000],
-      ["equal explicit zeros", cells({ morning: 0, day: 0, night: 0 }), "split", 0],
-      ["unequal rate", cells({ morning: 1000, day: 1001, night: 1000 }), "split", null],
-      ["null Morning", cells({ morning: null, day: 1000, night: 1000 }), "split", null],
-      ["omitted Morning", cells({ day: 1000, night: 1000 }), "split", null],
-      ["null Day", cells({ morning: 1000, day: null, night: 1000 }), "split", null],
-      ["null Night", cells({ morning: 1000, day: 1000, night: null }), "split", null],
-      ["all-day family", cells({ morning: 1000, day: 1000, night: 1000 }), "all", null],
-    ];
-
-    for (const [name, rowCells, timeFamily, expected] of cases) {
-      expect(sharedTimeRate({ cells: rowCells }, { timeFamily }), name).toBe(expected);
-    }
-  });
+test("a shared split-time rate needs Morning, Day and Night present and equal", () => {
+  const share = (rates: readonly (number | null)[], timeFamily: "split" | "all" = "split") =>
+    sharedTimeRate(
+      {
+        cells: Object.fromEntries(
+          ["morning", "day", "night"].map((time, index) => {
+            const rateBp = rates[index];
+            return [time, rateBp == null ? null : { rateBp, levels: [] }];
+          }),
+        ),
+      },
+      { timeFamily },
+    );
+  expect(share([1000, 1000, 1000])).toBe(1000);
+  expect(share([0, 0, 0])).toBe(0);
+  expect(share([1000, 1000, 1000], "all")).toBeNull();
+  for (const rates of [
+    [1000, 1001, 1000],
+    [null, 1000, 1000],
+    [1000, null, 1000],
+    [1000, 1000, null],
+  ]) {
+    expect(share(rates)).toBeNull();
+  }
 });
