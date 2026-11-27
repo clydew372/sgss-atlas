@@ -89,5 +89,5 @@ the served location index; unit tests supplement but do not replace that.
 | AC-11 | Whole map changes only the viewport. | Transition checks and network log. |
 | AC-12 | Datatips and touch/Enter/Space activation work; no autonomous animation. | Pointer, keyboard, touch, reduced motion. |
 | AC-13 | Header and detail content as above, with no duplicate status text. | Desktop and 320 px screenshots. |
-| AC-14 | One ring per connected region with identical shared edges; cell membership, `groundY`, provenance and tiles unchanged. | Geometry regressions; regeneration diff. |
+| AC-14 | One ring per connected region; neighbours' shared borders trace the same projected line; cell membership, `groundY`, provenance and tiles unchanged. | Geometry regressions; regeneration diff. |
 | AC-15 | Native tiles are pixel-exact; close-ups to 400% stay sharp; distant views use reduced tiles. | Encoding regression; tile requests. |

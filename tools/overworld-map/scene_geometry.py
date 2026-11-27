@@ -410,8 +410,16 @@ def rectangle_outlines(cells: list[dict], corners: dict[tuple[int, int], tuple[i
                 current = next_edge[1]
                 if current != start:
                     ring.append(current)
-            outlines.append([list(corners[point]) for point in ring])
+            points = [corners[point] for point in ring]
+            neighbours = zip(points[-1:] + points[:-1], points, points[1:] + points[:1], strict=True)
+            outlines.append([list(b) for a, b, c in neighbours if not _passes_straight_through(a, b, c)])
     return outlines
+
+
+def _passes_straight_through(a: tuple[int, int], b: tuple[int, int], c: tuple[int, int]) -> bool:
+    """Whether b lies on the straight run from a to c, so dropping it leaves the drawn outline unchanged."""
+    ab, bc = (b[0] - a[0], b[1] - a[1]), (c[0] - b[0], c[1] - b[1])
+    return ab[0] * bc[1] == ab[1] * bc[0] and ab[0] * bc[0] + ab[1] * bc[1] > 0
 
 
 def _projection_metadata(y_offset: float) -> dict:

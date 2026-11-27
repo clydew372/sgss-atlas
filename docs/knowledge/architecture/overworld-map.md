@@ -45,11 +45,14 @@ GPU and driver; one machine rebuilds byte-identically.
 A region is a non-placeholder matrix-0 zone of map type town or road; every
 excluded zone is reported with its reason. A cell's zone id is the u16 at byte
 8 + 2(z × width + x) of the matrix member. Boundaries are traced in matrix
-coordinates, so internal edges cancel whatever the ground height. Each shared corner takes the mean `groundY` of its eligible
-cells and is projected once, giving one outer ring per connected area, holes
-and separate parts kept, and identical edges between neighbours. The corner
-mean is a presentation convention, recorded as the manifest's
-`regionCornerMethod`; cell membership and heights are unchanged.
+coordinates, so internal edges cancel whatever the ground height. Each shared
+corner takes the mean `groundY` of its eligible cells and is projected once,
+giving one outer ring per connected area, holes and separate parts kept, and
+borders that neighbours draw along the same projected points. A ring keeps
+only the corners where its projected outline turns, so a shared border may be
+split at different corners on each side. The corner mean is a presentation
+convention, recorded as the manifest's `regionCornerMethod`; cell membership
+and heights are unchanged.
 
 # Browser
 

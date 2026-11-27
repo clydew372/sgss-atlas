@@ -41,17 +41,21 @@ def _grid_without(*missing):
     return [(x, z) for z in range(3) for x in range(3) if (x, z) not in missing]
 
 
-OUTER_3X3 = [(0, 0), (1, 0), (2, 0), (3, 0), (3, 1), (3, 2), (3, 3), (2, 3), (1, 3), (0, 3), (0, 2), (0, 1)]
+OUTER_3X3 = [(0, 0), (3, 0), (3, 3), (0, 3)]
 HOLE_AT_1_1 = [(1, 1), (1, 2), (2, 2), (2, 1)]
-# Name, cells (x, z), groundY by cell (default 0), expected rings as matrix corners in emitted order.
+# Name, cells (x, z), groundY by cell (default 0), expected rings as the matrix corners where the
+# projected outline turns, in emitted order.
 OUTLINE_CASES = (
-    ("edge-sharing cells merge", [(0, 0), (1, 0)], {}, [[(0, 0), (1, 0), (2, 0), (2, 1), (1, 1), (0, 1)]]),
-    ("a height step leaves no seam", [(0, 0), (1, 0)], {(1, 0): 32.0}, [[(0, 0), (1, 0), (2, 0), (2, 1), (1, 1), (0, 1)]]),
+    ("edge-sharing cells merge", [(0, 0), (1, 0)], {}, [[(0, 0), (2, 0), (2, 1), (0, 1)]]),
+    # Projected y: the top edge rounds to 100, 89, 79 and bends; the bottom edge, 463, 474, 485, runs straight.
+    ("a height step leaves no seam", [(0, 0), (1, 0)], {(1, 0): 32.0}, [[(0, 0), (1, 0), (2, 0), (2, 1), (0, 1)]]),
+    # A 1200-unit ground step folds the sides back (y 100, 88, 77, then 461); the fold vertices stay.
+    ("a fold-back is kept", [(0, 0), (0, 1), (0, 2)], {(0, 1): 1200.0, (0, 2): 1200.0}, [[(0, 0), (1, 0), (1, 2), (1, 3), (0, 3), (0, 2)]]),
     ("corner-touching cells stay apart", [(0, 0), (1, 1)], {}, [[(0, 0), (1, 0), (1, 1), (0, 1)], [(1, 1), (2, 1), (2, 2), (1, 2)]]),
-    ("concavity is kept", [(0, 0), (1, 0), (0, 1)], {}, [[(0, 0), (1, 0), (2, 0), (2, 1), (1, 1), (1, 2), (0, 2), (0, 1)]]),
+    ("concavity is kept", [(0, 0), (1, 0), (0, 1)], {}, [[(0, 0), (2, 0), (2, 1), (1, 1), (1, 2), (0, 2)]]),
     ("a hole is its own ring", _grid_without((1, 1)), {}, [OUTER_3X3, HOLE_AT_1_1]),
     # The outer ring meets the hole at corner (1, 1) and must not revisit it.
-    ("a pinched hole stays simple", _grid_without((0, 0), (1, 1)), {}, [[(0, 1), (1, 1), (1, 0), *OUTER_3X3[2:-1]], HOLE_AT_1_1]),
+    ("a pinched hole stays simple", _grid_without((0, 0), (1, 1)), {}, [[(0, 1), (1, 1), (1, 0), (3, 0), (3, 3), (0, 3)], HOLE_AT_1_1]),
 )
 
 
