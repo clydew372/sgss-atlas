@@ -1,7 +1,7 @@
 ---
 type: Reference Audit
 title: Reference corpus audit
-description: Coverage matrix distilling seven audited reference corpora and one commit-contract source into claims kept, already enforced, or deliberately omitted for SGSS Atlas.
+description: Coverage matrix distilling eight audited reference corpora and one commit-contract source into claims kept, already enforced, or deliberately omitted for SGSS Atlas.
 tags: [audit, reference]
 status: draft
 generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
@@ -27,12 +27,15 @@ sources:
   - id: performance
     resource: "scope: authoring-workstation book library; outside this repository at /mnt/data12/library/books/reference/Fedor G. Pikus - The art of writing efficient programs.pdf"
     title: "The Art of Writing Efficient Programs, Chapter 12, pp.394-424"
+  - id: rust
+    resource: "scope: authoring-workstation checkout; outside this repository at /home/clydew372/projects/refs/rust-guidelines/src/guidelines/checklist/README.md"
+    title: Pragmatic Rust Guidelines (Microsoft), checklist and chapters
   - id: commits
     resource: "scope: authoring-workstation harness checkout; outside this repository at /home/clydew372/MEGA/prompts/claude/CONTRIBUTING.md"
     title: Commit and pull-request contract
 ---
 
-Method: each row is a claim selected from audits of seven reference corpora
+Method: each row is a claim selected from audits of eight reference corpora
 plus the commit contract. `DELETED` means no additional project artifact is
 needed because the cited mechanism already covers the claim; where enforcement
 is partial, that limitation is named. `KEPT` means the project adopts the
@@ -77,7 +80,8 @@ Open only the relevant matrix: [requirements](#requirements),
 | Claim worth keeping | Already enforced by harness? (cite mechanism) | Delta | Enforcement mechanism | Path | Or: deliberately omitted + why |
 |---|---|---|---|---|---|
 | Design is an explicit activity whose job is managing complexity; relevant boundaries and contracts are considered before coding | PARTLY — instructions require reading binding knowledge; the design-review skill supplies the explicit design procedure for significant changes | KEPT | agent instructions and skill guidance | `AGENTS.md`; `.omp/skills/design-review/SKILL.md` | — |
-| Cohesion and complexity, not line counts alone, guide routine design | PARTLY — `clippy.toml` labels thresholds review triggers, while selected deny-level lints such as `too_many_lines` do fail the gate | KEPT | lint configuration and review guidance | `clippy.toml`; `Cargo.toml`; `docs/knowledge/decisions/d12-metrics-as-attention-allocators.md` | — |
+| Cohesion and complexity, not line counts alone, guide routine design | PARTLY — pedantic lints such as `too_many_lines` fail the gate at their default thresholds; the rest is review | KEPT | lint configuration and review guidance | `Cargo.toml`; `docs/knowledge/decisions/d12-metrics-as-attention-allocators.md` | — |
+| Rust code follows the Pragmatic Rust Guidelines checklist: its static-verification lint table, `#[expect]` with reasons for overrides, panics only for bugs, canonical docs, and one path per item | PARTLY — the lint table is in the gate; the remaining checklist items are review obligations | KEPT | workspace lint config, rules and review | `Cargo.toml`; `.omp/rules/rust-doc-shape.md`; `.omp/rules/rust-strong-types.md`; `docs/knowledge/decisions/d16-rust-panic-policy.md` | — |
 | Rust domain values with the same primitive representation become distinct newtypes; do not confuse this with ROM extraction or a project-wide input-validation policy | NO — Rust type guidance is reviewed, while language-level lint checks do not guarantee a domain type choice | KEPT | rule and reviewer remit | `.omp/rules/rust-strong-types.md`; `.omp/agents/domain-reviewer.md` | — |
 | One program-wide correctness-vs-robustness policy applies identically across API handlers and the extraction job | NO | OMITTED | none | — | Atlas API and sibling producer have distinct owners and behavior contracts; no shared policy requiring identical rejection or partial-result behavior was found. Follow each relevant contract rather than infer a program-wide rule. |
 | Pseudocode Programming Process: design each routine in reviewed intent-level pseudocode, then grow code beneath it | NO | OMITTED | none | — | Research and decompose plus design review produce reviewable design before code; a separate pseudocode artifact would duplicate the plan. |
@@ -124,7 +128,7 @@ Open only the relevant matrix: [requirements](#requirements),
 | Minimum/maximum information principles: responses avoid incidental promises and clients express intent so implementations retain optimization freedom | NO | KEPT | architecture guidance and design-review skill | `docs/knowledge/architecture/interface-information-budget.md`; `.omp/skills/design-review/SKILL.md` | — |
 | Classify state at design time — exclusive per-request, read-only shared, shared-for-write minimal — with transactional interfaces and invariants at commit | NO | KEPT | architecture guidance and design-review skill | `docs/knowledge/architecture/data-classification.md`; `.omp/skills/design-review/SKILL.md` | — |
 | Never guess about performance: claims cite measurements, and a deterministic metric gates — the encoding path attests allocations against its baseline (d17) | YES — benchmark attestation gates allocation counts for the encoding path | DELETED | Attester script | `scripts/bench-attest.ts` | — |
-| No undefined-behaviour contracts for speed: `unsafe_code` forbidden, panic/unwrap/expect denied, invalid states unrepresentable | PARTLY — workspace lints forbid unsafe and deny the named panic paths; type design remains a code-review obligation | DELETED | workspace lint config and rule | `Cargo.toml`; `.omp/rules/rust-strong-types.md` | — |
+| No undefined-behaviour contracts for speed: `unsafe_code` forbidden, panics only for detected bugs, invalid states unrepresentable | PARTLY — workspace lints forbid unsafe; panic use and type design remain code-review obligations (d16) | DELETED | workspace lint config and rule | `Cargo.toml`; `.omp/rules/rust-strong-types.md` | — |
 | Cache only in response to a measured need; retain PostgreSQL as the source of truth | NO | KEPT | Architecture concept | docs/knowledge/architecture/foreclosure-list.md | — |
 
 ## Commit contract

@@ -16,7 +16,7 @@ sources:
 
 ## Winner
 
-Maximum strictness wins: the deny-level lint set applies everywhere, including to partially conforming or legacy code. Ratcheting the whole tree down to the weakest module would let new code regress to that level silently.
+Maximum strictness wins: the configured lint set applies everywhere, including to partially conforming or legacy code, and CI turns every warning into a failure. For Rust that set is the [Pragmatic Rust Guidelines](https://microsoft.github.io/rust-guidelines/) M-STATIC-VERIFICATION table. Ratcheting the whole tree down to the weakest module would let new code regress to that level silently.
 
 ## How the loser's purpose survives
 

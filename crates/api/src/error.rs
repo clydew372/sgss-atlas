@@ -7,10 +7,6 @@ use serde::Serialize;
 
 /// Deliberate JSON error returned by every API handler.
 #[derive(Debug)]
-#[expect(
-    clippy::redundant_pub_crate,
-    reason = "parent-only API visibility; pub is rejected by unreachable_pub"
-)]
 pub(super) enum ApiError {
     /// Request identifier or query parameters are malformed or inconsistent.
     BadRequest(&'static str),
@@ -61,10 +57,6 @@ macro_rules! database_failure {
 pub(crate) use database_failure;
 
 /// Return a JSON 404 for an unmatched API path instead of the SPA index page.
-#[expect(
-    clippy::redundant_pub_crate,
-    reason = "parent-only API visibility; pub is rejected by unreachable_pub"
-)]
 pub(super) async fn api_not_found() -> impl IntoResponse {
     (
         StatusCode::NOT_FOUND,

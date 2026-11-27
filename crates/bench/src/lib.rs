@@ -141,20 +141,19 @@ mod tests {
     }
 
     #[test]
-    fn buffer_encoding_reuses_capacity_across_calls() {
+    fn buffer_encoding_reuses_capacity_across_calls() -> Result<(), serde_json::Error> {
         let areas = synthetic_areas(64);
         let mut buffer = Vec::new();
 
-        let first = encode_into_buffer(&mut buffer, &areas);
-        assert!(first.is_ok());
+        encode_into_buffer(&mut buffer, &areas)?;
         let capacity = buffer.capacity();
-        let second = encode_into_buffer(&mut buffer, &areas);
-        assert!(second.is_ok());
+        encode_into_buffer(&mut buffer, &areas)?;
 
         assert_eq!(
             buffer.capacity(),
             capacity,
             "capacity grew on the second call"
         );
+        Ok(())
     }
 }

@@ -36,7 +36,8 @@ its consequence. If the reasoning genuinely matters, it belongs in
 
 ## What is still required
 
-Every public item has a doc comment (`missing_docs` is denied), and every
-private item too (`missing_docs_in_private_items` is denied). The first sentence
-of a module doc states what the module is for; the rest covers the technical
-aspects a caller needs, including when the module does not apply.
+Documentation follows the Pragmatic Rust Guidelines: every module says what it
+is for and when it does not apply (M-MODULE-DOCS); public items have a one-line
+first sentence of about 15 words (M-FIRST-DOC-SENTENCE) and the canonical
+`# Errors` / `# Panics` sections where they apply (M-CANONICAL-DOCS). Private
+items are documented when their purpose is not obvious from name and type.

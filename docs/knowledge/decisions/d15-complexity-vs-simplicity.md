@@ -12,14 +12,11 @@ sources:
   - id: budget
     resource: ../architecture/performance-budget.md
     title: Component-specific measurement scope
-  - id: lint-thresholds
-    resource: ../../../clippy.toml
-    title: Complexity review thresholds
 ---
 
 ## Winner
 
-Simplicity wins by default: when a performance-driven complex design and a simpler one both meet the deterministic budget (allocation counts, d17), the simpler one lands. Max-strictness gates and complexity thresholds exist to keep the tree readable by future sessions, not just fast.
+Simplicity wins by default: when a performance-driven complex design and a simpler one both meet the deterministic budget (allocation counts, d17), the simpler one lands. Strict lint gates exist to keep the tree readable by future sessions, not just fast.
 
 ## How the loser's purpose survives
 
@@ -34,6 +31,6 @@ individually justified relief; their thresholds are not performance evidence.
 The [design-review skill](../../../.omp/skills/design-review/SKILL.md) requires
 candidate designs, performance dispositions, consequences, and testability.
 The [performance budget](../architecture/performance-budget.md) supplies the
-component-specific metric and evidence scope; [clippy.toml](../../../clippy.toml)
-supplies review thresholds (cognitive complexity 10, lines 100). Review judges
+component-specific metric and evidence scope; clippy's pedantic group supplies
+its default function-length trigger (100 lines). Review judges
 the trade-off; no gate automatically proves a complexity addition necessary.

@@ -26,10 +26,6 @@ use crate::error::{ApiError, database_failure};
 use sgss_api::DatasetId;
 /// Query parameters for the scoped catalog index.
 #[derive(Debug, Deserialize)]
-#[expect(
-    clippy::redundant_pub_crate,
-    reason = "parent-only API visibility; pub is rejected by unreachable_pub"
-)]
 pub(crate) struct LocationIndexQuery {
     /// Dataset identity selected by the consumer.
     dataset_id: Option<DatasetId>,
@@ -39,10 +35,6 @@ pub(crate) struct LocationIndexQuery {
 
 /// Query parameters for one complete article detail read.
 #[derive(Debug, Deserialize)]
-#[expect(
-    clippy::redundant_pub_crate,
-    reason = "parent-only API visibility; pub is rejected by unreachable_pub"
-)]
 pub(crate) struct LocationDetailQuery {
     /// Dataset identity selected by the consumer.
     dataset_id: Option<DatasetId>,
@@ -152,10 +144,6 @@ struct LocationAreaSummary {
 }
 /// Canonical pages and every raw zone for one explicit dataset.
 #[derive(Debug, Serialize)]
-#[expect(
-    clippy::redundant_pub_crate,
-    reason = "parent-only API visibility; pub is rejected by unreachable_pub"
-)]
 pub(crate) struct LocationIndex {
     /// Catalog pages in producer order.
     pages: Vec<LocationSummary>,
@@ -217,10 +205,6 @@ struct LocationPageView {
 
 /// Complete page detail and all independently preserved member encounters.
 #[derive(Debug, Serialize)]
-#[expect(
-    clippy::redundant_pub_crate,
-    reason = "parent-only API visibility; pub is rejected by unreachable_pub"
-)]
 pub(crate) struct LocationPageDetail {
     /// Pinned article metadata and sections.
     page: LocationPageView,
@@ -413,10 +397,6 @@ const LOCATION_AREA_INDEX_SQL: &str = concat!(
      WHERE a.dataset_id = $1"
 );
 /// Read all canonical page summaries and raw-zone choices for one dataset.
-#[expect(
-    clippy::redundant_pub_crate,
-    reason = "parent-only API visibility; pub is rejected by unreachable_pub"
-)]
 pub(crate) async fn location_index(
     State(state): State<AppState>,
     query: Result<Query<LocationIndexQuery>, QueryRejection>,
@@ -483,10 +463,6 @@ pub(crate) async fn location_index(
 }
 
 /// Read every member table of one pinned article revision in one request.
-#[expect(
-    clippy::redundant_pub_crate,
-    reason = "parent-only API visibility; pub is rejected by unreachable_pub"
-)]
 pub(crate) async fn location_detail(
     State(state): State<AppState>,
     path: Result<Path<String>, PathRejection>,

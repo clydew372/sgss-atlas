@@ -1,4 +1,8 @@
 //! Dataset listing and area/encounter HTTP handlers.
+#![expect(
+    clippy::map_err_ignore,
+    reason = "rejections and corrupt rows map to fixed, client-safe errors"
+)]
 
 use axum::Json;
 use axum::extract::rejection::{PathRejection, QueryRejection};
@@ -19,10 +23,6 @@ use sgss_api::DatasetId;
 
 /// Query parameters shared by the dataset-scoped area list.
 #[derive(Debug, Deserialize)]
-#[expect(
-    clippy::redundant_pub_crate,
-    reason = "parent-only API visibility; pub is rejected by unreachable_pub"
-)]
 pub(super) struct AreaListQuery {
     /// Exact dataset row returned by `/api/datasets`.
     dataset_id: Option<DatasetId>,
@@ -36,10 +36,6 @@ pub(super) struct AreaListQuery {
 
 /// Query parameters for a dataset list request.
 #[derive(Debug, Deserialize)]
-#[expect(
-    clippy::redundant_pub_crate,
-    reason = "parent-only API visibility; pub is rejected by unreachable_pub"
-)]
 pub(super) struct DatasetListQuery {
     /// Restrict results to the server-owned publication pointer.
     published: Option<bool>,
@@ -47,10 +43,6 @@ pub(super) struct DatasetListQuery {
 
 /// Query parameters for an area detail request.
 #[derive(Debug, Deserialize)]
-#[expect(
-    clippy::redundant_pub_crate,
-    reason = "parent-only API visibility; pub is rejected by unreachable_pub"
-)]
 pub(super) struct AreaDetailQuery {
     /// Exact dataset row returned by `/api/datasets`.
     dataset_id: Option<DatasetId>,
@@ -118,10 +110,6 @@ struct GameView {
 
 /// Dataset list response.
 #[derive(Debug, Serialize)]
-#[expect(
-    clippy::redundant_pub_crate,
-    reason = "parent-only API visibility; pub is rejected by unreachable_pub"
-)]
 pub(super) struct DatasetList {
     /// Dataset identities; no row count or ordering is promised.
     datasets: Vec<DatasetView>,
@@ -143,10 +131,6 @@ struct AreaListItem {
 
 /// Area list response.
 #[derive(Debug, Serialize)]
-#[expect(
-    clippy::redundant_pub_crate,
-    reason = "parent-only API visibility; pub is rejected by unreachable_pub"
-)]
 pub(super) struct AreaList {
     /// Matching areas; the service does not promise an order.
     areas: Vec<AreaListItem>,
@@ -209,10 +193,6 @@ const PUBLISHED_DATASET_LIST_SQL: &str = dataset_list_sql!(
 );
 
 /// List imported identities, optionally restricted to each hack's publication.
-#[expect(
-    clippy::redundant_pub_crate,
-    reason = "parent-only API visibility; pub is rejected by unreachable_pub"
-)]
 pub(super) async fn list_datasets(
     State(state): State<AppState>,
     query: Result<Query<DatasetListQuery>, QueryRejection>,
@@ -254,10 +234,6 @@ pub(super) async fn list_datasets(
 }
 
 /// List areas for one explicit dataset/hack pair, filtering the region in SQL.
-#[expect(
-    clippy::redundant_pub_crate,
-    reason = "parent-only API visibility; pub is rejected by unreachable_pub"
-)]
 pub(super) async fn list_areas(
     State(state): State<AppState>,
     query: Result<Query<AreaListQuery>, QueryRejection>,
@@ -317,10 +293,6 @@ pub(super) async fn list_areas(
 }
 
 /// Read one area's slots with a fixed joined query and explicit slot intent.
-#[expect(
-    clippy::redundant_pub_crate,
-    reason = "parent-only API visibility; pub is rejected by unreachable_pub"
-)]
 pub(super) async fn area_detail(
     State(state): State<AppState>,
     path: Result<Path<String>, PathRejection>,
@@ -358,10 +330,6 @@ const fn region_text(region: Region) -> &'static str {
     }
 }
 
-#[expect(
-    clippy::redundant_pub_crate,
-    reason = "parent-only API visibility; pub is rejected by unreachable_pub"
-)]
 pub(super) mod location;
 mod projection;
 #[cfg(test)]
@@ -898,11 +866,9 @@ mod tests {
         )
         .execute(pool)
         .await?;
-        assert!(
-            sgss_api::importer::import_json(pool, VALID_FIXTURE, "rollback attempt")
-                .await
-                .is_err()
-        );
+        sgss_api::importer::import_json(pool, VALID_FIXTURE, "rollback attempt")
+            .await
+            .expect_err("a rejected page row must roll back the whole import");
         let after_failure: (i64, i64, i64, Uuid) = sqlx::query_as(
             "SELECT
                 (SELECT count(*) FROM location_pages WHERE dataset_id = $1),

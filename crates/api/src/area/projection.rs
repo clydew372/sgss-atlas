@@ -174,10 +174,6 @@ struct HeadbuttSpeciesView {
 
 /// Area detail response. `None` means the producer published no table for it.
 #[derive(Debug, Serialize)]
-#[expect(
-    clippy::redundant_pub_crate,
-    reason = "parent-only API visibility; pub is rejected by unreachable_pub"
-)]
 pub(crate) struct AreaDetail {
     /// Area identity and display facts.
     area: AreaView,

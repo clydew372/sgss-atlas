@@ -31,62 +31,55 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 
-# Workspace members inherit these lints; CI checks all targets and features
-# with warnings denied. See AGENTS.md for gate commands.
+# Lint set from the Pragmatic Rust Guidelines (M-STATIC-VERIFICATION). CI runs
+# clippy with `-D warnings`, so every warning fails the gate.
 [workspace.lints.rust]
+ambiguous_negative_literals = "warn"
+missing_debug_implementations = "warn"
+redundant_imports = "warn"
+redundant_lifetimes = "warn"
+trivial_numeric_casts = "warn"
 unsafe_code = "forbid"
-missing_docs = "deny"
-missing_debug_implementations = "deny"
-unreachable_pub = "deny"
-unused_qualifications = "deny"
-unused_lifetimes = "deny"
-non_ascii_idents = "deny"
-trivial_casts = "deny"
-trivial_numeric_casts = "deny"
-elided_lifetimes_in_paths = "deny"
-rust_2018_idioms = { level = "deny", priority = -1 }
+unused_lifetimes = "warn"
 
 [workspace.lints.clippy]
-# Baseline maxima.
-all = { level = "deny", priority = -1 }
-pedantic = { level = "deny", priority = -1 }
-nursery = { level = "deny", priority = -1 }
-cargo = { level = "deny", priority = -1 }
-restriction = { level = "allow", priority = -1 }
+cargo = { level = "warn", priority = -1 }
+complexity = { level = "warn", priority = -1 }
+correctness = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
+style = { level = "warn", priority = -1 }
+suspicious = { level = "warn", priority = -1 }
 
-# The dependency graph currently resolves two major versions of `syn` (pulled
-# transitively by derive macros). Duplicate transitive versions are not
-# actionable in this repository, so the lint is allowed here rather than
-# disabling the whole `cargo` group. Reason recorded in
-# docs/knowledge/decisions/.
-multiple_crate_versions = { level = "allow", priority = 1 }
+allow_attributes_without_reason = "warn"
+as_pointer_underscore = "warn"
+assertions_on_result_states = "warn"
+clone_on_ref_ptr = "warn"
+deref_by_slicing = "warn"
+disallowed_script_idents = "warn"
+empty_drop = "warn"
+empty_enum_variants_with_brackets = "warn"
+empty_structs_with_brackets = "warn"
+fn_to_numeric_cast_any = "warn"
+if_then_some_else_none = "warn"
+map_err_ignore = "warn"
+redundant_type_annotations = "warn"
+renamed_function_params = "warn"
+semicolon_outside_block = "warn"
+undocumented_unsafe_blocks = "warn"
+unnecessary_safety_comment = "warn"
+unnecessary_safety_doc = "warn"
+unneeded_field_pattern = "warn"
+unused_result_ok = "warn"
 
-# Opted-in restriction lints. Each encodes project truth rather than taste;
-# the rationale for every one lives in docs/knowledge/decisions/.
-allow_attributes = "deny"
-allow_attributes_without_reason = "deny"
-arithmetic_side_effects = "deny"
-as_conversions = "deny"
-dbg_macro = "deny"
-error_impl_error = "deny"
-exit = "deny"
-expect_used = "deny"
-float_arithmetic = "deny"
-indexing_slicing = "deny"
-integer_division = "deny"
-mem_forget = "deny"
-missing_docs_in_private_items = "deny"
-panic = "deny"
-print_stderr = "deny"
-print_stdout = "deny"
-pub_use = "deny"
-string_slice = "deny"
-str_to_string = "deny"
-todo = "deny"
-unimplemented = "deny"
-unreachable = "deny"
-unwrap_in_result = "deny"
-unwrap_used = "deny"
+# May cause issues with structured logging otherwise.
+literal_string_with_formatting_args = "allow"
+
+# Project opt-ins and opt-outs.
+# Encounter rates are integer basis points; floats would lose exactness.
+float_arithmetic = "warn"
+# Two `syn` major versions arrive transitively through derive macros.
+multiple_crate_versions = "allow"
 
 [profile.release]
 opt-level = 3

@@ -18,9 +18,8 @@ quantity has an exact integer representation and the type enforces the range.
 
 ## One path to each item
 
-A public item is reachable through exactly one path. Do not re-export an item
-under a second name to save a caller an import. `clippy::pub_use` is denied, so
-a new `pub use` fails the gate; the reason it is denied is this rule.
+A public item is reachable through exactly one path (M-SINGLE-ITEM-PATH). Do
+not re-export an item under a second name to save a caller an import.
 
 ## Names
 
@@ -34,7 +33,7 @@ module name carry the context. `encounter::Rate`, not
 
 ## Enforcement
 
-`Cargo.toml`'s `[workspace.lints]` table is the mechanism for the naming and
-re-export bans. Newtype discipline is enforced at review by
+`clippy.toml`'s `disallowed-names` enforces the naming ban. Single item paths
+and newtype discipline are enforced at review by
 `.omp/agents/domain-reviewer.md`, which asks of every new primitive parameter
 whether the wrong unit could be passed without a compile error.

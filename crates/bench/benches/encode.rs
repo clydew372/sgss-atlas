@@ -103,11 +103,6 @@ fn warm(areas: &[Area], buffer: &mut Vec<u8>) {
     }
 }
 
-#[expect(
-    clippy::print_stdout,
-    clippy::print_stderr,
-    reason = "a benchmark harness reports its receipt and its failures on the standard streams"
-)]
 fn main() -> ExitCode {
     let areas: Vec<Area> = synthetic_areas(AREAS);
     let mut buffer: Vec<u8> = Vec::new();

@@ -18,10 +18,9 @@ it is written down where the code is, not only in a config file.
 
 - **One lint, one place.** Never a blanket `#[allow(clippy::all)]`, never an
   `/* eslint-disable */` for a whole file.
-- **A reason, inline.** Rust: `#[expect(clippy::print_stdout, reason = "…")]`.
-  `clippy::allow_attributes` denies `#[allow]` outright and
-  `allow_attributes_without_reason` denies a bare one, so this is enforced by
-  the compiler rather than by memory.
+- **A reason, inline.** Rust: `#[expect(clippy::print_stdout, reason = "…")]`
+  (M-LINT-OVERRIDE-EXPECT). `allow_attributes_without_reason` rejects a bare
+  attribute, so the reason is enforced by the compiler rather than by memory.
 - **A row in the record.** Every lint-table change, every `#[expect]`, and every
   ESLint scope override gets a row in `docs/knowledge/suppressions/` naming the
   reason. An unrecorded suppression is a gate failure at review.

@@ -1,13 +1,4 @@
-# Project truth for clippy. Thresholds are review triggers, not targets:
-# raising one requires a recorded reason in the knowledge bundle.
-cognitive-complexity-threshold = 10
-too-many-arguments-threshold = 5
-too-many-lines-threshold = 100
-type-complexity-threshold = 200
-single-char-binding-names-threshold = 2
-
 # M-WEASEL-WORDS: a name that says nothing forces the reader to read the body.
-# Enforced by clippy::disallowed_names.
 disallowed-names = [
   "data", "foo", "helper", "info", "manager", "stuff", "temp", "thing", "tmp", "util", "utils",
 ]

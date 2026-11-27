@@ -6,12 +6,9 @@ tags: [workflow, decision]
 status: draft
 generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
 sources:
-  - id: thresholds
-    resource: ../../../clippy.toml
-    title: Complexity thresholds and their review intent
   - id: lint-levels
     resource: ../../../Cargo.toml
-    title: Configured deny-level lint groups
+    title: Configured lint groups
   - id: performance
     resource: ../../../.omp/skills/performance-budget/SKILL.md
     title: Deterministic metrics versus noisy timing
@@ -35,7 +32,7 @@ high coverage percentage is evidence that acceptance criteria are met.
 ## Enforced where
 
 The [performance skill](../../../.omp/skills/performance-budget/SKILL.md)
-distinguishes measurement evidence from completion. [clippy.toml](../../../clippy.toml)
-states threshold intent; [Cargo.toml](../../../Cargo.toml) determines lint
-levels. For example, `too_many_lines` belongs to the denied pedantic group;
-calling every complexity threshold informational would misstate the gate.
+distinguishes measurement evidence from completion. [Cargo.toml](../../../Cargo.toml)
+determines lint levels and CI denies warnings. For example, `too_many_lines`
+belongs to the pedantic group at its default threshold; calling every
+complexity threshold informational would misstate the gate.

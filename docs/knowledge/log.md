@@ -1,5 +1,17 @@
 # SGSS Atlas — Update Log
 
+## 2026-11-27
+
+* **Rust guidelines:** Replaced the deny-everything Rust lint table (all of
+  `pedantic`, `nursery`, `cargo` plus 26 restriction lints) with the Pragmatic
+  Rust Guidelines M-STATIC-VERIFICATION set, run with `-D warnings` in CI.
+  Kept `unsafe_code = "forbid"` and `float_arithmetic` as project opt-ins.
+  [d16](decisions/d16-rust-panic-policy.md) now follows M-PANIC-ON-BUG instead
+  of denying `unwrap`/`expect`/`panic`; `clippy.toml` keeps only the
+  disallowed names and doc identifiers. Stale `redundant_pub_crate` and
+  `print_stdout` expectations were removed, and the suppression ledger lists
+  the remaining overrides.
+
 ## 2026-10-12
 
 * **CSS-owned drawer framing:** Scoped the desktop width and clearance to

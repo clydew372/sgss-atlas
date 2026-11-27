@@ -41,6 +41,7 @@ task.
 | Architecture | `arch` | Boundaries, interfaces, data ownership, or choices expensive to reverse. |
 | Construction | `construction` | Implementing or changing production code, build configuration, or project workflow. |
 | Testing | `testing` | Designing, changing, or evaluating tests and verification strategy. |
+| Rust code | `rust` | Writing or reviewing Rust, its lint table, error handling, docs or crate layout; read the checklist and the chapter for each item touched. |
 | Refactoring | `refactoring` | Changing internal structure while preserving observable behavior. |
 | UI/UX | `uiux` | Changing screens, maps, tables, filters, or navigation. |
 | Performance | `performance` | Hot paths, resource budgets, or performance claims. |

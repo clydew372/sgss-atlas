@@ -70,7 +70,7 @@ bun run dev                                             # or: vite on :5173, /ap
 
 - **Rates: integer basis points, never floats.** `1000` = 10.00%. Float arithmetic = lint error in Rust; keep it that way, don't convert at the edge.
 - **Every extracted datum carries provenance.** A value that cannot name its ROM offset or source document is unfinished.
-- **No `unwrap`, `expect`, `panic`, indexing, unchecked arithmetic in Rust.** Return `Result` or make invalid state unrepresentable.
+- **Rust follows the Pragmatic Rust Guidelines** (`~/projects/refs/rust-guidelines/src/guidelines/checklist/README.md`). Panic only for detected bugs (M-PANIC-ON-BUG); anything a client, dataset or database can cause returns `Result`.
 - **One transaction per request.** Thread-safe interfaces transactional: valid state before + after every call.
 - **New public API: record both entitlement factors** — bottleneck likelihood, blast radius. See [`docs/knowledge/architecture/interface-information-budget.md`](docs/knowledge/architecture/interface-information-budget.md).
 - **Suppressions: individual + justified.** `#[expect]` with reason in Rust; row in `docs/knowledge/suppressions/` for any lint-table change.
