@@ -64,9 +64,8 @@ and paths, not truth, heading fragments or approvals.
 
 Each category `index.md` lists every direct concept as a bullet linking its
 file with the concept's `title` as link text, then ` - ` and its `description`,
-copied verbatim from
-frontmatter, so write descriptions as previews. The root index is a task
-router and lists every category.
+copied verbatim from frontmatter, so write descriptions as previews. The root
+index is a task router and lists every category.
 
 # Maintenance checks
 
