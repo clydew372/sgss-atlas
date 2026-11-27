@@ -4,7 +4,7 @@ title: R-03 Overworld Map
 description: A coordinated Johto and Kanto map and selected-area encounter browser with explicit time filtering and all-times comparison, without marking interiors, items, or trainers.
 tags: [requirement, map, ui, accessibility]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
+generated: { by: oh-my-pi/anthropic-claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 sources:
   - id: user-request
     resource: "scope: overworld map request in the 2026-10-07 Atlas development session; no durable source artifact"
@@ -42,7 +42,19 @@ sources:
     title: Crisp close-up overworld images without huge distant-view images
 ---
 
+# Start here
+
+* **Which zones become regions, and what the map may draw:** [Regions and selection](#regions-and-selection).
+* **Header, encounter panel and time view:** [Layout and time view](#layout-and-time-view).
+* **Controls, typography and datatips:** [Map chrome](#map-chrome).
+* **Region outlines and shared edges:** [Region outlines](#region-outlines).
+* **Tile sharpness and zoom:** [Raster detail](#raster-detail).
+* **What to check:** the [acceptance table](#acceptance). The
+  [map architecture](../architecture/overworld-map.md) owns how these are met.
+
 # Requirement
+
+## Regions and selection
 
 The browser MUST provide one pan-and-zoom map of Johto and Kanto rendered from
 game map data per [d21](../decisions/d21-rendered-overworld-vs-bulbapedia-maps.md).
@@ -61,6 +73,8 @@ The map MUST show regions only after the location index is ready; an artifact
 region with no corresponding indexed area has no available label or target and
 is not drawn.
 
+## Layout and time view
+
 The map MUST be the largest region of the window, below one header that holds
 site identity, the Area selector, the time choices and the encounter-panel
 toggle. The selected-area encounter panel is a dismissible column beside the map
@@ -76,13 +90,14 @@ Selecting a period MUST update the selected area's published split-time rows
 and their levels, shares, and hack labels without a new request or map reset.
 All-day methods remain visible. The schema admits only `morning`, `day`,
 `night` and `all` as source times, so no other literal reaches the browser.
-All times restores the
-complete existing three-period tables. The chosen view MUST survive area
+All times restores the complete existing three-period tables. The chosen view MUST survive area
 changes and retries.
 
 This is a presentation filter, not an encounter-model or game-clock change.
 It MUST NOT recolor map tiles, change region eligibility, infer in-game
 unavailability, pool rates, or regroup floors using a partial time projection.
+
+## Map chrome
 
 The map chrome MUST use plain single-border controls without decorative
 emblems, bevels, repeated section titles, gesture instructions, legends or zoom
@@ -96,6 +111,8 @@ respect reduced-motion preferences. On short screens or with enlarged text the
 page MAY scroll vertically but MUST NOT overflow horizontally, and the map MUST
 keep a usable minimum height.
 
+## Region outlines
+
 Selected regions MUST use the pkmnmap4 reference's white 2 px dotted outline
 (`dashArray: "3"`) without fill. Unselected regions MUST have no visible outline,
 including on pointer hover; hover/focus datatips retain their label and action.
@@ -106,11 +123,15 @@ MUST reuse identical projected shared corners and edges. These are presentation
 boundaries, not newly extracted terrain facts; cell membership, measured ground
 heights, eligibility and ROM provenance MUST remain unchanged.
 
+## Raster detail
+
 Close-up tiles MUST preserve the renderer's native pixel values without spatial
 reconstruction or lossy native encoding. Distant views MUST use reduced-resolution
 256×256 pyramid tiles, not the full composite. Zoom beyond native resolution
 enlarges pixels and invents no detail. The current sampling and encoding contract
 is documented in [map architecture](../architecture/overworld-map.md#crisp-raster-and-zoom-levels).
+
+## Scope
 
 This is for players exploring places and checking wild Pokémon, not a game
 simulation. Original ROM fonts/window assets, sound, decorative event markers,

@@ -80,6 +80,16 @@ sources:
     title: Visible action cues and unobtrusive feedback
 ---
 
+# Start here
+
+* **What the offline builder emits and why:** [Boundary](#boundary), then the
+  [asset runbook](../workflow/overworld-map-assets.md) to rebuild.
+* **Tile sampling, encoding and zoom levels:** [Crisp raster and zoom levels](#crisp-raster-and-zoom-levels).
+* **How a region becomes an Area choice:** [Browser selection contract](#browser-selection-contract).
+* **Layout, time view and map chrome:** [Integrated area and time interaction](#integrated-area-and-time-interaction).
+* **Outlines and shared region edges:** [Continuous selection boundaries](#continuous-selection-boundaries).
+* **Observable obligations:** [R-03](../requirements/r03-overworld-map.md#acceptance).
+
 # Boundary
 
 The map is a read-only presentation surface. An offline tool extracts shared

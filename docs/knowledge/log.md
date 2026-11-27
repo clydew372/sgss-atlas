@@ -132,6 +132,11 @@
   says query counts are reviewed, since no test instruments them, and links
   the budget; the scope note names Location Table Formatting instead of "the
   architecture concept". Criterion IDs and obligations are unchanged.
+* **Map concepts open with routes:** The map architecture and R-03 were the
+  longest concepts without a Start here section. Both now have one, and
+  R-03's single Requirement block is split under topic subheadings (regions
+  and selection, layout and time view, chrome, outlines, raster, scope)
+  without changing its obligations or criterion IDs.
 
 ## 2026-10-12
 
