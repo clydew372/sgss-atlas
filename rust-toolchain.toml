@@ -1,0 +1,5 @@
+# rustup reads this file, so a fresh clone gets the components the gate uses.
+[toolchain]
+channel = "stable"
+components = ["clippy", "rustfmt"]
+profile = "minimal"
