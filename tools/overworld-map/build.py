@@ -13,7 +13,6 @@ import re
 import shutil
 import struct
 import subprocess
-import sys
 import time
 import tomllib
 from concurrent.futures import ThreadPoolExecutor
@@ -23,6 +22,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+import extract
 import render_gl
 import scene_geometry
 
@@ -106,11 +106,6 @@ REVIEW_DIRECTORY = Path("/tmp/sgss-map-research/OverworldRender")
 # Physical performance cores; WebP encoding stops scaling past them
 # (2026-10-08 measurement: 6 workers 6.6 s, 12 workers 4.0 s, 18 workers 3.4 s).
 ENCODE_WORKERS = min(12, os.cpu_count() or 1)
-
-
-def run(command: list[str]) -> None:
-    print("$ " + " ".join(map(str, command)), flush=True)
-    subprocess.run(command, check=True)
 
 
 def apply_ground_animation(path: Path, offsets: dict[str, list[float]]) -> list[str]:
@@ -384,22 +379,7 @@ def main() -> None:
         if directory.exists():
             shutil.rmtree(directory)
         directory.mkdir(parents=True)
-    run(
-        [
-            sys.executable,
-            str(TOOL_DIR / "extract.py"),
-            "--sacred-gold",
-            str(args.sacred_gold),
-            "--storm-silver",
-            str(args.storm_silver),
-            "--work",
-            str(work),
-            "--regions",
-            str(regions),
-            "--max-native-zoom",
-            str(args.max_zoom),
-        ]
-    )
+    extract.run_extraction(args.sacred_gold, args.storm_silver, work, regions, args.max_zoom)
     stage("extract")
     convert_assets(work, args.apicula)
     stage("convert")

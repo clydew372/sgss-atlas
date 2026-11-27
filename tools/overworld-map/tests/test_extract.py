@@ -387,7 +387,7 @@ class ExtractionPipelineTest(unittest.TestCase):
             mock.patch.object(ex, "report_field_animation"),
             report_patch,
         ):
-            ex.run_extraction(Path("sg.nds"), Path("ss.nds"), ex.OutputPaths(work, region_path, 7))
+            ex.run_extraction(Path("sg.nds"), Path("ss.nds"), work, region_path, 7)
 
     def test_pipeline_writes_scene_reports_and_sorted_region_output(self):
         with tempfile.TemporaryDirectory() as directory:

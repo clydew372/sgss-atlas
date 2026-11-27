@@ -1,13 +1,10 @@
-#!/usr/bin/env python3
 """Extract matrix-0 geometry inputs and auditable region provenance from SGSS ROMs."""
 
 from __future__ import annotations
 
-import argparse
 import hashlib
 import json
 import struct
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -441,13 +438,6 @@ class CellExtraction:
     substitutions: list[dict]
 
 
-@dataclass(frozen=True)
-class OutputPaths:
-    work: Path
-    regions: Path
-    max_native_zoom: int
-
-
 def load_and_verify_roms(sacred_gold: Path, storm_silver: Path) -> RomInputs:
     rom_paths = [("sacred_gold", sacred_gold), ("storm_silver", storm_silver)]
     roms = [(hack, path, NintendoDSRom.fromFile(path)) for hack, path in rom_paths]
@@ -761,14 +751,14 @@ def ordered_regions(regions: dict[int, dict]) -> list[dict]:
     return regions_out
 
 
-def write_regions_json(inputs: RomInputs, matrix: MatrixInputs, regions: list[dict], paths: OutputPaths) -> None:
-    paths.regions.parent.mkdir(parents=True, exist_ok=True)
+def write_regions_json(inputs: RomInputs, matrix: MatrixInputs, regions: list[dict], path: Path, max_native_zoom: int) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
     source = {
         "roms": [{"hack": hack, "sha1": sha1_file(path)} for hack, path, _ in inputs.roms],
         "matrix": {"path": MATRIX_PATH, "member": 0, "width": matrix.width, "height": matrix.height},
         "zoneTable": {"path": "arm9", "offset": inputs.zone_offset, "recordBytes": ZONE_RECORD_BYTES},
     }
-    paths.regions.write_text(
+    path.write_text(
         json.dumps(
             {
                 "version": 1,
@@ -776,7 +766,7 @@ def write_regions_json(inputs: RomInputs, matrix: MatrixInputs, regions: list[di
                     "width": 0,
                     "height": 0,
                     "tileSize": 256,
-                    "maxNativeZoom": paths.max_native_zoom,
+                    "maxNativeZoom": max_native_zoom,
                     "pixelsPerTile": 16,
                     "background": "#1f2328",
                 },
@@ -794,38 +784,18 @@ def write_regions_json(inputs: RomInputs, matrix: MatrixInputs, regions: list[di
     )
 
 
-def run_extraction(sacred_gold: Path, storm_silver: Path, paths: OutputPaths) -> None:
+def run_extraction(sacred_gold: Path, storm_silver: Path, work: Path, regions_path: Path, max_native_zoom: int) -> None:
     inputs = load_and_verify_roms(sacred_gold, storm_silver)
     matrix = read_matrix_inputs(inputs)
     report_matrix_facts(inputs, matrix)
-    animation = prepare_animation_inputs(inputs, matrix, paths.work)
-    cells = extract_matrix_cells(inputs, matrix, animation, paths.work)
+    animation = prepare_animation_inputs(inputs, matrix, work)
+    cells = extract_matrix_cells(inputs, matrix, animation, work)
     regions, excluded = classify_regions(cells.scene_cells, inputs.records, matrix.placed_zones, matrix.width)
     conversion_order = report_conversion_requirements(excluded, cells)
     field_animation = field_animation_manifest(animation)
     report_field_animation(field_animation, animation)
-    write_scene_json(paths.work, matrix, cells, field_animation, conversion_order)
+    write_scene_json(work, matrix, cells, field_animation, conversion_order)
     regions_out = ordered_regions(regions)
-    write_extraction_reports(paths.work, excluded, cells.substitutions)
-    write_regions_json(inputs, matrix, regions_out, paths)
+    write_extraction_reports(work, excluded, cells.substitutions)
+    write_regions_json(inputs, matrix, regions_out, regions_path, max_native_zoom)
     print(f"Scene cells: {len(cells.scene_cells)}; regions: {len(regions_out)}; excluded zones: {len(excluded)}")
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--sacred-gold", type=Path, required=True)
-    parser.add_argument("--storm-silver", type=Path, required=True)
-    parser.add_argument("--work", type=Path, required=True)
-    parser.add_argument("--regions", type=Path, required=True)
-    parser.add_argument("--max-native-zoom", type=int, default=7)
-    args = parser.parse_args()
-    args.work.mkdir(parents=True, exist_ok=True)
-    run_extraction(args.sacred_gold, args.storm_silver, OutputPaths(args.work, args.regions, args.max_native_zoom))
-
-
-if __name__ == "__main__":
-    try:
-        main()
-    except Exception as error:
-        print(f"extract.py: {error}", file=sys.stderr)
-        raise
