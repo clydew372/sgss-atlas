@@ -49,8 +49,8 @@ sources:
     resource: "scope: /home/clydew372/projects/refs/pkmnmap4/public/main.css lines 1-45,97-116 and public/index.html lines 14-39"
     title: Full-window map and compact floating controls with light panels
   - id: tidwell-layout
-    resource: "scope: /mnt/data12/library/books/design/designing-interfaces/chapters/chapter-04.md lines 195-215,315-338"
-    title: Designing Interfaces — Center Stage and Collapsible Panels
+    resource: "scope: /mnt/data12/library/books/design/designing-interfaces/chapters/chapter-04.md lines 137-149,195-215,315-338"
+    title: Designing Interfaces — UI regions, Center Stage and Collapsible Panels
   - id: krug-navigation
     resource: "scope: /mnt/data12/library/books/design/dont-make-me-think/chapters/chapter-06.md lines 144-190,246-286"
     title: Don't Make Me Think — persistent identity, page names and you-are-here
@@ -217,36 +217,32 @@ The active view is named above detail, including loading/failure states, and
 persists across area changes and retries. Geography, viewport and
 publication-based availability do not depend on time.
 
-The map occupies `100dvh` and the full window width. Supporting windows use the
-minimal visual framework below rather than a document header consuming map
-space. The upper-left panel retains site identity and names the active time in
-the Areas disclosure button. Area and all four time choices remain native
-labelled controls inside it. Zoom/reset, a native-tile-scale percentage (100% is
-native resolution), and a white-dotted Selected swatch remain visible on the map.
-Wheel zoom is immediately available.
+The window is a grid: one header row above the map, with the encounter panel
+as a column beside the map at widths of 70 rem and above and as a row below it
+on narrower screens. The header holds site identity, the native labelled Area
+selector, the four time radios and the Encounters toggle, so the active time is
+always visible without a disclosure. Zoom uses Leaflet's own buttons and a
+Whole map reset beside them; wheel zoom is immediately available. Map credits
+use Leaflet's attribution control.
 
-Eligible region activation or Area selection opens the encounter panel; its
-explicit toggle, Escape and the skip link support opening/closing and focus
-return. The right-side desktop panel scrolls independently. At widths below
-70 rem, it stacks above the legend/status at the bottom of the same full-window
-map. Navigation and zoom controls participate in grid flow at all widths, so
-opening the browse window never covers the toolbar. On narrow screens the
-detail height is bounded by 28dvh with a compact heading; tables scroll locally.
-Short screens and enlarged text can scroll intact chrome locally over a fixed
-viewport map canvas instead of overlapping controls. The document remains
-viewport-sized, and the grid reserves a minimum map-space row between controls
-and detail.
-Closing panels changes visibility only; the map remains mounted, preserving
-pan/zoom, selected area and encounter-time view. Selection framing reserves the
-detail's expanded height before async tables arrive and leaves pan-bound space
-for edge regions to remain visible above/beside the overlay.
+Eligible region activation or Area selection opens the encounter panel; the
+Encounters toggle, Escape and the skip link open and close it with focus return.
+The panel scrolls independently, and on narrow screens it is bounded by 45dvh
+while the map keeps at least 12 rem; the page scrolls vertically when chrome and
+both minimums do not fit. Closing the panel changes visibility only; the map
+remains mounted, preserving pan/zoom, selected area and encounter-time view, and
+the freed column or row is returned to the map. Because nothing overlays the
+map, framing a selection needs only Leaflet's container bounds: the map
+re-measures itself before framing, and fits the selected rings with a fixed
+24 px margin when they are outside the view or smaller than a 24 px tap target.
 
-Tidwell ch. 4's **Center Stage** prioritizes the geographic task; **Collapsible
-Panels** makes secondary controls/detail reclaimable without removing capability.
-Krug chs. 3 and 5 grounds consistent grouping, conventional button shapes,
-upper-left identity, visible current state and omission of redundant prose. Norman
-ch. 3 grounds the persistent active time/selection cues; the disclosure costs
-one click but does not hide the chosen mode. This is a tactical, reversible
+Tidwell ch. 4's **Center Stage** gives the map the largest region; its
+**Collapsible Panels** pattern asks that a closed panel return its space to the
+main content, which a grid column does and the earlier floating overlay did not.
+Its UI-region conventions place global controls in the header. Krug chs. 3 and 5
+grounds conventional controls, upper-left identity, visible current state and
+omission of redundant prose. Norman ch. 3 grounds the persistent active
+time/selection cues, now visible without opening a disclosure. This is a tactical, reversible
 browser layout change, with no new serving contract or performance claim.
 
 This applies Tidwell ch. 7's **Two-Panel Selector**: stable context and detail,
@@ -264,30 +260,24 @@ Day-first favors time-specific lookup at a discovery cost. If representative
 users primarily decide when to visit or overlook other-period species, Compare
 is the better initial view; this session did not conduct such a user study.
 
-## Game-inspired exploration chrome
+## Minimal map chrome
 
-The latest minimal-text request supersedes the earlier double frames, decorative
-ball emblem, bevels and repeated retro section headings. The map remains
-**Center Stage** (Tidwell ch. 4); the locally served VT323 identity is the only
-remaining display-font accent. All other chrome uses readable system type.
-This is a reversible presentation choice, not an extraction or data change.
+The locally served VT323 identity is the only display-font accent; all other
+chrome uses readable system type. This is a reversible presentation choice, not
+an extraction or data change.
 
 | Choice | Reference rationale and constraint |
 | --- | --- |
-| White single-border panels and flat, native controls | Krug ch. 3 keeps conventional clickability while reducing competing visual noise; focus, disclosure arrows and native radio selection remain explicit. |
-| Site identity plus Areas and active time in one header row | Norman ch. 3 keeps the mode in the world; Krug ch. 5 removes the redundant Interactive map title and separate time line. |
-| Selected location plus active time above detail tables | No repeated Wild Pokémon or area heading; source-formatted table structure and publication/rate qualifiers remain intact. |
-| Whole map beside zoom; Locate beside selected-location status | Focus and overview remain reversible. Reframing uses all selected rings and actual overlay bounds; off-map selections disable Locate. |
-| Concise legend, datatips and publication-scoped feedback | Remove gesture instructions and duplicate detail-action text, not the distinction between unpublished data and gameplay absence. When detail is closed, the selected-location status itself reopens it. |
-| Native info disclosure for map credits inside the legend panel | Credits retain the map-data attribution and Leaflet link without persistent prose or a fixed attribution strip behind narrow-screen controls; open content scrolls with the panel. |
-| Grid-flow chrome and local scrolling | Compact panels preserve conventional Area navigation, keyboard focus, dismissible detail and table scrolling at desktop, 320 px and enlarged text. |
+| Header row instead of floating panels | Tidwell ch. 4 UI regions and Collapsible Panels; floating panels covered the map and needed measured padding to keep selections visible. |
+| Leaflet zoom buttons and attribution | Krug ch. 3 conventions: the familiar map controls need no learning, and Leaflet maintains their disabled states. |
+| No legend, zoom percentage, Locate button or credits disclosure | Krug ch. 5 removes needless words: the selected region keeps its labelled datatip as "you are here", Whole map plus that label replaces Locate, and the percentage described tile scale, not anything a player acts on. |
+| No duplicate time or detail summaries | The always-visible time radios and Encounters toggle already show the mode; repeating them above the detail or in a status line was noise. |
+| Datatips report regions without encounters | Leaflet opens a region's datatip on hover, focus and tap, so a region without published encounters says so without a separate status message or a change of selection. |
+| Off-map note | When the Area selector picks a location with no overworld region, a short note on the map says so instead of leaving the user to search for it. |
 
-R-03 AC-10–AC-13 own the observable checks. The framing state partition is
-visible-region selection versus no visible region (interior, loading, empty or
-failed index). Whole map and Locate change only the viewport; time/detail/selection
-remain invariant. Check the overview → focus pair, disabled partition, region
-pointer/keyboard/touch actions and bounded layout at desktop, 320 px and enlarged
-text. No measured performance or representative-user enjoyment gain is claimed.
+R-03 AC-10–AC-13 own the observable checks. Whole map changes only the viewport;
+time/detail/selection remain invariant. No measured performance or
+representative-user enjoyment gain is claimed.
 
 ## Continuous selection boundaries
 
@@ -327,7 +317,7 @@ Compare restores the existing full-period projection and equal-rate colspans.
 
 R-03 AC-7–AC-9 and the [time-view model](../models/area-encounters.md#map-linked-time-view)
 own the verification obligations: observe real request/viewport stability,
-keyboard transitions, route and multi-floor volume, desktop overlays and
+keyboard transitions, route and multi-floor volume, the desktop side panel and
 320 px bounded panel stacking; renderer regressions supplement source/API comparison.
 
 

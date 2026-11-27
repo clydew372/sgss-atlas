@@ -47,6 +47,19 @@
   ch. 9, Krug ch. 3 and 5). Methods now follow one order on every page and cells
   use `scope` headers. R-02 AC-10 drops the tree-sprite clause; see
   [Location Table Formatting](architecture/location-table-formatting.md).
+* **Map and panel side by side:** Replaced the floating navigation, zoom,
+  legend and encounter-drawer overlays with a grid: one header row (identity,
+  Area, time radios, Encounters toggle) above the map, and the encounter panel
+  as a collapsible column beside it or a row below it on narrow screens.
+  Closing the panel now returns its space to the map (Tidwell ch. 4 Center
+  Stage, Collapsible Panels, UI regions), so the measured drawer padding,
+  reserved loading height and padded pan bounds are gone. Leaflet's zoom and
+  attribution controls replace the custom buttons and credits disclosure; the
+  legend, zoom percentage, Locate button, status-line reopen action and
+  repeated time labels were removed (Krug ch. 3 and 5). Regions without
+  encounters report it in their datatip, and an off-map selection gets a short
+  note on the map. R-03 and [Overworld Map](architecture/overworld-map.md)
+  record the new layout; desktop and 320 px screenshots of real data checked it.
 
 ## 2026-10-12
 
