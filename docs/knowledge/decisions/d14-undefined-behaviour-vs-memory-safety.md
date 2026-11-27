@@ -1,7 +1,7 @@
 ---
 type: Workflow Decision
 title: Memory safety over undefined behaviour
-description: unsafe code is forbidden at the workspace level; no speed claim justifies an undefined-behaviour contract.
+description: "`unsafe` code is forbidden at the workspace level; no speed claim justifies an undefined-behaviour contract."
 tags: [workflow, decision]
 status: draft
 generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }

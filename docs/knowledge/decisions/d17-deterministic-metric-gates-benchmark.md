@@ -1,7 +1,7 @@
 ---
 type: Workflow Decision
 title: Allocation counts gate, timing informs
-description: The benchmark gate is the exact allocation count; wall-clock timing only informs and rejects gross regressions.
+description: Deprecated, superseded by d23. The retired encoding benchmark gated on exact allocation counts, with wall-clock timing only informing.
 tags: [workflow, decision]
 status: deprecated
 superseded_by: d23-real-path-evidence-vs-synthetic-benchmark.md

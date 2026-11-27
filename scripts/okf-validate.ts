@@ -297,6 +297,10 @@ function validateIndex(file: string, text: string, out: Violation[]): void {
     out.push({ file, message: "index.md lists no entries" });
   }
 
+  if (!isRoot) {
+    validateIndexPreviews(file, text, out);
+  }
+
   for (const link of links) {
     const classified = classifyTarget(file, link);
     if (classified.kind === "unsupported") {
@@ -306,6 +310,39 @@ function validateIndex(file: string, text: string, out: Violation[]): void {
       });
     } else if (classified.kind === "path" && !existsSync(classified.path)) {
       out.push({ file, message: `index entry points at a missing path: ${link}` });
+    }
+  }
+}
+
+/**
+ * A category index previews each direct concept with that concept's own
+ * `title` and `description` (OKF §8), so a preview cannot drift from the
+ * concept it routes to. The bundle-root index is a task router and is exempt.
+ */
+function validateIndexPreviews(file: string, text: string, out: Violation[]): void {
+  for (const match of text.matchAll(/^\*\s+\[([^\]]*)\]\(([^)#\s/]+\.md)\)(?:\s+-\s+(.*))?$/gm)) {
+    const [, label, target, preview] = match;
+    if (label === undefined || target === undefined || RESERVED[target] === true) {
+      continue;
+    }
+    const conceptFile = join(dirname(file), target);
+    if (!existsSync(conceptFile)) {
+      continue;
+    }
+    const split = splitFrontmatter(readFileSync(conceptFile, "utf8"));
+    let parsed: unknown;
+    try {
+      parsed = split === undefined ? undefined : (parseYaml(split.frontmatter) as unknown);
+    } catch {
+      continue;
+    }
+    const title = at(parsed, "title");
+    const description = at(parsed, "description");
+    if (isFilledText(title) && label !== title) {
+      out.push({ file, message: `entry label for ${target} must be its title "${title}"` });
+    }
+    if (isFilledText(description) && preview?.trim() !== description) {
+      out.push({ file, message: `entry preview for ${target} must be its description` });
     }
   }
 }

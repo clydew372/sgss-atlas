@@ -92,8 +92,8 @@ exactly. Its actor regex currently accepts
 `oh-my-pi/<version>`, `human:<id>`, and `process:<id>`, not every producer name
 allowed by OKF §7. This is a tooling limitation, not a narrower OKF standard.
 It does not assess claim truth, source authority, or the human meaning of a
-concept. It also does not fetch URLs, resolve heading fragments, compare index
-descriptions, require child-directory entries, or validate executor/attester
+concept. It also does not fetch URLs, resolve heading fragments, require
+child-directory entries, or validate executor/attester
 resource targets. Review those separately; a green validator is structural
 evidence only.
 
@@ -136,13 +136,17 @@ failure.
 
 # `index.md` versus `log.md`
 
-`index.md` answers "what is here, and which concept should I open?" Each index
-lists every direct concept and child directory with a concise, accurate
-description; entries follow the hierarchy so readers can navigate one level at
-a time. Descriptions SHOULD match the linked concept's `description`.
+`index.md` answers "what is here, and which concept should I open?" Each
+category index lists every direct concept as a bullet whose link text is the
+concept's `title`, followed by ` - ` and its `description`, both copied
+verbatim from frontmatter (OKF §8) and grouped under task headings. A concept's `description` is therefore its preview: write it to tell
+a reader whether to open the concept, and fix a weak preview in the concept,
+not the index. The bundle-root index is a task router; its previews name the
+task, and its `Browse the bundle` section lists every category.
 `log.md` answers "what changed and when", is newest-first, and records one
 entry per work item. The validator checks index links, direct-concept coverage,
-and log ordering; reviewers check that summaries and routes remain useful.
+category-index titles and descriptions, and log ordering; reviewers check that
+groupings and task routes remain useful.
 
 # Maintenance and ownership
 

@@ -1,7 +1,7 @@
 ---
 type: Workflow Decision
 title: Scoped relief for transitive syn duplication
-description: clippy::multiple_crate_versions is allowed for two transitive syn majors the repository cannot resolve; the rest of the cargo group stays at warn, which the gate denies.
+description: "`clippy::multiple_crate_versions` is allowed for two transitive syn majors the repository cannot resolve; the rest of the cargo group stays at warn, which the gate denies."
 tags: [workflow, decision]
 status: draft
 generated: { by: oh-my-pi/anthropic-claude-opus-5-5, at: 2026-11-27T00:00:00Z }

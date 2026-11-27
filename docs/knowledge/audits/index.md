@@ -5,4 +5,4 @@ adopted, already enforced elsewhere, or deliberately omitted.
 
 # Reference material
 
-* [Reference Corpus Audit](reference-audit.md) - seven audited reference corpora and one commit-contract source, mapped to project mechanisms or explicit omissions.
+* [Reference corpus audit](reference-audit.md) - Coverage matrix distilling eight audited reference corpora and one commit-contract source into claims kept, already enforced, or deliberately omitted for SGSS Atlas.

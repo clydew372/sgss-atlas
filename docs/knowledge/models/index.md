@@ -5,8 +5,8 @@ checks; acceptance obligations remain in the linked requirements.
 
 # Import, serving, and browsing
 
-* [Area Encounters](area-encounters.md) - partitions import/publication, scoped API responses, page/zone pairing, and browser loading states for R-02.
+* [Area Encounters](area-encounters.md) - Decision tables and state transitions that partition the R-02 import, API, and paired-browser behavior.
 
 # Build identity
 
-* [Version Endpoint](version-endpoint.md) - commit-format decision table and response obligations for R-01.
+* [Version Endpoint](version-endpoint.md) - Decision table and obligations for `GET /api/version`.

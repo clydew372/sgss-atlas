@@ -6,19 +6,21 @@ transitions; [workflow runbooks](../workflow/) own operational commands.
 
 # Data and API work
 
-* [Dataset Ingestion and Area Serving](dataset-ingestion-and-area-serving.md) - the producer-supported schema boundary, PostgreSQL publication, and explicit area/encounter HTTP contract.
-* [Data Classification](data-classification.md) - ownership, access, and lifetime classes for the data this system moves.
-* [Interface Information Budget](interface-information-budget.md) - entitlement and information constraints for public interfaces.
-* [Producer provenance limits](producer-provenance-limits.md) - distinguish conformance from factual verification and scope historical schema-v4 origin findings.
+* [Dataset Ingestion and Area Serving](dataset-ingestion-and-area-serving.md) - The Atlas boundary to the producer-supported sgss-data schema, PostgreSQL publication, and the explicit area/encounter HTTP contract.
+* [Data Classification](data-classification.md) - Ownership, access, and lifetime classes for the data this system moves, decided before any interface is written.
+* [Interface Information Budget](interface-information-budget.md) - Minimum-information responses and intent-bearing requests applied to dataset, area, and canonical-location HTTP contracts.
+* [Producer provenance limits](producer-provenance-limits.md) - Distinguish dataset conformance from factual source verification and scope historical schema-v4 origin findings.
 
 # Presentation work
 
-* [Location Table Formatting](location-table-formatting.md) - one uniform encounter-table layout, and why per-article styling was removed.
-* [Overworld Map](overworld-map.md) - offline ROM-derived assets joined to the served location index and browser Area selection.
+* [Location Table Formatting](location-table-formatting.md) - How the browser lays out location encounter tables from scoped producer facts, with one uniform table style.
+* [Overworld Map](overworld-map.md) - Offline ROM-derived map assets joined to the served location index and browser Area selection.
 
 # Design review
 
-* [Testability Provisions](testability-provisions.md) - inputs, outputs, reset, and seams architecture concepts must explain; the validator checks heading presence only.
-* [Foreclosure List](foreclosure-list.md) - optimizations preserved or surrendered by the design, and the mechanisms that detect those choices.
+* [Testability Provisions](testability-provisions.md) - What every architecture concept in this project must state so its parts stay controllable and observable.
 
-* [Performance Budget](performance-budget.md) - metrics, thresholds, and evidence status for each measured hot path.
+# Performance
+
+* [Performance Budget](performance-budget.md) - The metric, threshold, and evidence status for each measured hot path.
+* [Foreclosure List](foreclosure-list.md) - What the chosen design gives up, and the mechanism that detects the foreclosure.

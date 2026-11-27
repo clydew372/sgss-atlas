@@ -100,6 +100,15 @@
   relocated specification and records v0.3's equal path forms, out-of-bundle
   paths as external, deprecated stubs for moved concepts, and that a rewrite
   after human review voids the human-reviewed tier.
+* **Index previews from descriptions:** Category indexes now list each concept by
+  its `title` and `description`, and the validator rejects a label or preview
+  that differs. 52 hand-written previews had drifted; some contradicted their
+  concepts (d22 "reproduces EEVEE's output", d16's pre-guideline panic title,
+  seven audited corpora instead of eight). d17's description now says it is
+  deprecated. The architecture index's unsectioned Performance Budget entry
+  joined the Foreclosure List under Performance; d05 and d08 moved to the
+  process group. Two root task routes were updated for the uniform table and
+  the R-03 layout.
 
 ## 2026-10-12
 
