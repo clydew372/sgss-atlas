@@ -1,46 +1,87 @@
-name: gate
+name: CI
 
-# Local and CI verification share `bun run check`.
+# `check` runs the same gate as the pre-commit hook on each platform the build
+# guides cover. `postgres` adds what the gate cannot run on its own: the
+# database lifecycle test and a smoke test of the built server.
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   CARGO_TERM_COLOR: always
-  RUSTFLAGS: -D warnings
 
 jobs:
-  gate:
-    runs-on: ubuntu-latest
+  check:
+    name: check (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - name: Install Rust from rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      # setup-uv publishes full release tags only, with no floating major tag.
+      - uses: astral-sh/setup-uv@v10.4.0
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+      - run: bun run build
 
-      - name: Install Rust
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: atlas
+          POSTGRES_PASSWORD: atlas
+          POSTGRES_DB: atlas
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 15
+    env:
+      DATABASE_URL: postgres://atlas:atlas@localhost:5432/atlas
+      SGSS_TEST_DATABASE_URL: postgres://atlas:atlas@localhost:5432/atlas
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust from rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+
+      - name: Database lifecycle test
+        run: cargo test --workspace --locked -- --include-ignored
+
+      - name: Build the server and browser
         run: |
-          rustup toolchain install stable --profile minimal \
-            --component clippy,rustfmt --no-self-update
-          rustup default stable
+          cargo build --locked -p sgss-api --bin sgss-api
+          bun run build
 
-      - name: Install Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v6
-
-      - name: Cache cargo
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
-
-      - name: Install JS dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Verify
-        run: bun run check
+      - name: Smoke-test the running server
+        run: |
+          target/debug/sgss-api &
+          server_pid=$!
+          curl --silent --fail --retry 30 --retry-delay 1 --retry-all-errors \
+            http://127.0.0.1:8080/api/health
+          curl --silent --fail http://127.0.0.1:8080/api/ready
+          commit="$(curl --silent --fail http://127.0.0.1:8080/api/version | jq -r .commit)"
+          test "$commit" = "$(git rev-parse HEAD)"
+          curl --silent --fail http://127.0.0.1:8080/ | grep --quiet 'id="root"'
+          kill "$server_pid"
