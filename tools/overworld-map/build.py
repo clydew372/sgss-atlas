@@ -26,6 +26,18 @@ import extract
 import render_gl
 import scene_geometry
 
+ROOT = Path(__file__).resolve().parents[2]
+TOOL_DIR = Path(__file__).resolve().parent
+APICULA_COMMIT = "3d4e91e14045392a49c89e86dab8cb936225588c"
+TILE_SIZE = 256
+TILE_QUALITY = 95
+TILE_METHOD = 6
+BACKGROUND = "#1f2328"
+REVIEW_DIRECTORY = Path("/tmp/sgss-map-research/OverworldRender")
+# Physical performance cores; WebP encoding stops scaling past them
+# (2026-10-08 measurement: 6 workers 6.6 s, 12 workers 4.0 s, 18 workers 3.4 s).
+ENCODE_WORKERS = min(12, os.cpu_count() or 1)
+
 
 def pretty_json(value: object) -> str:
     text = json.dumps(value, indent=2)
@@ -92,19 +104,6 @@ def strip_identity_skin(path: Path) -> None:
             primitive.get("attributes", {}).pop("WEIGHTS_0", None)
     gltf.pop("skins", None)
     path.write_text(json.dumps(gltf, indent=2) + "\n")
-
-
-ROOT = Path(__file__).resolve().parents[2]
-TOOL_DIR = Path(__file__).resolve().parent
-APICULA_COMMIT = "3d4e91e14045392a49c89e86dab8cb936225588c"
-TILE_SIZE = 256
-TILE_QUALITY = 95
-TILE_METHOD = 6
-BACKGROUND = "#1f2328"
-REVIEW_DIRECTORY = Path("/tmp/sgss-map-research/OverworldRender")
-# Physical performance cores; WebP encoding stops scaling past them
-# (2026-10-08 measurement: 6 workers 6.6 s, 12 workers 4.0 s, 18 workers 3.4 s).
-ENCODE_WORKERS = min(12, os.cpu_count() or 1)
 
 
 def apply_ground_animation(path: Path, offsets: dict[str, list[float]]) -> None:
