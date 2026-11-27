@@ -1,0 +1,21 @@
+# One grouped pull request per ecosystem each month keeps updates reviewable.
+# vendor/sgss-data is refreshed from upstream, not by Dependabot.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups: { actions: { patterns: ["*"] } }
+  - package-ecosystem: cargo
+    directory: /
+    exclude-paths: ["vendor/**"]
+    schedule: { interval: monthly }
+    groups: { cargo: { patterns: ["*"] } }
+  - package-ecosystem: bun
+    directory: /
+    schedule: { interval: monthly }
+    groups: { bun: { patterns: ["*"] } }
+  - package-ecosystem: uv
+    directory: /tools/overworld-map
+    schedule: { interval: monthly }
+    groups: { uv: { patterns: ["*"] } }
