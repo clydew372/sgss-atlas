@@ -30,7 +30,7 @@ evidence expected at completion.
 
 * [Role Map](role-map.md) - Available project roles, their documented triggers, and the output expected when they are used.
 * [Artifact Map](artifact-map.md) - Project work triggers mapped to the native mechanism, its actual enforcement level, path, and owner.
-* [Definition of Done](definition-of-done.md) - Completion evidence by change class; use the project gate and release contract rather than duplicating command lists.
+* [Definition of Done](definition-of-done.md) - Completion evidence by change class and the verification commands each kind of change runs.
 * [Reference-First Work](reference-reading.md) - Mandatory selection and reading of source chapters before an agent begins a task.
 * [Defect Taxonomy](defect-taxonomy.md) - The trimmed classification every escaped defect is filed under, used to weight the next change's obligations.
 * [Bundle Policy](okf-policy.md) - Project rules for what OKF v0.3 leaves open — resource forms, type vocabulary, trust and lifecycle, index and log roles, and maintenance checks.

@@ -50,5 +50,5 @@ The [update log](log.md) preserves historical work and measurements, not the
 current operating contract.
 
 [README.md](../../README.md) is the repository introduction. [AGENTS.md](../../AGENTS.md)
-owns harness instructions and verification commands; those native artifacts
-remain outside the OKF bundle.
+owns harness instructions, which remain outside the OKF bundle. Verification
+commands live in [Definition of Done](workflow/definition-of-done.md#verification-commands).

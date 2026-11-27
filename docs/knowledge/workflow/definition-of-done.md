@@ -1,10 +1,10 @@
 ---
 type: Workflow
 title: Definition of Done
-description: Completion evidence by change class; use the project gate and release contract rather than duplicating command lists.
+description: Completion evidence by change class and the verification commands each kind of change runs.
 tags: [workflow, done, verification]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
+generated: { by: oh-my-pi/anthropic-claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 sources:
   - id: instructions
     resource: ../../../AGENTS.md
@@ -65,7 +65,7 @@ the [checks actually exercised](#commit-gate-and-evidence).
 
 ## Knowledge / docs only
 
-* The knowledge bundle validation command in [AGENTS.md](../../../AGENTS.md)
+* The knowledge bundle row of [verification commands](#verification-commands)
   passes before commit.
 * The directory index lists each direct concept; update `log.md` for a logged
   work item. The validator checks index links, direct-concept coverage, and log
@@ -82,6 +82,24 @@ the [checks actually exercised](#commit-gate-and-evidence).
 * CI is green at the released HEAD.
 * No concept the release depends on is `draft`.
 * Residual risk is accepted by the human, in writing, in the release log entry.
+
+# Verification commands
+
+Run from the repository root. Run the row for each kind of change; run the
+full gate before every commit.
+
+| Change type | Commands |
+| --- | --- |
+| Any commit | `.githooks/pre-commit` (runs `scripts/verify.sh`, identical to the CI job) |
+| Rust, any | `cargo fmt --all -- --check` && `cargo clippy --workspace --all-targets --all-features` && `cargo test --workspace` |
+| TypeScript, any | `bun run format:check` && `bun run lint` && `bun run typecheck` && `bun test` |
+| Knowledge bundle | `bun run validate:okf` |
+| Frontend behavior | `bun run build`, then `cargo run -p sgss-api --bin sgss-api`; open `http://127.0.0.1:8080` and exercise the screen |
+| Dataset import | Extract and attest both hacks per `../sgss-data/docs/knowledge/workflow/local-commands.md`, then `cargo run -p sgss-api --bin sgss-import -- /tmp/dataset.json` |
+| Area API performance | With a populated dataset and the API running, set `SGSS_DATASET_ID`, `SGSS_HACK`, `SGSS_AREA_ID`; run `bun run bench:areas` |
+| Build identity | `cargo build -p sgss-api`, then confirm `/api/version`'s `commit` equals `git rev-parse HEAD`; before a deploy, confirm it is not the `unknown` sentinel |
+| Overworld map assets | Rebuild per [Overworld map assets](overworld-map-assets.md), then `bun run scripts/check-overworld-assets.ts`; exercise the map as in *Frontend behavior* |
+| Overworld builder Python | In `tools/overworld-map/`: `uv run --locked ruff format --check .` && `uv run --locked ruff check .` && `uv run --locked basedpyright` && `uv run --locked vulture` && `uv run --locked python -m unittest discover -s tests -t tests` |
 
 # Commit gate and evidence
 

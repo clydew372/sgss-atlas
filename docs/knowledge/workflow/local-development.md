@@ -31,7 +31,7 @@ sources:
 * **First local start:** follow prerequisites and startup below.
 * **Populate the comparison:** follow dataset import below; both hacks need a publication.
 * **Change browser code:** run Vite alongside the API.
-* **Check completion:** use [Definition of Done](definition-of-done.md) and the command matrix in [AGENTS.md](../../../AGENTS.md).
+* **Check completion:** use [Definition of Done](definition-of-done.md) and its [verification commands](definition-of-done.md#verification-commands).
 * **Rebuild the map:** use [Overworld map assets](overworld-map-assets.md); normal startup does not read a ROM.
 
 # Prerequisites
