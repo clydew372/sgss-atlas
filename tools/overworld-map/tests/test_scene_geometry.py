@@ -37,79 +37,60 @@ def _edges(ring):
     return {(tuple(a), tuple(b)) for a, b in zip(ring, ring[1:] + ring[:1], strict=True)}
 
 
+def _grid_without(*missing):
+    return [(x, z) for z in range(3) for x in range(3) if (x, z) not in missing]
+
+
+OUTER_3X3 = [(0, 0), (1, 0), (2, 0), (3, 0), (3, 1), (3, 2), (3, 3), (2, 3), (1, 3), (0, 3), (0, 2), (0, 1)]
+HOLE_AT_1_1 = [(1, 1), (1, 2), (2, 2), (2, 1)]
+# Name, cells (x, z), groundY by cell (default 0), expected rings as matrix corners in emitted order.
+OUTLINE_CASES = (
+    ("edge-sharing cells merge", [(0, 0), (1, 0)], {}, [[(0, 0), (1, 0), (2, 0), (2, 1), (1, 1), (0, 1)]]),
+    ("a height step leaves no seam", [(0, 0), (1, 0)], {(1, 0): 32.0}, [[(0, 0), (1, 0), (2, 0), (2, 1), (1, 1), (0, 1)]]),
+    ("corner-touching cells stay apart", [(0, 0), (1, 1)], {}, [[(0, 0), (1, 0), (1, 1), (0, 1)], [(1, 1), (2, 1), (2, 2), (1, 2)]]),
+    ("concavity is kept", [(0, 0), (1, 0), (0, 1)], {}, [[(0, 0), (1, 0), (2, 0), (2, 1), (1, 1), (1, 2), (0, 2), (0, 1)]]),
+    ("a hole is its own ring", _grid_without((1, 1)), {}, [OUTER_3X3, HOLE_AT_1_1]),
+    # The outer ring meets the hole at corner (1, 1) and must not revisit it.
+    ("a pinched hole stays simple", _grid_without((0, 0), (1, 1)), {}, [[(0, 1), (1, 1), (1, 0), *OUTER_3X3[2:-1]], HOLE_AT_1_1]),
+)
+
+
 class RectangleOutlinesTest(unittest.TestCase):
-    def test_edge_sharing_cells_with_equal_ground_merge_into_one_ring(self):
-        cells = [{"x": 0, "z": 0, "groundY": 0.0}, {"x": 1, "z": 0, "groundY": 0.0}]
-        outlines = sg.rectangle_outlines(cells, sg.projected_corners(cells, 0.0))
-        self.assertEqual(len(outlines), 1)
-        xs = {point[0] for point in outlines[0]}
-        self.assertEqual((min(xs), max(xs)), (0, 1024))
-
-    def test_corner_touching_cells_stay_separate(self):
-        cells = [{"x": 0, "z": 0, "groundY": 0.0}, {"x": 1, "z": 1, "groundY": 0.0}]
-        self.assertEqual(len(sg.rectangle_outlines(cells, sg.projected_corners(cells, 0.0))), 2)
-
-    def test_height_step_merges_without_an_internal_seam(self):
-        cells = [{"x": 0, "z": 0, "groundY": 0.0}, {"x": 1, "z": 0, "groundY": 32.0}]
-        corners = sg.projected_corners(cells, 100.0)
-        outlines = sg.rectangle_outlines(cells, corners)
-        self.assertEqual(len(outlines), 1)
-        self.assertEqual(_edges(outlines[0]), _edges([list(corners[point]) for point in ((0, 0), (1, 0), (2, 0), (2, 1), (1, 1), (0, 1))]))
+    def test_outlines_trace_matrix_cells_before_projection(self):
+        for name, points, ground, rings in OUTLINE_CASES:
+            with self.subTest(name):
+                cells = [{"x": x, "z": z, "groundY": ground.get((x, z), 0.0)} for x, z in points]
+                corners = sg.projected_corners(cells, 100.0)
+                self.assertEqual(sg.rectangle_outlines(cells, corners), [[list(corners[point]) for point in ring] for ring in rings])
 
     def test_neighbor_regions_share_the_exact_projected_border(self):
         cells = [{"x": 0, "z": 0, "groundY": 0.0}, {"x": 1, "z": 0, "groundY": 32.0}]
         regions = {"image": {}, "camera": {}, "regions": [{"cells": [cell]} for cell in cells]}
         sg.apply_layout(regions, sg.Layout(1024, 512, 100.0), {(0, 0): 0.0, (1, 0): 32.0})
         left, right = (region["polygons"][0] for region in regions["regions"])
+        # The shared corners take the mean groundY (16) of their incident cells.
         expected_top = [512, round(100.0 - 16.0 * sg.COSINE)]
         expected_bottom = [512, round(512.0 * sg.SINE + 100.0 - 16.0 * sg.COSINE)]
         self.assertIn((tuple(expected_top), tuple(expected_bottom)), _edges(left))
         self.assertIn((tuple(expected_bottom), tuple(expected_top)), _edges(right))
 
-    def test_concavity_and_hole_are_not_filled_in(self):
-        cells = [{"x": x, "z": z, "groundY": 0.0} for z in range(3) for x in range(3) if (x, z) != (1, 1)]
-        corners = sg.projected_corners(cells, 0.0)
-        outlines = sg.rectangle_outlines(cells, corners)
-        self.assertEqual(len(outlines), 2)
-        hole = min(outlines, key=len)
-        self.assertEqual(_edges(hole), _edges([list(corners[point]) for point in ((1, 1), (1, 2), (2, 2), (2, 1))]))
-        l_cells = [{"x": x, "z": z, "groundY": 0.0} for x, z in ((0, 0), (1, 0), (0, 1))]
-        l_corners = sg.projected_corners(l_cells, 0.0)
-        self.assertEqual(
-            _edges(sg.rectangle_outlines(l_cells, l_corners)[0]),
-            _edges([list(l_corners[point]) for point in ((0, 0), (1, 0), (2, 0), (2, 1), (1, 1), (1, 2), (0, 2), (0, 1))]),
-        )
-
-    def test_hole_touching_outer_boundary_keeps_simple_rings(self):
-        cells = [{"x": x, "z": z, "groundY": 0.0} for z in range(3) for x in range(3) if (x, z) not in ((0, 0), (1, 1))]
-        corners = sg.projected_corners(cells, 0.0)
-        outlines = sg.rectangle_outlines(cells, corners)
-        self.assertEqual(len(outlines), 2)
-        for ring in outlines:
-            self.assertEqual(len({tuple(point) for point in ring}), len(ring))
-        hole = min(outlines, key=len)
-        self.assertEqual(_edges(hole), _edges([list(corners[point]) for point in ((1, 1), (1, 2), (2, 2), (2, 1))]))
-
 
 class GroundHeightTest(unittest.TestCase):
-    def test_largest_horizontal_area_wins_and_walls_are_ignored(self):
-        floor = _flat_square(0, 0, 10, 10.0)
-        ledge = _flat_square(20, 0, 5, 20.0)
-        # A wall far larger than both floors; its normal is horizontal.
+    def test_ground_is_the_modal_horizontal_height_by_area(self):
+        # A vertical wall far larger than every floor; its normal is horizontal.
         wall = [[(0, 50, 0), (100, 50, 0), (100, 50, 90)], [(0, 50, 0), (100, 50, 90), (0, 50, 90)]]
-        self.assertEqual(sg.ground_height(_model(floor + ledge + wall), np.zeros(3, np.float32)), 10.0)
-
-    def test_heights_are_quantized_to_hundredths_before_voting(self):
-        near_ten = _flat_square(0, 0, 6, 10.001) + _flat_square(10, 0, 6, 9.999)
-        twelve = _flat_square(30, 0, 7, 12.0)
-        self.assertEqual(sg.ground_height(_model(near_ten + twelve), np.zeros(3, np.float32)), 10.0)
-
-    def test_world_offset_moves_the_ground(self):
-        model = _model(_flat_square(0, 0, 10, 4.0))
-        self.assertEqual(sg.ground_height(model, np.array([512, -512, 16], np.float32)), 20.0)
-
-    def test_cell_without_horizontal_faces_is_rejected(self):
-        wall = [[(0, 0, 0), (10, 0, 0), (10, 0, 10)]]
+        for name, triangles, offset, expected in (
+            ("walls are ignored", _flat_square(0, 0, 10, 10.0) + _flat_square(20, 0, 5, 20.0) + wall, (0, 0, 0), 10.0),
+            (
+                "heights vote in hundredths",
+                _flat_square(0, 0, 6, 10.001) + _flat_square(10, 0, 6, 9.999) + _flat_square(30, 0, 7, 12.0),
+                (0, 0, 0),
+                10.0,
+            ),
+            ("the world offset moves the ground", _flat_square(0, 0, 10, 4.0), (512, -512, 16), 20.0),
+        ):
+            with self.subTest(name):
+                self.assertEqual(sg.ground_height(_model(triangles), np.array(offset, np.float32)), expected)
         with self.assertRaises(ValueError):
             sg.ground_height(_model(wall), np.zeros(3, np.float32))
 
@@ -175,24 +156,22 @@ def _write_gltf(directory: Path, extra: dict, joints: bool) -> Path:
 
 
 class LoadModelTest(unittest.TestCase):
-    def test_gltf_y_up_becomes_blender_z_up(self):
+    def load(self, extra: dict, *, joints: bool) -> sg.Model:
         with tempfile.TemporaryDirectory() as directory:
-            model = sg.load_model(_write_gltf(Path(directory), {}, joints=False))
-        np.testing.assert_array_equal(model.positions[0], [0, -5, 0])
-        np.testing.assert_array_equal(model.positions[2], [0, -5, 1])
+            return sg.load_model(_write_gltf(Path(directory), extra, joints=joints))
+
+    def test_gltf_y_up_becomes_blender_z_up(self):
+        model = self.load({}, joints=False)
+        np.testing.assert_array_equal(model.positions[[0, 2]], [[0, -5, 0], [0, -5, 1]])
         # Blender flips V: (u, 1 - v).
         np.testing.assert_array_equal(model.uvs[2], [0, 0])
 
     def test_skinned_vertices_follow_their_joint(self):
-        with tempfile.TemporaryDirectory() as directory:
-            model = sg.load_model(_write_gltf(Path(directory), {}, joints=True))
-        np.testing.assert_array_equal(model.positions[0], [10, -5, 0])
+        np.testing.assert_array_equal(self.load({}, joints=True).positions[0], [10, -5, 0])
 
     def test_animated_conversions_are_rejected(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = _write_gltf(Path(directory), {"animations": [{"channels": [], "samplers": []}]}, joints=False)
-            with self.assertRaises(sg.UnsupportedGltf):
-                sg.load_model(path)
+        with self.assertRaises(sg.UnsupportedGltf):
+            self.load({"animations": [{"channels": [], "samplers": []}]}, joints=False)
 
 
 if __name__ == "__main__":
