@@ -8,12 +8,14 @@ mod error;
 use std::env;
 use std::net::SocketAddr;
 use std::path::PathBuf;
+use std::time::Duration;
 
 use anyhow::Context as _;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::routing::get;
 use axum::{Json, Router};
+use serde_json::{Value, json};
 use sgss_domain::VersionInfo;
 use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
@@ -52,8 +54,8 @@ impl AppState {
 /// built frontend beside the API.
 pub fn router(state: AppState, static_dir: &PathBuf) -> Router {
     let api = Router::new()
-        .route("/health", get(health))
-        .route("/version", get(version))
+        .route("/health", get(|| async { Json(json!({ "status": "ok" })) }))
+        .route("/version", get(|| async { Json(VersionInfo::current()) }))
         .route("/ready", get(ready))
         .route("/datasets", get(area::list_datasets))
         .route("/areas", get(area::list_areas))
@@ -70,70 +72,23 @@ pub fn router(state: AppState, static_dir: &PathBuf) -> Router {
         .layer(TraceLayer::new_for_http())
 }
 
-/// Keep process liveness independent of configured dependencies.
-async fn health() -> (StatusCode, Json<serde_json::Value>) {
-    (StatusCode::OK, Json(serde_json::json!({ "status": "ok" })))
-}
-
-/// Report the version and build commit of the running binary.
-async fn version() -> Json<VersionInfo> {
-    Json(VersionInfo::current())
-}
-
 /// Report readiness only when the database answers a probe query.
-async fn ready(State(state): State<AppState>) -> (StatusCode, Json<serde_json::Value>) {
+async fn ready(State(state): State<AppState>) -> (StatusCode, Json<Value>) {
     let Some(pool) = state.pool.as_ref() else {
-        return (
-            StatusCode::SERVICE_UNAVAILABLE,
-            Json(serde_json::json!({ "status": "unconfigured", "database": "absent" })),
-        );
+        let body = json!({ "status": "unconfigured", "database": "absent" });
+        return (StatusCode::SERVICE_UNAVAILABLE, Json(body));
     };
-
-    match sqlx::query_scalar::<_, i32>("SELECT 1")
-        .fetch_one(pool)
-        .await
-    {
-        Ok(_) => (
-            StatusCode::OK,
-            Json(serde_json::json!({ "status": "ok", "database": "reachable" })),
-        ),
+    match sqlx::query("SELECT 1").execute(pool).await {
+        Ok(_) => {
+            let body = json!({ "status": "ok", "database": "reachable" });
+            (StatusCode::OK, Json(body))
+        }
         Err(error) => {
             info!(%error, "readiness probe failed");
-            (
-                StatusCode::SERVICE_UNAVAILABLE,
-                Json(serde_json::json!({ "status": "degraded", "database": "unreachable" })),
-            )
+            let body = json!({ "status": "degraded", "database": "unreachable" });
+            (StatusCode::SERVICE_UNAVAILABLE, Json(body))
         }
     }
-}
-
-/// Bind address from `SGSS_BIND`, defaulting to loopback on port 8080.
-fn bind_addr() -> anyhow::Result<SocketAddr> {
-    let raw = env::var("SGSS_BIND").unwrap_or_else(|_| "127.0.0.1:8080".to_owned());
-    raw.parse()
-        .with_context(|| format!("SGSS_BIND is not a socket address: {raw}"))
-}
-
-/// Resolve the asset root from `SGSS_STATIC_DIR`, defaulting to Vite's output.
-fn static_dir() -> PathBuf {
-    env::var("SGSS_STATIC_DIR").map_or_else(|_| PathBuf::from(DEFAULT_STATIC_DIR), PathBuf::from)
-}
-
-/// Connect when `DATABASE_URL` is set; otherwise run without a database.
-async fn connect() -> anyhow::Result<Option<PgPool>> {
-    let Ok(url) = env::var("DATABASE_URL") else {
-        info!("DATABASE_URL unset; starting without a database");
-        return Ok(None);
-    };
-
-    let pool = PgPoolOptions::new()
-        .max_connections(8)
-        .acquire_timeout(std::time::Duration::from_secs(5))
-        .connect(&url)
-        .await
-        .context("connecting to PostgreSQL")?;
-
-    Ok(Some(pool))
 }
 
 #[tokio::main]
@@ -143,55 +98,62 @@ async fn main() -> anyhow::Result<()> {
         .with(tracing_subscriber::fmt::layer().json())
         .init();
 
-    let addr = bind_addr()?;
-    let pool = connect().await?;
-    if let Some(pool) = pool.as_ref() {
-        sgss_api::migrate_database(pool)
+    let bind = env::var("SGSS_BIND").unwrap_or_else(|_| "127.0.0.1:8080".to_owned());
+    let addr: SocketAddr = bind
+        .parse()
+        .with_context(|| format!("SGSS_BIND is not a socket address: {bind}"))?;
+    let static_dir = env::var("SGSS_STATIC_DIR").unwrap_or_else(|_| DEFAULT_STATIC_DIR.to_owned());
+
+    let pool = if let Ok(url) = env::var("DATABASE_URL") {
+        let pool = PgPoolOptions::new()
+            .max_connections(8)
+            .acquire_timeout(Duration::from_secs(5))
+            .connect(&url)
+            .await
+            .context("connecting to PostgreSQL")?;
+        sgss_api::migrate_database(&pool)
             .await
             .context("applying Atlas database migrations")?;
-    }
-    let state = AppState { pool };
-    let app = router(state, &static_dir());
+        Some(pool)
+    } else {
+        info!("DATABASE_URL unset; starting without a database");
+        None
+    };
+    let app = router(AppState { pool }, &PathBuf::from(static_dir));
 
     let listener = TcpListener::bind(addr)
         .await
         .with_context(|| format!("binding {addr}"))?;
     info!(%addr, "listening");
-
     axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())
         .await
-        .context("serving")?;
-
-    Ok(())
+        .context("serving")
 }
 
 /// Wait for SIGINT or, on Unix, SIGTERM. Registration failure also ends the wait.
 async fn shutdown_signal() {
-    let ctrl_c = async {
-        if let Err(error) = tokio::signal::ctrl_c().await {
-            info!(%error, "SIGINT handler failed");
-        }
-    };
-
     #[cfg(unix)]
     let terminate = async {
-        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+        use tokio::signal::unix::{SignalKind, signal};
+        match signal(SignalKind::terminate()) {
             Ok(mut stream) => {
                 stream.recv().await;
             }
             Err(error) => info!(%error, "SIGTERM handler failed"),
         }
     };
-
     #[cfg(not(unix))]
     let terminate = std::future::pending::<()>();
 
     tokio::select! {
-        () = ctrl_c => {},
-        () = terminate => {},
+        result = tokio::signal::ctrl_c() => {
+            if let Err(error) = result {
+                info!(%error, "SIGINT handler failed");
+            }
+        }
+        () = terminate => {}
     }
-
     info!("shutdown signal received");
 }
 
