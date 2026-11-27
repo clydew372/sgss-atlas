@@ -11,7 +11,7 @@ sources:
     title: Query projections and publication ownership
   - id: importer
     resource: ../../../crates/api/src/importer.rs
-    title: Bounded transactional import batches
+    title: Set-based transactional import statements
   - id: map
     resource: overworld-map.md
     title: Offline geometry and tile generation
@@ -33,7 +33,7 @@ recorded reason is a review finding.
 | --- | --- |
 | Bulk query instead of per-row | Area and page detail use joined/set-based queries; handlers do not query inside slot/member loops |
 | Index-only scans where the projection/index permits | Responses avoid incidental storage/layout promises; the explicit API contract, not observed database row order, owns any ordering guarantee |
-| Batch import writes | The importer uses bounded `QueryBuilder` batches inside one transaction; the hot-path rule forbids a database call in a record loop |
+| Batch import writes | The importer binds each dataset section once as JSONB and expands it with one set-based statement inside one transaction; the hot-path rule forbids a database call in a record loop |
 | Serving precomputed geometry | Overworld region outlines and map tiles are generated offline (`tools/overworld-map/`) and served as static files; no request computes geometry |
 
 # Given up, with reason

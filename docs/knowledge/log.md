@@ -11,6 +11,13 @@
   disallowed names and doc identifiers. Stale `redundant_pub_crate` and
   `print_stdout` expectations were removed, and the suppression ledger lists
   the remaining overrides.
+* **Set-based import:** The importer now binds each dataset section (areas,
+  species, location catalog, encounters, Headbutt) once as JSONB and expands it
+  with one `jsonb_to_recordset` statement, replacing 500-row `QueryBuilder`
+  batches, per-row Rust structs and the column-order bind checker (946 to about
+  420 lines including tests). A Sacred Gold 1.05 import produced a byte-identical
+  table dump (sha256 `e42e6aea…`); eight interleaved runs took a median 0.37 s
+  against 0.385 s before, with peak RSS 83 MB against 99 MB.
 
 ## 2026-10-12
 
