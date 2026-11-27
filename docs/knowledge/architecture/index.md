@@ -13,7 +13,7 @@ transitions; [workflow runbooks](../workflow/) own operational commands.
 
 # Presentation work
 
-* [Location Table Formatting](location-table-formatting.md) - how pinned Bulbapedia source structure determines presentation without supplying encounter facts.
+* [Location Table Formatting](location-table-formatting.md) - one uniform encounter-table layout, and why per-article styling was removed.
 * [Overworld Map](overworld-map.md) - offline ROM-derived assets joined to the served location index and browser Area selection.
 
 # Design review

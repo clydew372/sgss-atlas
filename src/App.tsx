@@ -8,7 +8,6 @@ import { type LocationChoice } from "./locationPages";
 import { MemberCharts, PageCharts } from "./pageCharts";
 import { OverworldMap } from "./overworld/OverworldMap";
 import { loadLocationChoices, loadPairedDetail, type PairedDetail } from "./pairedLoads";
-import { FALLBACK_FORMAT } from "./tableFormats";
 
 const EMPTY_DATASETS: readonly DatasetIdentity[] = [];
 
@@ -75,7 +74,6 @@ function EncounterDetailSection({
               group={ready.group}
               label={`${choice.area.rom_name} — Zone ${String(choice.area.id)}`}
               datasets={datasets}
-              format={FALLBACK_FORMAT}
               timeView={timeView}
             />
           )}

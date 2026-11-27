@@ -36,9 +36,6 @@ sources:
     resource: "scope: sibling sgss-data checkout, docs/knowledge/decisions/d43-special-tree-locations.md"
     title: Pinned Bulbapedia special-tree locations in producer schema v11
     author: human:clydew372
-  - id: table-formats
-    resource: "scope: pinned 143-article Bulbapedia inventory at ~/.cache/sgss-data/references/bulbapedia/articles/inventory.tsv; derived catalog src/bulbapediaTableFormats.json"
-    title: Location-specific HeartGold/SoulSilver Catch table formats
   - id: importer
     resource: ../../../crates/api/src/importer.rs
     title: Dataset validation and transactional publication
@@ -194,8 +191,8 @@ See [data ownership](data-classification.md) and
 
 ## Source-verification boundary
 
-Table artwork and palettes are presentation assets, not producer encounter
-facts. Their source and maintenance contracts live in [Location Table
+Pokémon sprites and table layout are presentation, not producer encounter
+facts. Their contracts live in [Location Table
 Formatting](location-table-formatting.md).
 
 Atlas preserves producer values and provenance; it does not rewrite rates to

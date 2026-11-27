@@ -16,7 +16,7 @@ Night (initially Day), or Compare all times to see the full period comparison.
 * [Rebuild overworld assets](docs/knowledge/workflow/overworld-map-assets.md) —
   offline tools, ROM inputs, and asset validation.
 * [Maintain encounter-table presentation assets](docs/knowledge/workflow/location-table-presentation-assets.md) —
-  pinned format catalogs, canonical icons, and offline checks.
+  Pokémon sprites and their offline check.
 * [Maintain these docs](docs/knowledge/workflow/okf-policy.md) —
   concept ownership, progressive discovery, source attribution, and validation limits.
 

@@ -16,7 +16,7 @@ provenance live in the concepts, not in this directory listing.
 * [Change table presentation](architecture/location-table-formatting.md) — source-pinned layout, presentation assets, and fallbacks, separate from encounter facts.
 * [Change map interaction](requirements/r03-overworld-map.md) — outdoor region selection and viewport behavior.
 * [Rebuild map assets](workflow/overworld-map-assets.md) — offline builder prerequisites, commands, and validation.
-* [Maintain table artwork or format catalogs](workflow/location-table-presentation-assets.md) — pinned presentation references and offline validation, not encounter extraction.
+* [Maintain table sprites](workflow/location-table-presentation-assets.md) — Pokémon sprite sources and offline validation, not encounter extraction.
 * [Change build identity](requirements/r01-version-endpoint.md) — running binary identity and its verification oracle.
 * [Review performance evidence](architecture/performance-budget.md) — metrics, thresholds, measured scope, and attestation links.
 * [Work on the project](workflow/) — work triggers, completion evidence, and required reference reading.

@@ -8,7 +8,7 @@ evidence expected at completion.
 
 * [Local development and dataset import](local-development.md) — start Atlas, configure its database and browser, import producer datasets, and diagnose readiness failures.
 * [Overworld Map Asset Maintenance](overworld-map-assets.md) — rebuild and validate committed tiles and region geometry from local hack ROMs.
-* [Location Table Presentation Asset Maintenance](location-table-presentation-assets.md) — regenerate or verify pinned formats, table artwork, and Pokémon sprites without changing encounter facts.
+* [Location Table Presentation Asset Maintenance](location-table-presentation-assets.md) — regenerate or verify Pokémon sprites without changing encounter facts.
 
 # Start by trigger
 

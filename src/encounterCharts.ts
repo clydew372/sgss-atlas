@@ -1,201 +1,14 @@
-import type { AreaDetail, EncounterSlot, Hack, SlotSpecies } from "./api";
-import type { DatasetAreaDetail } from "./locationPages";
-import {
-  headbuttChartMethod,
-  methodCode,
-  methodKey,
-  methodRank,
-  sourceChartMethod,
-  type ChartMethod,
-  type HeadbuttTreeRegion,
-} from "./encounterMethods";
+import type { EncounterSlot, Hack, SlotSpecies } from "./api";
+import { compareMethods, compareText, methodKey, type ChartMethod } from "./encounterMethods";
 import { compareHacks } from "./hacks";
+import type { DatasetAreaDetail } from "./locationPages";
+
 export const SPLIT_TIMES = ["morning", "day", "night"] as const;
 export type EncounterTimeView = (typeof SPLIT_TIMES)[number] | "compare";
+type TimeFamily = "split" | "all" | "other";
 
 export interface ChartSlot extends Omit<EncounterSlot, "method"> {
   readonly method: ChartMethod;
-}
-
-export function sourceChartSlot(slot: EncounterSlot): ChartSlot {
-  return { ...slot, method: sourceChartMethod(slot.method) };
-}
-
-/**
- * Add each Headbutt group's slots as a separate all-day chart method. Group C is the
- * producer's special-tree table, so it alone carries the area's special-tree location.
- */
-export function areaChartSlots(
-  detail: Pick<AreaDetail, "encounters" | "headbutt_encounters">,
-  treeRegion: HeadbuttTreeRegion | null = null,
-): readonly ChartSlot[] {
-  const headbutt = detail.headbutt_encounters;
-  return [
-    ...(detail.encounters?.slots ?? []).map(sourceChartSlot),
-    ...(headbutt?.groups.flatMap((group) => {
-      const method = headbuttChartMethod(
-        group.group,
-        group.group === "c" ? headbutt.special_tree_location : null,
-        treeRegion,
-      );
-      return group.slots.map((slot) => ({
-        slot: slot.slot,
-        method,
-        time_of_day: "all",
-        rate_bp: slot.rate_bp,
-        species: { ...slot.species, form: 0 },
-        min_level: slot.min_level,
-        max_level: slot.max_level,
-      }));
-    }) ?? []),
-  ];
-}
-
-export function areaChartEntry({ dataset, detail }: DatasetAreaDetail): {
-  readonly hack: Hack;
-  readonly slots: readonly ChartSlot[];
-} {
-  return {
-    hack: dataset.game.hack,
-    slots: areaChartSlots(
-      detail,
-      detail.area.region === "johto" || detail.area.region === "kanto" ? detail.area.region : null,
-    ),
-  };
-}
-
-export interface CombinedEncounterChart extends Omit<EncounterChart, "rows"> {
-  readonly rows: readonly CombinedEncounterChartRow[];
-}
-
-export interface CombinedEncounterChartRow {
-  readonly species: Pick<SlotSpecies, "id" | "form" | "name">;
-  readonly cells: Readonly<Record<string, Pick<EncounterChartCell, "rateBp" | "levels"> | null>>;
-  readonly games: readonly Hack[];
-}
-
-/** Return the shared split-time rate only when Morning, Day, and Night agree. */
-export function sharedTimeRate(
-  row: Pick<CombinedEncounterChartRow, "cells">,
-  chart: Pick<CombinedEncounterChart, "timeFamily">,
-): number | null {
-  const [morning, day, night] = SPLIT_TIMES;
-  const morningCell = row.cells[morning];
-  return chart.timeFamily === "split" &&
-    morningCell != null &&
-    row.cells[day]?.rateBp === morningCell.rateBp &&
-    row.cells[night]?.rateBp === morningCell.rateBp
-    ? morningCell.rateBp
-    : null;
-}
-
-interface CombinedEntry {
-  readonly games: Hack[];
-  readonly row: Omit<CombinedEncounterChartRow, "games">;
-}
-
-function sameLevels(left: readonly LevelInterval[], right: readonly LevelInterval[]): boolean {
-  return (
-    left.length === right.length &&
-    left.every((level, index) => level.min === right[index]?.min && level.max === right[index].max)
-  );
-}
-
-function displayRows(chart: EncounterChart): readonly Omit<CombinedEncounterChartRow, "games">[] {
-  const rows: Omit<CombinedEncounterChartRow, "games">[] = [];
-  for (const row of chart.rows) {
-    const groups: {
-      levels: readonly LevelInterval[];
-      cells: Record<string, Pick<EncounterChartCell, "rateBp" | "levels"> | null>;
-    }[] = [];
-    for (const time of chart.times) {
-      const cell = row.cells[time] ?? null;
-      if (cell === null) continue;
-      let group = groups.find((candidate) => sameLevels(candidate.levels, cell.levels));
-      if (group === undefined) {
-        group = {
-          levels: cell.levels,
-          cells: Object.fromEntries(chart.times.map((key) => [key, null])),
-        };
-        groups.push(group);
-      }
-      group.cells[time] = { rateBp: cell.rateBp, levels: cell.levels };
-    }
-    const { id, form, name } = row.species;
-    for (const group of groups) rows.push({ species: { id, form, name }, cells: group.cells });
-  }
-  return rows;
-}
-
-function displayIdentity(
-  row: Omit<CombinedEncounterChartRow, "games">,
-  times: readonly string[],
-): string {
-  return JSON.stringify([
-    row.species.id,
-    row.species.form,
-    row.species.name,
-    times.map((time) => {
-      const cell = row.cells[time] ?? null;
-      return cell === null ? null : [cell.rateBp, cell.levels.map(({ min, max }) => [min, max])];
-    }),
-  ]);
-}
-
-export function buildCombinedEncounterCharts(
-  entries: readonly { readonly hack: Hack; readonly slots: readonly ChartSlot[] }[],
-): readonly CombinedEncounterChart[] {
-  const charts = new Map<
-    string,
-    {
-      method: ChartMethod;
-      timeFamily: EncounterChart["timeFamily"];
-      times: readonly string[];
-      rows: Map<string, CombinedEntry>;
-    }
-  >();
-  const orderedEntries = [...entries].sort((a, b) => compareHacks(a.hack, b.hack));
-  for (const entry of orderedEntries) {
-    for (const chart of buildEncounterCharts(entry.slots)) {
-      const key = chartIdentity(chart);
-      let combined = charts.get(key);
-      if (combined === undefined) {
-        combined = {
-          method: chart.method,
-          timeFamily: chart.timeFamily,
-          times: chart.times,
-          rows: new Map(),
-        };
-        charts.set(key, combined);
-      }
-      for (const row of displayRows(chart)) {
-        const identity = displayIdentity(row, chart.times);
-        const match = combined.rows.get(identity);
-        if (match === undefined) {
-          combined.rows.set(identity, { games: [entry.hack], row });
-        } else if (!match.games.includes(entry.hack)) {
-          match.games.push(entry.hack);
-        }
-      }
-    }
-  }
-  return [...charts.values()].sort(compareCharts).map((chart) => ({
-    method: chart.method,
-    timeFamily: chart.timeFamily,
-    times: chart.times,
-    rows: [...chart.rows.values()]
-      .map(({ row, games }) => ({
-        ...row,
-        games,
-      }))
-      .sort(
-        (left, right) =>
-          left.species.id - right.species.id ||
-          left.species.form - right.species.form ||
-          compareText(left.species.name, right.species.name) ||
-          compareText(displayIdentity(left, chart.times), displayIdentity(right, chart.times)),
-      ),
-  }));
 }
 
 export interface LevelInterval {
@@ -214,62 +27,108 @@ export interface EncounterChartRow {
   readonly cells: Readonly<Record<string, EncounterChartCell | null>>;
 }
 
+/** One method's slots in one time family: Morning/Day/Night, all day, or one unknown literal. */
 export interface EncounterChart {
   readonly method: ChartMethod;
-  readonly timeFamily: "split" | "all" | "other";
+  readonly timeFamily: TimeFamily;
   readonly times: readonly string[];
   readonly rows: readonly EncounterChartRow[];
 }
 
-interface MutableCell {
-  rateBp: number;
-  slots: ChartSlot[];
+type RateCell = Pick<EncounterChartCell, "rateBp" | "levels">;
+
+export interface CombinedEncounterChartRow {
+  readonly species: Pick<SlotSpecies, "id" | "form" | "name">;
+  readonly cells: Readonly<Record<string, RateCell | null>>;
+  readonly games: readonly Hack[];
 }
 
-interface MutableRow {
-  species: SlotSpecies;
-  cells: Map<string, MutableCell>;
+export interface CombinedEncounterChart extends Omit<EncounterChart, "rows"> {
+  readonly rows: readonly CombinedEncounterChartRow[];
 }
 
-interface MutableChart {
-  method: ChartMethod;
-  timeFamily: EncounterChart["timeFamily"];
-  times: string[];
-  rows: Map<string, MutableRow>;
+export function sourceChartSlot(slot: EncounterSlot): ChartSlot {
+  return { ...slot, method: { kind: "source", code: slot.method } };
 }
 
-function familyFor(time: string): EncounterChart["timeFamily"] {
+/**
+ * A member's source slots plus each Headbutt group as an all-day method. Group C
+ * is the producer's special-tree table, so it alone carries the tree location.
+ */
+export function areaChartEntry({ dataset, detail }: DatasetAreaDetail): {
+  readonly hack: Hack;
+  readonly slots: readonly ChartSlot[];
+} {
+  const headbutt = detail.headbutt_encounters;
+  const headbuttSlots =
+    headbutt === null
+      ? []
+      : headbutt.groups.flatMap(({ group, slots }) => {
+          const treeLocation = group === "c" ? headbutt.special_tree_location : null;
+          const method: ChartMethod = { kind: "headbutt", group, treeLocation };
+          return slots.map((slot) => ({
+            ...slot,
+            method,
+            time_of_day: "all",
+            species: { ...slot.species, form: 0 },
+          }));
+        });
+  return {
+    hack: dataset.game.hack,
+    slots: [...(detail.encounters?.slots ?? []).map(sourceChartSlot), ...headbuttSlots],
+  };
+}
+
+/** The shared split-time rate, only when Morning, Day and Night are all present and equal. */
+export function sharedTimeRate(
+  row: Pick<CombinedEncounterChartRow, "cells">,
+  chart: Pick<CombinedEncounterChart, "timeFamily">,
+): number | null {
+  const rate = row.cells["morning"]?.rateBp;
+  return chart.timeFamily === "split" &&
+    rate !== undefined &&
+    row.cells["day"]?.rateBp === rate &&
+    row.cells["night"]?.rateBp === rate
+    ? rate
+    : null;
+}
+
+export function formatLevels(levels: readonly LevelInterval[]): string {
+  return levels.map(({ min, max }) => (min === max ? String(min) : `${min}–${max}`)).join(", ");
+}
+
+export function formatBasisPoints(rateBp: number): string {
+  return `${Math.floor(rateBp / 100)}.${String(rateBp % 100).padStart(2, "0")}%`;
+}
+
+function timeFamily(time: string): TimeFamily {
   if ((SPLIT_TIMES as readonly string[]).includes(time)) return "split";
-  if (time === "all") return "all";
-  return "other";
+  return time === "all" ? "all" : "other";
 }
 
-function chartKey(
-  method: ChartMethod,
-  timeFamily: EncounterChart["timeFamily"],
-  time: string,
-): string {
-  return JSON.stringify([methodKey(method), timeFamily, timeFamily === "other" ? time : ""]);
-}
-
-/** The source time literal identifying an `other`-family chart; empty for split and all-day charts. */
+/** The source time literal naming an `other`-family chart; empty for the other families. */
 export function otherTimeLiteral(chart: Pick<EncounterChart, "timeFamily" | "times">): string {
   return chart.timeFamily === "other" ? (chart.times[0] ?? "") : "";
 }
 
-/** One chart's identity: method, time family, and its `other`-family time literal. */
+/** A chart's identity: method, time family, and its `other`-family literal. */
 export function chartIdentity(
   chart: Pick<EncounterChart, "method" | "timeFamily" | "times">,
 ): string {
-  return chartKey(chart.method, chart.timeFamily, otherTimeLiteral(chart));
+  return JSON.stringify([methodKey(chart.method), chart.timeFamily, otherTimeLiteral(chart)]);
 }
 
-function speciesKey(species: SlotSpecies): string {
-  return `${species.id}:${species.form}`;
-}
+const FAMILY_ORDER: Readonly<Record<TimeFamily, number>> = { split: 0, all: 1, other: 2 };
 
-function compareText(left: string, right: string): number {
-  return left < right ? -1 : left > right ? 1 : 0;
+function compareCharts(
+  left: Pick<EncounterChart, "method" | "timeFamily" | "times">,
+  right: Pick<EncounterChart, "method" | "timeFamily" | "times">,
+): number {
+  return (
+    compareMethods(left.method, right.method) ||
+    FAMILY_ORDER[left.timeFamily] - FAMILY_ORDER[right.timeFamily] ||
+    compareText(otherTimeLiteral(left), otherTimeLiteral(right))
+  );
 }
 
 function compareSlots(left: ChartSlot, right: ChartSlot): number {
@@ -281,113 +140,134 @@ function compareSlots(left: ChartSlot, right: ChartSlot): number {
   );
 }
 
-function compareMethods(left: ChartMethod, right: ChartMethod): number {
-  const leftRank = methodRank(left);
-  const rightRank = methodRank(right);
-  return (
-    leftRank - rightRank ||
-    compareText(methodCode(left), methodCode(right)) ||
-    compareText(methodKey(left), methodKey(right))
-  );
-}
+/** Merge overlapping and adjacent level ranges; gaps stay separate. */
 function levelUnion(slots: readonly ChartSlot[]): LevelInterval[] {
   const ordered = slots
     .map(({ min_level, max_level }) => ({ min: min_level, max: max_level }))
     .sort((left, right) => left.min - right.min || left.max - right.max);
   const merged: LevelInterval[] = [];
   for (const interval of ordered) {
-    const previous = merged[merged.length - 1];
-    if (previous === undefined || interval.min > previous.max + 1) {
-      merged.push(interval);
-    } else {
+    const previous = merged.at(-1);
+    if (previous === undefined || interval.min > previous.max + 1) merged.push(interval);
+    else
       merged[merged.length - 1] = { min: previous.min, max: Math.max(previous.max, interval.max) };
-    }
   }
   return merged;
 }
 
-function compareCharts(
-  left: Pick<EncounterChart, "method" | "timeFamily" | "times">,
-  right: Pick<EncounterChart, "method" | "timeFamily" | "times">,
-): number {
-  const familyRank: Readonly<Record<EncounterChart["timeFamily"], number>> = {
-    split: 0,
-    all: 1,
-    other: 2,
-  };
-  return (
-    compareMethods(left.method, right.method) ||
-    familyRank[left.timeFamily] - familyRank[right.timeFamily] ||
-    compareText(otherTimeLiteral(left), otherTimeLiteral(right))
-  );
+function entry<K, V>(map: Map<K, V>, key: K, create: () => V): V {
+  const existing = map.get(key);
+  if (existing !== undefined) return existing;
+  const created = create();
+  map.set(key, created);
+  return created;
 }
 
-export function formatLevels(levels: readonly LevelInterval[]): string {
-  return levels.map(({ min, max }) => (min === max ? String(min) : `${min}–${max}`)).join(", ");
-}
-
-export function formatBasisPoints(rateBp: number): string {
-  const whole = Math.floor(rateBp / 100);
-  const fraction = String(rateBp % 100).padStart(2, "0");
-  return `${whole}.${fraction}%`;
-}
-
+/** Group one hack's slots into charts, summing same-cell shares and uniting their levels. */
 export function buildEncounterCharts(slots: readonly ChartSlot[]): readonly EncounterChart[] {
-  const chartsByKey = new Map<string, MutableChart>();
+  type SlotRow = { species: SlotSpecies; cells: Map<string, ChartSlot[]> };
+  const charts = new Map<string, Omit<EncounterChart, "rows"> & { rows: Map<string, SlotRow> }>();
   for (const slot of slots) {
-    const timeFamily = familyFor(slot.time_of_day);
-    const key = chartKey(slot.method, timeFamily, slot.time_of_day);
-    let chart = chartsByKey.get(key);
-    if (chart === undefined) {
-      chart = {
-        method: slot.method,
-        timeFamily,
-        times: timeFamily === "split" ? [...SPLIT_TIMES] : [slot.time_of_day],
-        rows: new Map(),
-      };
-      chartsByKey.set(key, chart);
-    }
-    const speciesId = speciesKey(slot.species);
-    let row = chart.rows.get(speciesId);
-    if (row === undefined) {
-      row = { species: slot.species, cells: new Map() };
-      chart.rows.set(speciesId, row);
-    }
-    let cell = row.cells.get(slot.time_of_day);
-    if (cell === undefined) {
-      cell = { rateBp: 0, slots: [] };
-      row.cells.set(slot.time_of_day, cell);
-    }
-    cell.rateBp += slot.rate_bp;
-    cell.slots.push(slot);
+    const family = timeFamily(slot.time_of_day);
+    const times = family === "split" ? SPLIT_TIMES : [slot.time_of_day];
+    const shape = { method: slot.method, timeFamily: family, times };
+    const chart = entry(charts, chartIdentity(shape), () => ({
+      ...shape,
+      rows: new Map<string, SlotRow>(),
+    }));
+    const speciesKey = `${slot.species.id}:${slot.species.form}`;
+    const row = entry(chart.rows, speciesKey, () => ({
+      species: slot.species,
+      cells: new Map<string, ChartSlot[]>(),
+    }));
+    entry(row.cells, slot.time_of_day, () => []).push(slot);
   }
-
-  return [...chartsByKey.values()].sort(compareCharts).map((chart) => ({
-    method: chart.method,
-    timeFamily: chart.timeFamily,
-    times: chart.times,
-    rows: [...chart.rows.values()]
+  return [...charts.values()].sort(compareCharts).map(({ rows, ...chart }) => ({
+    ...chart,
+    rows: [...rows.values()]
       .sort(
         (left, right) =>
           left.species.id - right.species.id || left.species.form - right.species.form,
       )
-      .map((row) => {
-        const cells: Record<string, EncounterChartCell | null> = Object.create(null) as Record<
-          string,
-          EncounterChartCell | null
-        >;
-        for (const time of chart.times) {
-          const mutableCell = row.cells.get(time);
-          cells[time] =
-            mutableCell === undefined
-              ? null
-              : {
-                  rateBp: mutableCell.rateBp,
-                  levels: levelUnion(mutableCell.slots),
-                  slots: [...mutableCell.slots].sort(compareSlots),
-                };
-        }
-        return { species: row.species, cells };
-      }),
+      .map(({ species, cells }) => ({
+        species,
+        cells: Object.fromEntries(
+          chart.times.map((time) => {
+            const cellSlots = cells.get(time);
+            const cell =
+              cellSlots === undefined
+                ? null
+                : {
+                    rateBp: cellSlots.reduce((sum, { rate_bp }) => sum + rate_bp, 0),
+                    levels: levelUnion(cellSlots),
+                    slots: [...cellSlots].sort(compareSlots),
+                  };
+            return [time, cell];
+          }),
+        ),
+      })),
+  }));
+}
+
+type RowFacts = Omit<CombinedEncounterChartRow, "games">;
+
+/** Split a species row wherever its periods' levels differ, so each row has one Levels value. */
+function displayRows(chart: EncounterChart): readonly RowFacts[] {
+  return chart.rows.flatMap(({ species: { id, form, name }, cells }) => {
+    const byLevels = new Map<string, Record<string, RateCell | null>>();
+    for (const time of chart.times) {
+      const cell = cells[time];
+      if (cell == null) continue;
+      const row = entry(byLevels, formatLevels(cell.levels), () =>
+        Object.fromEntries(chart.times.map((key) => [key, null])),
+      );
+      row[time] = { rateBp: cell.rateBp, levels: cell.levels };
+    }
+    return [...byLevels.values()].map((rowCells) => ({
+      species: { id, form, name },
+      cells: rowCells,
+    }));
+  });
+}
+
+function rowIdentity(row: RowFacts, times: readonly string[]): string {
+  const { id, form, name } = row.species;
+  const cells = times.map((time) => {
+    const cell = row.cells[time] ?? null;
+    return cell === null ? null : [cell.rateBp, cell.levels.map(({ min, max }) => [min, max])];
+  });
+  return JSON.stringify([id, form, name, cells]);
+}
+
+/** Pair the hacks' charts: a row with identical facts in both hacks is shown once with both games. */
+export function buildCombinedEncounterCharts(
+  entries: readonly { readonly hack: Hack; readonly slots: readonly ChartSlot[] }[],
+): readonly CombinedEncounterChart[] {
+  type SharedRow = RowFacts & { games: Hack[] };
+  const charts = new Map<string, Omit<EncounterChart, "rows"> & { rows: Map<string, SharedRow> }>();
+  for (const { hack, slots } of [...entries].sort((a, b) => compareHacks(a.hack, b.hack))) {
+    for (const { rows, ...chart } of buildEncounterCharts(slots)) {
+      const combined = entry(charts, chartIdentity(chart), () => ({
+        ...chart,
+        rows: new Map<string, SharedRow>(),
+      }));
+      for (const row of displayRows({ ...chart, rows })) {
+        const shared = entry(combined.rows, rowIdentity(row, chart.times), () => ({
+          ...row,
+          games: [],
+        }));
+        if (!shared.games.includes(hack)) shared.games.push(hack);
+      }
+    }
+  }
+  return [...charts.values()].sort(compareCharts).map(({ rows, ...chart }) => ({
+    ...chart,
+    rows: [...rows.values()].sort(
+      (left, right) =>
+        left.species.id - right.species.id ||
+        left.species.form - right.species.form ||
+        compareText(left.species.name, right.species.name) ||
+        compareText(rowIdentity(left, chart.times), rowIdentity(right, chart.times)),
+    ),
   }));
 }

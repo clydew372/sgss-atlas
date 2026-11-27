@@ -53,7 +53,7 @@ The browser preserves producer values, dataset/member provenance, and separate
 source facts; matching rows for display does not merge source records. The
 [area encounter model](models/area-encounters.md) defines those distinctions.
 The [location formatting contract](architecture/location-table-formatting.md)
-covers labels, fallbacks, and table layout.
+covers labels, method order, and table layout.
 
 # Product boundary
 

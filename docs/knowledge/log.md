@@ -39,6 +39,14 @@
   9–15% from PostgreSQL's separator spacing. Median latency against the
   previous release: area detail 1.8 to 0.42 ms, location index 22.9 to 4.1 ms,
   page detail 5.4 to 2.5 ms.
+* **Uniform encounter tables:** Removed per-article Bulbapedia styling —
+  location palettes, method divider rows, walking labels, type-colour species
+  badges and method/tree icons — with its catalog, palette metadata, icon files
+  and derivation scripts. None carried an encounter fact; varied hue made like
+  tables look unlike and dividers repeated each row's Location label (Tidwell
+  ch. 9, Krug ch. 3 and 5). Methods now follow one order on every page and cells
+  use `scope` headers. R-02 AC-10 drops the tree-sprite clause; see
+  [Location Table Formatting](architecture/location-table-formatting.md).
 
 ## 2026-10-12
 

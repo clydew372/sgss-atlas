@@ -97,7 +97,7 @@ const swarmGroup: ZoneGroup = {
 };
 
 describe("wild encounter chart categories", () => {
-  test("renders the Swarm section before Special Pokémon", () => {
+  test("orders Swarm rows before the sound overlays", () => {
     const markup = renderToStaticMarkup(
       <PageCharts
         groups={{ pageLevel: [swarmGroup], sections: [] }}
@@ -106,8 +106,7 @@ describe("wild encounter chart categories", () => {
       />,
     );
 
-    expect(markup.indexOf(">Swarm</th>")).toBeGreaterThanOrEqual(0);
-    expect(markup.indexOf(">Special Pokémon</th>")).toBeGreaterThan(markup.indexOf(">Swarm</th>"));
+    expect(markup.indexOf("Growlithe")).toBeGreaterThan(markup.indexOf("Whiscash"));
     expect(markup).toContain("Whiscash");
     expect(markup).toContain("Ground");
     expect(markup).toContain("40%");
@@ -119,7 +118,6 @@ describe("wild encounter chart categories", () => {
     expect(markup).toContain("10-12");
     expect(markup).not.toContain("headbutt-chart");
     expect(markup).toContain("Headbutt<br/><small>Group A</small>");
-    expect(markup).toContain(">Headbutt</td>");
     expect(markup).toContain("Pokémon");
     expect(markup).toContain("Games");
     expect(markup).toContain("Location");
@@ -129,7 +127,7 @@ describe("wild encounter chart categories", () => {
     expect(markup).toContain("Heracross");
   });
 
-  test("renders an unregistered prototype-like method without catalogue treatment", () => {
+  test("renders an unregistered prototype-like method by its source code", () => {
     const unknownDetail: AreaDetail = {
       ...swarmDetail,
       encounters: {
@@ -153,7 +151,6 @@ describe("wild encounter chart categories", () => {
       />,
     );
 
-    expect(markup).toContain(">__proto__</th>");
     expect(markup).toContain(">__proto__</td>");
     expect(markup).not.toContain("Partial replacement slot shares");
   });
@@ -170,37 +167,11 @@ describe("wild encounter chart categories", () => {
     expect(markup).toContain("Headbutt<br/><small>Group B</small>");
     expect(markup).toContain("Headbutt<br/><small>The four trees on the hill by the sea.</small>");
     expect(markup).not.toContain("<small>Group C</small>");
-    expect(markup.indexOf("Pineco")).toBeGreaterThan(markup.indexOf("<small>Group B</small>"));
-    expect(markup.indexOf("Heracross")).toBeGreaterThan(markup.indexOf("The four trees"));
+    const row = (species: string): string =>
+      markup.split("<tr>").find((part) => part.includes(`${species}</a>`)) ?? "";
+    expect(row("Pineco")).toContain("<small>Group B</small>");
+    expect(row("Heracross")).toContain("<small>The four trees on the hill by the sea.</small>");
   });
-  test("uses the Bulbapedia tree sprite for the area's region", () => {
-    const render = (detail: AreaDetail): string =>
-      renderToStaticMarkup(
-        <PageCharts
-          groups={{
-            pageLevel: [{ key: "trees", entries: [{ dataset: dataset("sacred_gold"), detail }] }],
-            sections: [],
-          }}
-          page={page}
-          datasets={[dataset("sacred_gold")]}
-        />,
-      );
-
-    expect(render(swarmDetail)).toContain("/encounter-icons/bulbagarden/headbutt_johto.png");
-    expect(
-      render({
-        ...swarmDetail,
-        area: { ...swarmDetail.area, region: "kanto" },
-      }),
-    ).toContain("/encounter-icons/bulbagarden/headbutt_kanto.png");
-    expect(
-      render({
-        ...swarmDetail,
-        area: { ...swarmDetail.area, region: "postgame" },
-      }),
-    ).not.toContain("/encounter-icons/bulbagarden/headbutt_");
-  });
-
   test("merges a Headbutt row only when both hacks describe the same trees", () => {
     const groupC = (location: string | null): AreaDetail => ({
       ...swarmDetail,
@@ -466,19 +437,6 @@ describe("separate floor encounter tables", () => {
     expect(tables[1]).toContain('aria-label="Bell Tower · 2F wild Pokémon"');
     expect(tables[1]).toContain("Growlithe");
     expect(tables[1]).not.toContain("Whiscash");
-    expect(markup.match(/id="[^"]+-pokemon"/g) ?? []).toHaveLength(2);
-  });
-  test("replaces a source floor-range walking label with the table's own floor", () => {
-    const grassSlot: EncounterSlot = { ...swarmSlot, method: "grass" };
-    const markup = renderToStaticMarkup(
-      <PageCharts
-        groups={{ pageLevel: [], sections: [floorSection("5F", 15, grassSlot)] }}
-        page={{ ...page, revision_id: "4513125" }}
-        datasets={[dataset("sacred_gold")]}
-      />,
-    );
-    expect(markup).toContain(">5F</td>");
-    expect(markup).not.toContain("2F-10F");
   });
 });
 
@@ -710,11 +668,6 @@ describe("split-time rate rendering", () => {
       ),
     );
     expect(missingCell).not.toBeNull();
-    const referenced = [...markup.matchAll(/\sheaders="([^"]+)"/g)].flatMap(
-      ([, value]) => value?.split(/\s+/) ?? [],
-    );
-    const ids = new Set([...markup.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id));
-    expect(referenced.every((id) => ids.has(id))).toBe(true);
   });
   test("preserves all-day and unknown-time rate cells", () => {
     const allDay = rateMarkup([{ time: "all", rateBp: 1000 }]);
@@ -744,7 +697,7 @@ describe("split-time rate rendering", () => {
 });
 
 describe("encounter table header associations", () => {
-  test("single-room table keeps row rates linked to table headers", () => {
+  test("single-room table scopes row and column headers", () => {
     const section = { ...emptyFloor.section, area_ids: [7] };
     const detail: AreaDetail = {
       ...swarmDetail,
@@ -773,38 +726,15 @@ describe("encounter table header associations", () => {
         datasets={[dataset("sacred_gold")]}
       />,
     );
-    const ids = new Set([...markup.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id));
-    const referenced = [...markup.matchAll(/\sheaders="([^"]+)"/g)].flatMap(
-      ([, value]) => value?.split(/\s+/) ?? [],
-    );
     const rate = [...markup.matchAll(/<td class="rate-cell (?:morning|day|night)-rate"[^>]*>/g)]
       .map(([cell]) => cell)
       .find((cell) => cell.includes("Partial replacement slot shares"));
     expect(rate).toBeDefined();
-    expect(referenced.every((id) => ids.has(id))).toBe(true);
-
-    const rateHeaders = rate?.match(/\sheaders="([^"]+)"/)?.[1]?.split(/\s+/) ?? [];
-    const rowId = markup.match(/<th id="([^"]+)"[^>]*class="pokemon-cell"/)?.[1];
-    const rateColumnId = markup.match(/<th id="([^"]+)"[^>]*>Rate<\/th>/)?.[1];
-    const timeId = markup.match(/<th id="([^"]+)"[^>]*class="time-heading morning-heading"/)?.[1];
-    const methodId = markup.match(/<tr class="method-row"[^>]*>[\s\S]*?<th id="([^"]+)"/)?.[1];
-    const hasRedundantLocationHeading = markup.includes(
-      '<h3 class="encounter-table-heading">1F</h3>',
-    );
-    if (
-      rowId === undefined ||
-      rateColumnId === undefined ||
-      timeId === undefined ||
-      methodId === undefined
-    ) {
-      throw new Error("The rendered table omitted a required column or method header");
-    }
-    expect(hasRedundantLocationHeading).toBe(false);
+    expect(markup).toContain('<th scope="row" class="pokemon-cell">');
+    expect(markup).toContain('<th scope="col" colSpan="3">Rate</th>');
+    expect(markup).toContain('<th scope="col" class="time-heading morning-heading">Morning</th>');
+    expect(markup).not.toContain('<h3 class="encounter-table-heading">1F</h3>');
     expect(markup).not.toContain('class="location-row"');
-    expect(rateHeaders).toContain(rowId);
-    expect(rateHeaders).toContain(rateColumnId);
-    expect(rateHeaders).toContain(timeId);
-    expect(rateHeaders).toContain(methodId);
   });
 });
 
@@ -880,11 +810,6 @@ describe("selected encounter time", () => {
     expect(markup).toMatch(/class="rate-cell unknown-time-rate"[^>]*>Dusk: 20%<\/td>/);
     expect(markup).toContain("Aipom");
     expect(markup).toMatch(/class="rate-cell all-day-rate"[^>]*>50%<br\/><small>All day<\/small>/);
-    const ids = new Set([...markup.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id));
-    const referenced = [...markup.matchAll(/\sheaders="([^"]+)"/g)].flatMap(
-      ([, value]) => value?.split(/\s+/) ?? [],
-    );
-    expect(referenced.every((id) => ids.has(id))).toBe(true);
   });
 
   test("reports a filtered-empty view without inventing zero-rate species rows", () => {
