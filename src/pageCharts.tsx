@@ -35,8 +35,8 @@ function formatRate(rateBp: number): string {
 }
 
 function PokemonSprite({ species }: { readonly species: SlotSpecies }): React.JSX.Element | null {
-  const [failed, setFailed] = useState(false);
-  if (species.form !== 0 || failed) return null;
+  const [isMissing, setIsMissing] = useState(false);
+  if (species.form !== 0 || isMissing) return null;
   return (
     <img
       className="pokemon-sprite"
@@ -46,7 +46,7 @@ function PokemonSprite({ species }: { readonly species: SlotSpecies }): React.JS
       loading="lazy"
       alt=""
       onError={() => {
-        setFailed(true);
+        setIsMissing(true);
       }}
     />
   );
@@ -62,7 +62,7 @@ function RateCells({
   readonly timeView: EncounterTimeView;
 }): React.JSX.Element {
   const title = methodLabel(chart.method).overlay ? OVERLAY_DESCRIPTION : undefined;
-  const columns = timeView === "compare" ? SPLIT_TIMES.length : 1;
+  const columnSpan = timeView === "compare" ? SPLIT_TIMES.length : 1;
   const shared = timeView === "compare" ? sharedTimeRate(row, chart) : null;
   if (chart.timeFamily === "split" && shared === null) {
     return (
@@ -89,7 +89,7 @@ function RateCells({
   return (
     <td
       className="rate-cell all-day-rate"
-      colSpan={columns}
+      colSpan={columnSpan}
       aria-label={`${shared === null ? "All day" : "Morning, Day, Night"}: ${rate}`}
       title={
         shared === null
@@ -131,17 +131,17 @@ function EncounterRow({
         </a>
       </th>
       {HACKS.map((hack) => {
-        const published = row.games.includes(hack);
+        const isPublished = row.games.includes(hack);
         const abbreviation = hackAbbreviation(hack);
-        const description = `${hackName(hack)}: ${published ? "published encounter row" : "no matching encounter row published"}`;
+        const description = `${hackName(hack)}: ${isPublished ? "published encounter row" : "no matching encounter row published"}`;
         return (
           <td
             key={hack}
-            className={`game-cell ${hack}${published ? "" : " inactive-game"}`}
+            className={`game-cell ${hack}${isPublished ? "" : " inactive-game"}`}
             aria-label={description}
             title={description}
           >
-            {published ? abbreviation : `${abbreviation} —`}
+            {isPublished ? abbreviation : `${abbreviation} —`}
           </td>
         );
       })}
@@ -170,10 +170,10 @@ function visibleCharts(section: EncounterSection, timeView: EncounterTimeView) {
     ),
   }));
   const charts = buildCombinedEncounterCharts(visible);
-  const filteredEmpty = charts.length === 0 && entries.some(({ slots }) => slots.length > 0);
+  const isFilteredEmpty = charts.length === 0 && entries.some(({ slots }) => slots.length > 0);
   return {
     charts,
-    feedback: filteredEmpty
+    feedback: isFilteredEmpty
       ? [...section.feedback, `No encounter rows published for ${timeLabel(timeView)}.`]
       : section.feedback,
   };
@@ -190,12 +190,13 @@ function EncounterTable({
   readonly sections: readonly EncounterSection[];
   readonly timeView: EncounterTimeView;
 }): React.JSX.Element {
-  const compare = timeView === "compare";
-  const rateColumns = compare ? SPLIT_TIMES.length : 1;
-  const columns = 1 + HACKS.length + 2 + rateColumns;
+  const isComparing = timeView === "compare";
+  const rateColumns = isComparing ? SPLIT_TIMES.length : 1;
+  // Pokémon, one column per game, Location and Levels, then the rate columns.
+  const columnCount = 1 + HACKS.length + 2 + rateColumns;
   const prepared = sections.map((section) => ({ section, ...visibleCharts(section, timeView) }));
-  const timeRow =
-    compare &&
+  const hasTimeRow =
+    isComparing &&
     prepared.some(({ charts }) =>
       charts.some(
         (chart) =>
@@ -203,7 +204,7 @@ function EncounterTable({
           chart.rows.some((row) => sharedTimeRate(row, chart) === null),
       ),
     );
-  const headingRows = timeRow ? 2 : 1;
+  const headingRows = hasTimeRow ? 2 : 1;
   return (
     <>
       {heading !== undefined && <h3 className="encounter-table-heading">{heading}</h3>}
@@ -229,10 +230,10 @@ function EncounterTable({
                 Levels
               </th>
               <th scope="col" colSpan={rateColumns}>
-                {compare ? "Rate" : `${timeLabel(timeView)} rate`}
+                {isComparing ? "Rate" : `${timeLabel(timeView)} rate`}
               </th>
             </tr>
-            {timeRow && (
+            {hasTimeRow && (
               <tr>
                 {SPLIT_TIMES.map((time) => (
                   <th key={time} scope="col" className={`time-heading ${time}-heading`}>
@@ -246,14 +247,14 @@ function EncounterTable({
             <tbody key={`${section.label}-${index}`} aria-label={section.label}>
               {section.heading !== undefined && (
                 <tr className="location-row">
-                  <th scope="rowgroup" colSpan={columns}>
+                  <th scope="rowgroup" colSpan={columnCount}>
                     {section.heading}
                   </th>
                 </tr>
               )}
               {feedback.map((message) => (
                 <tr className="feedback-row" key={message}>
-                  <td colSpan={columns}>{message}</td>
+                  <td colSpan={columnCount}>{message}</td>
                 </tr>
               ))}
               {charts.map((chart) =>
@@ -270,7 +271,7 @@ function EncounterTable({
           ))}
           <tfoot>
             <tr>
-              <td colSpan={columns}>
+              <td colSpan={columnCount}>
                 SG/SS: row published. —: no matching row, not confirmed in-game absence. Rates: slot
                 shares, not encounter frequency.
               </td>

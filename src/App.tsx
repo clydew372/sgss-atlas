@@ -38,18 +38,18 @@ function choiceLabel(choice: LocationChoice, titleCounts: ReadonlyMap<string, nu
 export function App(): React.JSX.Element {
   const [selectedKey, setSelectedKey] = useState("");
   const [timeView, setTimeView] = useState<EncounterTimeView>("day");
-  const [detailOpen, setDetailOpen] = useState(false);
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
   const detailButtonRef = useRef<HTMLButtonElement>(null);
   const selectArea = useCallback((key: string) => {
     setSelectedKey(key);
-    setDetailOpen(true);
+    setIsDetailOpen(true);
   }, []);
   const showDetail = useCallback(() => {
-    setDetailOpen(true);
+    setIsDetailOpen(true);
     requestAnimationFrame(() => document.getElementById("detail-heading")?.focus());
   }, []);
   const closeDetail = (): void => {
-    setDetailOpen(false);
+    setIsDetailOpen(false);
     detailButtonRef.current?.focus();
   };
   const [refreshEpoch, setRefreshEpoch] = useState(0);
@@ -62,14 +62,14 @@ export function App(): React.JSX.Element {
   const locationState = useAsyncResource(
     useMemo(() => (datasets.length === 0 ? null : () => loadLocationChoices(datasets)), [datasets]),
   );
-  const locationsReady = locationState.kind === "ready";
+  const areLocationsReady = locationState.kind === "ready";
   const loadedLocations = locationState.kind === "ready" ? locationState.value : null;
   const choices = loadedLocations?.choices ?? [];
   const regionTargets = loadedLocations?.regionTargets ?? NO_TARGETS;
   const choice = choices.find((candidate) => candidate.key === selectedKey) ?? choices[0] ?? null;
   useEffect(() => {
-    if (locationsReady) setSelectedKey(choice?.key ?? "");
-  }, [locationsReady, choice?.key]);
+    if (areLocationsReady) setSelectedKey(choice?.key ?? "");
+  }, [areLocationsReady, choice?.key]);
   const detailState = useAsyncResource(
     useMemo(() => (choice === null ? null : () => loadPairedDetail(choice)), [choice]),
   );
@@ -94,7 +94,7 @@ export function App(): React.JSX.Element {
           Area
           <select
             value={choice?.key ?? ""}
-            disabled={!locationsReady || choices.length === 0}
+            disabled={!areLocationsReady || choices.length === 0}
             onChange={(event) => {
               selectArea(event.currentTarget.value);
             }}
@@ -127,14 +127,14 @@ export function App(): React.JSX.Element {
         <button
           ref={detailButtonRef}
           type="button"
-          aria-expanded={detailOpen}
+          aria-expanded={isDetailOpen}
           aria-controls="encounter-panel"
           onClick={() => {
-            if (detailOpen) closeDetail();
+            if (isDetailOpen) closeDetail();
             else showDetail();
           }}
         >
-          Encounters <span aria-hidden="true">{detailOpen ? "▾" : "▸"}</span>
+          Encounters <span aria-hidden="true">{isDetailOpen ? "▾" : "▸"}</span>
         </button>
         <div className="feedback" aria-live="polite">
           {datasetState.kind === "loading" && <p role="status">Loading data…</p>}
@@ -166,7 +166,9 @@ export function App(): React.JSX.Element {
               </button>
             </p>
           )}
-          {locationsReady && choices.length === 0 && <p role="status">No encounters published.</p>}
+          {areLocationsReady && choices.length === 0 && (
+            <p role="status">No encounters published.</p>
+          )}
         </div>
       </header>
       <OverworldMap targets={regionTargets} selectedKey={choice?.key ?? ""} onSelect={selectArea} />
@@ -174,7 +176,7 @@ export function App(): React.JSX.Element {
         id="encounter-panel"
         className="encounter-panel"
         aria-labelledby="detail-heading"
-        hidden={!detailOpen}
+        hidden={!isDetailOpen}
         onKeyDown={(event) => {
           if (event.key === "Escape") closeDetail();
         }}
