@@ -36,8 +36,8 @@ Output: a 24064×6656 image as 256×256 XYZ tiles in `public/overworld/` (native
 zoom 7 lossless WebP; levels 0–6 BOX-downsampled lossy WebP), region geometry in
 `src/overworld/regions.json`, and `public/overworld/manifest.json` with ROM
 hashes, tool and GL driver versions, frame choice, substitutions, exclusions and
-per-file SHA-256. Pixels depend on GPU and driver; one machine rebuilds
-byte-identically.
+one SHA-256 over the `sha256sum` lines of every published file. Pixels depend on
+GPU and driver; one machine rebuilds byte-identically.
 
 # Regions
 

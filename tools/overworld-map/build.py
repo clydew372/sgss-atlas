@@ -284,20 +284,14 @@ def python_dependencies() -> list[str]:
 
 
 def manifest(output: Path, regions: Path, work: Path, renderer: dict) -> tuple[int, int]:
-    """Hash every published file and record the build's provenance; returns (file count, bytes)."""
-    files = []
-    total = 0
-    for path in sorted(p for p in output.rglob("*") if p.is_file() and p.name != "manifest.json"):
-        data = path.read_bytes()
-        rel = path.relative_to(output).as_posix()
-        files.append({"path": rel, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)})
-        total += len(data)
-    regions_bytes = regions.read_bytes()
-    regions_entry = {
-        "path": regions.relative_to(ROOT).as_posix(),
-        "sha256": hashlib.sha256(regions_bytes).hexdigest(),
-        "bytes": len(regions_bytes),
+    """Record the build's provenance and one digest over every published file; returns (file count, bytes)."""
+    published = {
+        path.relative_to(ROOT).as_posix(): path.read_bytes()
+        for path in [*output.rglob("*"), regions]
+        if path.is_file() and path.name != "manifest.json"
     }
+    listing = "".join(f"{hashlib.sha256(published[path]).hexdigest()}  {path}\n" for path in sorted(published))
+    regions_bytes = regions.read_bytes()
     archive_hash = hashlib.sha256((work / "archive-parity.txt").read_bytes()).hexdigest()
     field_animation = json.loads((work / "scene.json").read_text())["fieldAnimation"]
     payload = {
@@ -326,11 +320,14 @@ def manifest(output: Path, regions: Path, work: Path, renderer: dict) -> tuple[i
                 "reason": "translucent horizontal wind-effect billboard; excluded from the static overworld render",
             }
         ],
-        "regions": regions_entry,
-        "files": files,
+        "files": {
+            "count": len(published),
+            "sha256": hashlib.sha256(listing.encode()).hexdigest(),
+            "method": "SHA-256 of the sha256sum lines of every published file, sorted by repository path",
+        },
     }
     (output / "manifest.json").write_text(pretty_json(payload))
-    return len(files) + 1, total + len(regions_bytes)
+    return len(published), sum(map(len, published.values()))
 
 
 def main() -> None:

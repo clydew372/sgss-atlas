@@ -35,9 +35,11 @@ failed ROM parity or format check stops the build; never bypass it by editing
 intermediates. ROMs and intermediates stay in the ignored `build/`; commit
 `public/overworld/` and `src/overworld/regions.json` together.
 
-Then run `bun run scripts/check-overworld-assets.ts`. It checks every manifest
-entry's size and SHA-256, rejects unlisted files and checks the regions file. It
-does not rebuild, verify ROM facts or test the browser.
+Then run `bun run scripts/check-overworld-assets.ts`. It recomputes the
+manifest's digest over every published file, including the regions file, so any
+changed, missing or unlisted file fails; `git diff` against the commit that last
+changed the manifest names it. It does not rebuild, verify ROM facts or test the
+browser.
 
 # Pokémon sprites
 
