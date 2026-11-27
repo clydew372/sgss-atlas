@@ -4,6 +4,6 @@ disallowed-names = [
 ]
 
 doc-valid-idents = [
-  "API", "Axum", "HTTP", "JSON", "MSRV", "NARC", "OKF", "PostgreSQL", "ROM", "SGSS", "SQLx",
+  "API", "Axum", "HTTP", "JSON", "MSRV", "NARC", "PostgreSQL", "ROM", "SGSS", "SQLx",
   "TTSR", "Tokio", "UInt",
 ]
