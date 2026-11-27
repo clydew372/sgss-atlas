@@ -9,7 +9,8 @@
       "**/*.css",
       "!**/dist/**",
       "!**/node_modules/**",
-      "!**/target/**"
+      "!**/target/**",
+      "!vendor/**"
     ]
   },
   "formatter": {

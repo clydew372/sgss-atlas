@@ -4,7 +4,7 @@ import tseslint from "typescript-eslint";
 
 export default defineConfig(
   // tools/overworld-map/.venv is the builder's uv environment; basedpyright ships bundled JavaScript there.
-  { ignores: ["dist/**", "node_modules/**", "target/**", "**/*.d.ts", "tools/overworld-map/.venv/**"] },
+  { ignores: ["dist/**", "node_modules/**", "target/**", "**/*.d.ts", "tools/overworld-map/.venv/**", "vendor/**"] },
   eslint.configs.recommended,
   tseslint.configs.strictTypeChecked,
   {
