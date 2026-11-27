@@ -15,8 +15,7 @@ sources:
 
 `docs/knowledge/`, committed with the repository. The bundle root
 `index.md` declares `okf_version: "0.3"` with the bundle `title` and
-`description` (OKF §8.1). Harness artifacts are linked from concepts, never
-given frontmatter ([d19](../decisions/d19-knowledge-format-boundary.md)).
+`description` (OKF §8.1).
 
 The repository [README](../../../README.md) and tool READMEs are native entry
 points: introduce the project or tool, then link to the authoritative concept.
@@ -40,7 +39,7 @@ repository and fails when the file is missing:
 * **absolute URL** — reachable by anyone, for example the specification above.
   Not fetched: validation is offline and deterministic.
 * **Bundle-root path**, beginning with `/` — resolved from `docs/knowledge/`, not the machine filesystem. For example, `/requirements/r02-area-encounters.md` names a concept in the bundle.
-* **Relative path** — resolved from the directory of the citing concept. It may point within the bundle or leave it to another repository file; for example, `../../../AGENTS.md` from `docs/knowledge/workflow/okf-policy.md` reaches the repository-root file. Both forms are checked for existence.
+* **Relative path** — resolved from the directory of the citing concept. It may point within the bundle or leave it to another repository file; for example, `../../../README.md` from `docs/knowledge/workflow/okf-policy.md` reaches the repository-root file. Both forms are checked for existence.
 
 OKF v0.3 treats both in-bundle forms as equal; prefer relative paths, which
 the bundle already uses. A relative path that leaves `docs/knowledge/` is
@@ -63,7 +62,7 @@ Fixed and closed. A new type requires editing the vocabulary list in
 
 `Architecture`, `Attested Computation`, `Baseline`, `Data Classification`,
 `Defect Taxonomy`, `Domain Note`, `Interface Contract`, `Model`,
-`Performance Budget`, `Prototype Result`, `Reference Audit`, `Requirement`,
+`Performance Budget`, `Prototype Result`, `Requirement`,
 `Runbook`, `Suppression Record`, `System Concept`, `Workflow`,
 `Workflow Decision`.
 
@@ -82,7 +81,6 @@ the validator additionally enforces these type-specific requirements:
 | `Attested Computation` | `runtime`, `executor`, `attester`, `stale_after` keys |
 | `Suppression Record` | A `reason` key |
 | `Workflow Decision` | The three resolution body sections |
-| `Reference Audit` | The coverage matrix header row |
 
 The validator checks metadata presence, actor/time syntax, headings, selected
 body text, `superseded_by` placement and target, and repository path existence.
@@ -122,8 +120,8 @@ approved the concept, that a `process:` actor ran a deterministic check, that
 the check passed, or that a status transition was authorized. Those
 provenance, evidence, and approval judgments remain review responsibilities.
 
-Changing a concept from `draft` to `stable` requires human approval under
-[AGENTS.md](../../../AGENTS.md#human-gates), even if a machine verifier exists.
+Changing a concept from `draft` to `stable` requires human approval, even if
+a machine verifier exists.
 Status describes knowledge review, not whether the documented feature is
 implemented.
 

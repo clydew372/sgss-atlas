@@ -4,7 +4,7 @@ title: Overworld Map Asset Maintenance
 description: Rebuild and validate committed overworld tiles and region geometry from local Sacred Gold and Storm Silver ROMs.
 tags: [runbook, map, assets]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
+generated: { by: oh-my-pi/anthropic-claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 sources:
   - id: builder
     resource: ../../../tools/overworld-map/build.py
@@ -56,10 +56,8 @@ for exact encoding and sampling details.
 The command removes and recreates `tools/overworld-map/build/` and
 `public/overworld/`, and rewrites `src/overworld/regions.json`. Do not point
 `--work`, `--output`, or `--regions` at unrelated paths. Because this command
-deletes and recreates generated directories, an agent MUST obtain human
-approval before running it, as required by
-[AGENTS.md](../../../AGENTS.md#human-gates); preserving local data does not
-replace that approval. Build outputs include the XYZ WebP tiles, region JSON,
+deletes and recreates generated directories, confirm nothing else lives
+there before running it; preserving local data does not replace that check. Build outputs include the XYZ WebP tiles, region JSON,
 and `public/overworld/manifest.json`. The builder also writes temporary visual
 review images under `/tmp/sgss-map-research/OverworldRender/`; these are not
 committed map assets.

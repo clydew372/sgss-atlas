@@ -4,7 +4,7 @@ title: The suite is preserved, cases are pruned
 description: The suite as a whole survives, but individual cases are pruned when their contract dies, avoiding the pesticide paradox.
 tags: [workflow, decision]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
+generated: { by: oh-my-pi/anthropic-claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
 
 ## Winner
@@ -17,4 +17,4 @@ Preservation survives as recoverability: every pruned case remains in git histor
 
 ## Enforced where
 
-The [debt-sweep skill](../../../.omp/skills/debt-sweep/SKILL.md) directs removal of now-dead material; the [completion contract](../workflow/definition-of-done.md) and [test-design skill](../../../.omp/skills/test-design/SKILL.md) determine when an individual test has no live obligation to protect.
+The [completion contract](../workflow/definition-of-done.md) determines when an individual test has no live obligation to protect; review removes dead cases alongside the behavior they defended.

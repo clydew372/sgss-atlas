@@ -4,7 +4,7 @@ title: Solo team, instructor-permitted
 description: The team is one human plus LLM agents, explicitly permitted by the instructor in class, despite the course's 2-3 student requirement.
 tags: [workflow, decision]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
+generated: { by: oh-my-pi/anthropic-claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 sources:
   - id: course
     resource: ../system-concept.md
@@ -12,9 +12,6 @@ sources:
   - id: permission
     resource: "scope: human-reported instructor permission given in class, recorded in this decision on 2026-09-22; no separate written waiver is available in this repository"
     title: Reported solo-team permission
-  - id: human-gates
-    resource: ../../../AGENTS.md
-    title: Required human approvals
 ---
 
 ## Winner
@@ -23,11 +20,10 @@ Solo wins: the team is one human plus LLM agents, and the instructor explicitly 
 
 ## How the loser's purpose survives
 
-The requirement's purpose (multiple perspectives and shared workload) survives structurally: independent fresh-context review comes from d05's reviewer agents, and the multi-perspective trail is visible in git history and the knowledge bundle, which record who decided what and when.
+The requirement's purpose (multiple perspectives and shared workload) survives structurally: the multi-perspective trail is visible in git history and the knowledge bundle, which record who decided what and when.
 
 ## Enforced where
 
-[AGENTS.md](../../../AGENTS.md#human-gates) requires human approval at the
-named gates. It does not independently prove the instructor's waiver or require
-exactly one approver. The class permission is a reported source fact; the
+The one human author approves every commit. Nothing in the repository proves
+the instructor's waiver or requires exactly one approver. The class permission is a reported source fact; the
 solo-team arrangement remains the recorded decision.

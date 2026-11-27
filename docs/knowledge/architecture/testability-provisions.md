@@ -4,11 +4,8 @@ title: Testability Provisions
 description: What every architecture concept in this project must state so its parts stay controllable and observable.
 tags: [architecture, testability]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
+generated: { by: oh-my-pi/anthropic-claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 sources:
-  - id: design-review
-    resource: ../../../.omp/skills/design-review/SKILL.md
-    title: Testability review requirements
   - id: validator
     resource: ../../../scripts/okf-validate.ts
     title: Architecture heading-presence check

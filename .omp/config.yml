@@ -1,5 +1,0 @@
-# Harness settings for this project. Model allocation is global and is never
-# set here.
-lsp.formatOnWrite: true
-lsp.diagnosticsOnWrite: true
-lsp.diagnosticsOnEdit: true

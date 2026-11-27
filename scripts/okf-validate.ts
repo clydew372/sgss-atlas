@@ -40,7 +40,6 @@ const VOCABULARY = [
   "Model",
   "Performance Budget",
   "Prototype Result",
-  "Reference Audit",
   "Requirement",
   "Runbook",
   "Suppression Record",
@@ -70,9 +69,6 @@ const TYPE_RULES: Readonly<Record<string, TypeRule>> = {
   },
   "Prototype Result": {
     headings: ["Numbers", "Limits"],
-  },
-  "Reference Audit": {
-    text: ["| Claim worth keeping | Already enforced by harness? (cite mechanism) |"],
   },
   Requirement: {
     headings: ["Oracle", "Acceptance"],

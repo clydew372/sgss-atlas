@@ -9,9 +9,6 @@ sources:
   - id: lint-levels
     resource: ../../../Cargo.toml
     title: Configured lint groups
-  - id: performance
-    resource: ../../../.omp/skills/performance-budget/SKILL.md
-    title: Deterministic metrics versus noisy timing
 ---
 
 ## Winner
@@ -32,8 +29,8 @@ high coverage percentage is evidence that acceptance criteria are met.
 
 ## Enforced where
 
-The [performance skill](../../../.omp/skills/performance-budget/SKILL.md)
-distinguishes measurement evidence from completion. [Cargo.toml](../../../Cargo.toml)
+The [performance budget](../architecture/performance-budget.md) names the
+measured budgets; measurement evidence is not completion. [Cargo.toml](../../../Cargo.toml)
 determines lint levels and [`scripts/verify.sh`](../../../scripts/verify.sh)
 denies warnings. For example, `too_many_lines`
 belongs to the pedantic group at its default threshold; calling every

@@ -1,18 +1,15 @@
 ---
 type: Workflow Decision
 title: Recorded decisions over rederivation
-description: A landed decision concept is authoritative; agents cite it or record a new one instead of re-deriving design each session.
+description: Deprecated. Agents were bound to cite a landed decision or record a new one instead of re-deriving design; the agent instructions enforcing it were removed.
 tags: [workflow, decision]
-status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
-sources:
-  - id: instructions
-    resource: ../../../AGENTS.md
-    title: Binding knowledge and human approval instructions
-  - id: design-review
-    resource: ../../../.omp/skills/design-review/SKILL.md
-    title: Cite or explicitly supersede significant decisions
+status: deprecated
+generated: { by: oh-my-pi/anthropic-claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
+
+Deprecated: the agent instructions and design-review skill that enforced this
+were removed, and the files named below no longer exist. Decisions still bind
+until superseded, as the [decision index](index.md) states.
 
 ## Winner
 
@@ -24,8 +21,8 @@ Architecture authority's purpose (stability across time) survives exactly becaus
 
 ## Enforced where
 
-[AGENTS.md](../../../AGENTS.md) directs agents to read the knowledge bundle
-and treats its decisions as binding. The [design-review skill](../../../.omp/skills/design-review/SKILL.md)
-requires citing or explicitly superseding a recorded decision. The
+`AGENTS.md` directed agents to read the knowledge bundle
+and treated its decisions as binding. The design-review skill
+required citing or explicitly superseding a recorded decision. The
 [validator](../../../scripts/okf-validate.ts) checks structural validity, not
 whether an implementation follows a winner or whether a supersession was approved.

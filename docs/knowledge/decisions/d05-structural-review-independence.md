@@ -1,11 +1,15 @@
 ---
 type: Workflow Decision
 title: Structural review independence
-description: Fresh-context reviewer roles are the chosen mechanism for seeking independent challenge, without claiming that context alone guarantees independence.
+description: Deprecated. Fresh-context reviewer agents were the mechanism for seeking independent challenge; the agent harness that defined them was removed.
 tags: [workflow, decision]
-status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
+status: deprecated
+generated: { by: oh-my-pi/anthropic-claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
+
+Deprecated: the agent harness that defined the reviewer roles was removed, and
+the files named below no longer exist. Review remains a human activity with no
+dedicated reviewer role.
 
 ## Winner
 

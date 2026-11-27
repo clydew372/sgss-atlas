@@ -4,14 +4,11 @@ title: Memory safety over undefined behaviour
 description: "`unsafe` code is forbidden at the workspace level; no speed claim justifies an undefined-behaviour contract."
 tags: [workflow, decision]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
+generated: { by: oh-my-pi/anthropic-claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 sources:
   - id: lint-policy
     resource: ../../../Cargo.toml
     title: Workspace unsafe-code prohibition
-  - id: performance-policy
-    resource: ../../../.omp/skills/performance-budget/SKILL.md
-    title: Correctness and memory safety precede performance
 ---
 
 ## Winner

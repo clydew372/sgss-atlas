@@ -4,7 +4,7 @@ title: Performance decided at design stage
 description: Data structure and allocation behavior are chosen at design time, not patched in after profiling.
 tags: [workflow, decision]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
+generated: { by: oh-my-pi/anthropic-claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 sources:
   - id: serving
     resource: ../architecture/dataset-ingestion-and-area-serving.md
@@ -12,9 +12,6 @@ sources:
   - id: prototype
     resource: ../prototypes/response-encoding.md
     title: Retired synthetic encoder comparison
-  - id: performance
-    resource: ../../../.omp/skills/performance-budget/SKILL.md
-    title: Performance-friendly design versus measured implementation
 ---
 
 ## Winner
@@ -33,6 +30,6 @@ then measure the implemented path.
 
 ## Enforced where
 
-The [hot-path rule](../../../.omp/rules/rust-hot-path.md) guides implementation;
+Review of serving and importer changes guides implementation;
 the [performance budget](../architecture/performance-budget.md) names
 component-specific metrics and the commands that measure the served path.

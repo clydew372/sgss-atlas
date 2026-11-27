@@ -23,7 +23,7 @@ provenance live in the concepts, not in this directory listing.
 * [Review performance evidence](architecture/performance-budget.md) — metrics, thresholds, measured scope, and attestation links.
 * [Work on the project](workflow/) — work triggers, completion evidence, and required reference reading.
 * [Maintain documentation](workflow/okf-policy.md) — concept ownership, progressive discovery, provenance, and validation limits.
-* [Find a rule's rationale](decisions/) — binding trade-offs; the [reference audit](audits/reference-audit.md) maps adopted claims to their mechanisms.
+* [Find a rule's rationale](decisions/) — binding trade-offs and where each is enforced.
 
 # Browse the bundle
 
@@ -35,7 +35,6 @@ provenance live in the concepts, not in this directory listing.
 * [Computations](computations/) — sanctioned measurements and deterministic attesters.
 * [Prototypes](prototypes/) — measurement-backed design results.
 * [Suppressions](suppressions/) — checker scopes, individual lint relief, and its justification.
-* [Audits](audits/) — external reference claims and their adopted or omitted mechanisms.
 
 # Reading the record
 
@@ -49,6 +48,5 @@ as confirmed; [Bundle Policy](workflow/okf-policy.md) defines the project rules.
 The [update log](log.md) preserves historical work and measurements, not the
 current operating contract.
 
-[README.md](../../README.md) is the repository introduction. [AGENTS.md](../../AGENTS.md)
-owns harness instructions, which remain outside the OKF bundle. Verification
+[README.md](../../README.md) is the repository introduction. Verification
 commands live in [Definition of Done](workflow/definition-of-done.md#verification-commands).

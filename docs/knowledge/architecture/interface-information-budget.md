@@ -91,8 +91,8 @@ affordance you can add later over the promise you cannot retract.
 # Entitlement
 
 A richer affordance is added only when both factors are named. This table is
-the project's single entitlement record; [AGENTS.md](../../../AGENTS.md)
-requires a row for every new public interface.
+the project's single entitlement record; every new public interface adds a
+row.
 
 | Affordance | Bottleneck likelihood | Blast radius |
 | --- | --- | --- |

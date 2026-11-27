@@ -4,11 +4,7 @@ title: Same-turn implement-and-verify over oracle-first staging
 description: A change and its verification land in the same turn, with the oracle written before the fix inside that turn.
 tags: [workflow, decision]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
-sources:
-  - id: test-design
-    resource: ../../../.omp/skills/test-design/SKILL.md
-    title: Criterion then oracle then implementation and execution
+generated: { by: oh-my-pi/anthropic-claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
 
 ## Winner
@@ -21,8 +17,6 @@ Same-turn implement-and-verify wins: nothing is handed over with "tests come lat
 
 ## Enforced where
 
-The [test-design skill](../../../.omp/skills/test-design/SKILL.md) orders
-criterion → oracle → obligations before implementation, then execution and
-comparison. [Definition of Done](../workflow/definition-of-done.md) requires
-the same-work-item evidence. This is session/review guidance, not an automated
-gate proving the order in which an author worked.
+[Definition of Done](../workflow/definition-of-done.md) requires the
+reproduction and the fix in the same work item. This is review guidance, not
+an automated gate proving the order in which an author worked.

@@ -45,10 +45,8 @@ whose subject has changed is retired rather than maintained.
 The synthetic gate's purpose, an exact and noise-free regression check, survives
 as the rule for any future gate: when a hot path gains one, it measures the
 served code and prefers a deterministic metric (allocations, bytes moved, query
-counts) over wall-clock time, as the
-[performance skill](../../../.omp/skills/performance-budget/SKILL.md) states.
-The banned response shapes remain review obligations in the
-[hot-path rule](../../../.omp/rules/rust-hot-path.md). The
+counts) over wall-clock time. The banned response shapes remain review
+obligations. The
 [Response Encoding prototype](../prototypes/response-encoding.md) remains as
 history; its harness is recoverable from git.
 

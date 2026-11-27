@@ -30,5 +30,5 @@
     "skipLibCheck": true,
     "allowJs": true
   },
-  "include": ["src", "scripts", "vite.config.ts", "eslint.config.js", ".omp/hooks"]
+  "include": ["src", "scripts", "vite.config.ts", "eslint.config.js"]
 }

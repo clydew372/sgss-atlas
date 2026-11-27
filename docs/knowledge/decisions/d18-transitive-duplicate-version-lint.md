@@ -18,4 +18,4 @@ The cargo group's purpose (dependency hygiene stays visible) survives because th
 
 ## Enforced where
 
-The `multiple_crate_versions = "allow"` entry with its rationale comment in `Cargo.toml`, listed in the ledger `docs/knowledge/suppressions/rust-lints.md` and held to the recording rule `.omp/rules/no-suppression-without-record.md`.
+The `multiple_crate_versions = "allow"` entry with its rationale comment in `Cargo.toml`, listed in the ledger `docs/knowledge/suppressions/rust-lints.md` and held to the recording policy of [d11](d11-strictness-vs-legacy-code.md).

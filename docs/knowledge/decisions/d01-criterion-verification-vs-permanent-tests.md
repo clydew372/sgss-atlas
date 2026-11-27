@@ -4,14 +4,7 @@ title: Permanent tests over test volume
 description: A permanent test earns its place by defending an observable contract that a plausible change could break.
 tags: [workflow, decision, testing]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
-sources:
-  - id: test-rule
-    resource: ../../../.omp/rules/no-tautological-tests.md
-    title: Review guidance banning tautological test shapes
-  - id: test-design
-    resource: ../../../.omp/skills/test-design/SKILL.md
-    title: Permanent-test admission criteria
+generated: { by: oh-my-pi/anthropic-claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
 
 ## Winner
@@ -24,8 +17,6 @@ Model-based and boundary exploration still run as throwaway scripts while a chan
 
 ## Enforced where
 
-The [no-tautological-tests rule](../../../.omp/rules/no-tautological-tests.md)
-and [test-design skill](../../../.omp/skills/test-design/SKILL.md) guide test
-selection and review. The rule has path globs and a reviewer remit, not an AST
-check or a `condition` that detects tautologies. The gate runs existing tests;
-it does not prove that each test earns its place.
+Review of new and changed tests. No automated check detects tautological
+tests; the gate runs existing tests and does not prove that each test earns
+its place.

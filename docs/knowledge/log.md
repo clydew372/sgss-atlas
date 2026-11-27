@@ -2,6 +2,17 @@
 
 ## 2026-11-27
 
+* **Agent harness removed:** Deleted `AGENTS.md` and `.omp/` (skills, agent
+  definitions, commands, rules, the frontmatter hook, config) along with the
+  bundle concepts that only described them: the role map, artifact map,
+  reference-first directive, reference corpus audit and d19 (the boundary
+  between harness and bundle formats).
+  [d05](decisions/d05-structural-review-independence.md) and
+  [d08](decisions/d08-adr-authority-vs-rederivation.md) are deprecated.
+  Decisions that cited a skill or rule as enforcement now name the review or
+  gate that remains. Verification commands moved to
+  [Definition of Done](workflow/definition-of-done.md#verification-commands)
+  beforehand. The validator drops the unused `Reference Audit` type.
 * **Rust guidelines:** Replaced the deny-everything Rust lint table (all of
   `pedantic`, `nursery`, `cargo` plus 26 restriction lints) with the Pragmatic
   Rust Guidelines M-STATIC-VERIFICATION set, run with `-D warnings` in CI.

@@ -12,9 +12,8 @@ When revisiting one, use its enforcement mechanism or record a superseding decis
 * [Requirements as machine-consumable concepts](d06-requirements-as-concepts.md) - Elicited requirements land as OKF concepts with structured frontmatter instead of baselined prose documents.
 * [Per-change loop over agile ceremony](d07-agile-ceremony-vs-per-change-loop.md) - The unit of process is one change with explicit human gates, not a cadence of ceremonies.
 * [Context budget bounds documentation depth](d09-documentation-depth-vs-context-budget.md) - Documentation depth is bounded by the reader's context budget; concepts state the contract and link outward.
-* [OKF bundle vs harness artifact boundary](d19-knowledge-format-boundary.md) - OKF frontmatter lives only under docs/knowledge/; AGENTS.md, skills, rules, hooks, and agents keep their own harness formats.
-* [Structural review independence](d05-structural-review-independence.md) - Fresh-context reviewer roles are the chosen mechanism for seeking independent challenge, without claiming that context alone guarantees independence.
-* [Recorded decisions over rederivation](d08-adr-authority-vs-rederivation.md) - A landed decision concept is authoritative; agents cite it or record a new one instead of re-deriving design each session.
+* [Structural review independence](d05-structural-review-independence.md) - Deprecated. Fresh-context reviewer agents were the mechanism for seeking independent challenge; the agent harness that defined them was removed.
+* [Recorded decisions over rederivation](d08-adr-authority-vs-rederivation.md) - Deprecated. Agents were bound to cite a landed decision or record a new one instead of re-deriving design; the agent instructions enforcing it were removed.
 
 # Architecture, code, and performance
 

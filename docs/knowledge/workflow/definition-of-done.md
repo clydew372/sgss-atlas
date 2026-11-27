@@ -6,15 +6,9 @@ tags: [workflow, done, verification]
 status: draft
 generated: { by: oh-my-pi/anthropic-claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 sources:
-  - id: instructions
-    resource: ../../../AGENTS.md
-    title: Project verification and human gates
   - id: verification
     resource: ../../../scripts/verify.sh
     title: Executable full verification sequence
-  - id: test-design
-    resource: ../../../.omp/skills/test-design/SKILL.md
-    title: Model-derived obligations and permanent-test policy
   - id: bundle-policy
     resource: okf-policy.md
     title: Documentation ownership and maintenance checks
@@ -23,8 +17,8 @@ sources:
 # Completion by change class
 
 A work item ends when its acceptance criteria are met and its obligations are
-shown with evidence. Apply the relevant class below; behavior changes use the
-model-derived obligations from the [test-design skill](../../../.omp/skills/test-design/SKILL.md).
+shown with evidence. Apply the relevant class below; behavior changes derive
+their obligations from the requirement's acceptance criteria and models.
 
 Choose [investigation](#spike--investigation), [bugfix](#bugfix),
 [behavior change](#feature--behavior-change), [refactor](#refactor-only),
@@ -103,10 +97,9 @@ full gate before every commit.
 
 # Commit gate and evidence
 
-Before committing, run the full project gate and obtain the human approval
-required by [AGENTS.md](../../../AGENTS.md). The command list and actual script
-are maintained in [scripts/verify.sh](../../../scripts/verify.sh), invoked by the
-[gate command](../../../.omp/commands/gate.md) and pre-commit hook. Do not treat
+Before committing, run the full project gate (the *Any commit* row above).
+The actual script is [scripts/verify.sh](../../../scripts/verify.sh), invoked
+by the pre-commit hook and CI. Do not treat
 this concept as a substitute for that executable contract. A green command
 result is evidence only for the checks it actually runs. The UI review, review
 findings, evidence about user-facing behavior, and human judgments remain
