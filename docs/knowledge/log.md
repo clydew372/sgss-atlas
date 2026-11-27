@@ -68,6 +68,10 @@
   The parity run differs only on those 30 list URLs, which now get the JSON 404;
   every other response is JSON-equal. Its route-error tests now target area
   detail.
+* **Dataset list as JSON:** `/api/datasets` now builds its document in
+  PostgreSQL like the other data routes, replacing three row structs and the
+  publication join macro. Both filters return the same identities as before
+  against a database holding four datasets, two of them published.
 
 ## 2026-10-12
 

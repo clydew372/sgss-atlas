@@ -9,11 +9,10 @@
     reason = "rejections map to fixed, client-safe errors"
 )]
 
-use axum::Json;
 use axum::extract::rejection::{PathRejection, QueryRejection};
 use axum::extract::{Path, Query, State};
 use axum::http::header;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use sgss_api::DatasetId;
 use sgss_data::model::Hack;
 use sqlx::postgres::PgArguments;
@@ -101,83 +100,31 @@ async fn read_scoped(
     Ok(([(header::CONTENT_TYPE, "application/json")], document))
 }
 
-/// Public producer/game identity returned to a dataset selector.
-///
-/// Typed columns travel as JSON scalars so serde applies the wire spellings.
-#[derive(Debug, Serialize, sqlx::FromRow)]
-struct DatasetView {
-    /// Stable selected database identity.
-    #[sqlx(json)]
-    id: DatasetId,
-    /// Schema version.
-    schema_version: String,
-    /// Producer binary or pipeline name and release.
-    #[sqlx(flatten)]
-    producer: ProducerView,
-    /// Hack and source-ROM identity.
-    #[sqlx(flatten)]
-    game: GameView,
-}
-
-/// Producer name and version.
-#[derive(Debug, Serialize, sqlx::FromRow)]
-struct ProducerView {
-    /// Producer binary or pipeline.
-    #[sqlx(rename = "producer_name")]
-    name: String,
-    /// Producer release.
-    #[sqlx(rename = "producer_version")]
-    version: String,
-}
-
-/// Hack and source-ROM identity.
-#[derive(Debug, Serialize, sqlx::FromRow)]
-struct GameView {
-    /// Hack selected by the producer.
-    #[sqlx(json)]
-    hack: Hack,
-    /// Hack release.
-    hack_version: String,
-    /// ROM title.
-    rom_title: String,
-    /// Four-character game code.
-    game_code: String,
-}
-
-/// Dataset list response.
-#[derive(Debug, Serialize)]
-pub(super) struct DatasetList {
-    /// Dataset identities; no row count or ordering is promised.
-    datasets: Vec<DatasetView>,
-}
-
-/// Expand to the `DatasetView` columns of `datasets d`, selected from `$from`.
-macro_rules! dataset_list_sql {
-    ($from:literal) => {
-        concat!(
-            "SELECT to_json(d.id) AS id, d.schema_version, d.producer_name, d.producer_version,
-                    to_json(d.hack) AS hack, d.hack_version, d.rom_title, d.game_code FROM ",
-            $from
-        )
-    };
-}
+/// Every dataset identity, or only each hack's publication when `$1`.
+const DATASET_LIST_SQL: &str = "
+    SELECT json_build_object('datasets', COALESCE(json_agg(json_build_object(
+        'id', d.id, 'schema_version', d.schema_version,
+        'producer', json_build_object('name', d.producer_name, 'version', d.producer_version),
+        'game', json_build_object('hack', d.hack, 'hack_version', d.hack_version,
+                                  'rom_title', d.rom_title, 'game_code', d.game_code)
+    )), '[]'))::text
+    FROM datasets d
+    WHERE NOT $1 OR EXISTS (
+        SELECT 1 FROM published_datasets p WHERE p.dataset_id = d.id AND p.hack = d.hack
+    )";
 
 /// List imported identities, optionally restricted to each hack's publication.
 pub(super) async fn list_datasets(
     State(state): State<AppState>,
     query: Result<Query<DatasetListQuery>, QueryRejection>,
-) -> Result<Json<DatasetList>, ApiError> {
+) -> Result<JsonText, ApiError> {
     let Query(query) =
         query.map_err(|_| ApiError::BadRequest("invalid dataset query parameters"))?;
-    let sql = if query.published == Some(true) {
-        dataset_list_sql!(
-            "published_datasets p JOIN datasets d ON d.id = p.dataset_id AND d.hack = p.hack"
-        )
-    } else {
-        dataset_list_sql!("datasets d")
-    };
-    let datasets = sqlx::query_as(sql).fetch_all(state.require_pool()?).await?;
-    Ok(Json(DatasetList { datasets }))
+    let document = sqlx::query_scalar(DATASET_LIST_SQL)
+        .bind(query.published == Some(true))
+        .fetch_one(state.require_pool()?)
+        .await?;
+    Ok(([(header::CONTENT_TYPE, "application/json")], document))
 }
 
 /// Expand to whether area `a` has at least one ordinary or Headbutt slot: the `has_encounters` contract.
