@@ -6,41 +6,25 @@ description: Requirements, architecture, decisions and runbooks for the Sacred G
 
 # SGSS Atlas — Knowledge Bundle
 
-Choose a task below, then open only the linked contract or runbook. Category
-indexes preview their direct concepts; implementation links and source
-provenance live in the concepts, not in this directory listing.
+Pick a task and open only the linked concept.
 
-# By task
-
-* [Run locally or import data](workflow/local-development.md) — startup, environment, publication, and troubleshooting.
-* [Understand product scope](system-concept.md) — shipped capabilities, producer ownership, users, and non-goals.
-* [Change area and encounter behavior](requirements/r02-area-encounters.md) — observable import, API, and paired-browser obligations with their partitions.
-* [Change table presentation](architecture/location-table-formatting.md) — the one uniform table layout, method order, rate cells and sprites, separate from encounter facts.
-* [Change map interaction](requirements/r03-overworld-map.md) — region selection, time filtering, and the header, map and encounter-panel layout.
+* [Understand product scope](system-concept.md) — users, boundaries and non-goals.
+* [Run locally or import data](workflow/local-development.md) — startup, environment and troubleshooting.
+* [Check a change](workflow/definition-of-done.md) — completion evidence and verification commands.
+* [Change encounter data, API or browser states](requirements/r02-area-encounters.md) — with its [serving architecture](architecture/dataset-ingestion-and-area-serving.md).
+* [Change table presentation](architecture/location-table-formatting.md) — layout, method order, rate cells, floor grouping.
+* [Change the map or time view](requirements/r03-overworld-map.md) — with its [map architecture](architecture/overworld-map.md).
 * [Rebuild map assets or sprites](workflow/presentation-assets.md) — offline builder and sprite commands and their validation.
-* [Change build identity](requirements/r01-version-endpoint.md) — running binary identity and its verification oracle.
-* [Review performance evidence](architecture/performance-budget.md) — metrics, thresholds, measured scope, and attestation links.
-* [Work on the project](workflow/) — work triggers, completion evidence, and required reference reading.
-* [Maintain documentation](workflow/okf-policy.md) — concept ownership, progressive discovery, provenance, and validation limits.
-* [Find a rule's rationale](workflow/decisions.md) — binding trade-offs and where each is enforced.
+* [Change build identity](requirements/r01-version-endpoint.md) — `/api/version`.
+* [Review performance](architecture/performance-budget.md) — metrics, thresholds and evidence.
+* [Find a rule's rationale](workflow/decisions.md) — binding trade-offs and their enforcement.
+* [Maintain these docs](workflow/okf-policy.md) — ownership, types, trust and indexes.
 
 # Browse the bundle
 
-* [Requirements](requirements/) — observable contracts, oracles, and acceptance checks.
-* [Architecture](architecture/) — ownership, API and presentation contracts, and measured constraints.
+* [Requirements](requirements/) — observable contracts, oracles and acceptance checks.
+* [Architecture](architecture/) — implementation contracts and measured constraints.
 * [Workflow](workflow/) — runbooks, completion evidence, decisions, lint suppressions and bundle policy.
 
-# Reading the record
-
-Requirements own observable obligations and their partitions;
-architecture owns implementation contracts; runbooks own operational steps.
-Follow their links instead of duplicating those records.
-
-Concept `status` is a knowledge-review lifecycle, not a feature delivery flag.
-Read `sources`, `generated`, and any `verified` entries before treating a claim
-as confirmed; [Bundle Policy](workflow/okf-policy.md) defines the project rules.
-Git history preserves past work and measurements; it is not the current
-operating contract.
-
-[README.md](../../README.md) is the repository introduction. Verification
-commands live in [Definition of Done](workflow/definition-of-done.md#verification-commands).
+`status` tracks knowledge review, not feature delivery; read `sources`,
+`generated` and `verified` before treating a claim as confirmed.

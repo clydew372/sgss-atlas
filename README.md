@@ -1,37 +1,20 @@
 # SGSS Atlas
 
-SGSS Atlas is a browser viewer for Pokémon Sacred Gold and Storm Silver area
-and wild-encounter data. Select a location from the Area selector or overworld
-map to inspect the two published datasets together. Choose Morning, Day, or
-Night (initially Day), or All times to see the full period comparison.
+A browser viewer for Pokémon Sacred Gold and Storm Silver wild-encounter data.
+Pick a location from the Area selector or the overworld map to compare both
+hacks' published encounters by Morning, Day (default), Night or All times.
 
-## Start here
+* [Run locally and import data](docs/knowledge/workflow/local-development.md)
+* [Check a change](docs/knowledge/workflow/definition-of-done.md) — completion evidence and verification commands
+* [Rebuild map assets or sprites](docs/knowledge/workflow/presentation-assets.md)
+* [Knowledge bundle](docs/knowledge/index.md) — requirements, architecture and decisions
 
-* [Run locally and import data](docs/knowledge/workflow/local-development.md) —
-  prerequisites, startup, Vite, environment variables, publication, and troubleshooting.
-* [Explore the knowledge bundle](docs/knowledge/index.md) —
-  task-oriented routes to requirements, models, architecture, and decisions.
-* [Check a change](docs/knowledge/workflow/definition-of-done.md) —
-  completion evidence and the verification command for each kind of change.
-* [Rebuild map assets or sprites](docs/knowledge/workflow/presentation-assets.md) —
-  offline tools, ROM inputs, and asset validation.
-* [Maintain these docs](docs/knowledge/workflow/okf-policy.md) —
-  concept ownership, progressive discovery, source attribution, and validation limits.
-
-## Ownership and limits
-
-The sibling `../sgss-data` project owns ROM-to-dataset extraction, schema, and
-attestation. Atlas validates complete producer documents, then stores and serves
-an area/encounter and canonical-location projection. Its Cargo build requires
-that sibling checkout. Normal startup and import do not read ROM images; only
-the offline overworld-map builder does.
-
-[Product scope](docs/knowledge/system-concept.md) distinguishes the shipped
-viewer from non-goals. [Dataset Ingestion and Area Serving](docs/knowledge/architecture/dataset-ingestion-and-area-serving.md)
-documents publication, historical access, and provenance limits: schema
-conformance does not prove every derived value's source semantics.
+The sibling `../sgss-data` project owns ROM extraction, the dataset schema and
+attestation, and Atlas's Cargo build needs that checkout. Atlas validates
+complete producer documents, then stores and serves an area/encounter
+projection ([scope](docs/knowledge/system-concept.md)). Only the offline map
+builder reads ROMs.
 
 Course project for CSCE 3420, Internet Programming. ROM images and raw ROM
-artwork are not redistributed. Rendered map assets and separately downloaded
-Bulbagarden icons have provenance/checksum manifests; see the linked asset
-and presentation concepts for their source boundaries.
+artwork are not redistributed; rendered map tiles and Bulbagarden sprites carry
+provenance and checksum manifests.
