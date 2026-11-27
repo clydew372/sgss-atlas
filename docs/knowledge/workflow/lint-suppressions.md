@@ -31,7 +31,7 @@ the gate runs clippy with `-D warnings`.
 | allow `multiple_crate_versions` | Workspace | Two transitive `syn` majors that this repository cannot converge (d18). |
 | add `float_arithmetic`, `unsafe_code = "forbid"` | Workspace | Rates are exact basis points; nothing needs `unsafe` (d14). |
 | expect `map_err_ignore` | `crates/api/src/area.rs` | Query errors map to fixed client-safe messages. |
-| expect `too_many_lines` | `area.rs` lifecycle test | One regression covers replacement, reads, identity switching and rollback. |
+| expect `too_many_lines` | router lifecycle test (`crates/api/src/tests.rs`) | One regression covers replacement, reads, identity switching and rollback. |
 
 # TypeScript
 
