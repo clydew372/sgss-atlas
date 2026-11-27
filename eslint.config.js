@@ -16,7 +16,7 @@ export default defineConfig(
     },
     rules: {
       // The gate is zero-tolerance; every suppression needs an inline reason
-      // recorded in docs/knowledge/, so ban the blanket form outright.
+      // recorded in docs/lint-policy.md, so ban the blanket form outright.
       "@typescript-eslint/ban-ts-comment": [
         "error",
         {

@@ -1,7 +1,21 @@
-# SGSS overworld map builder
+# Overworld map builder
 
-Offline pipeline (extractor, scene assembler, OpenGL renderer, unit tests) that
-regenerates the committed overworld tiles and region geometry from local Sacred
-Gold and Storm Silver ROMs. Commands and the destructive output paths are in
-the [Presentation Asset Maintenance runbook](../../docs/knowledge/workflow/presentation-assets.md);
-design is in [Overworld Map](../../docs/knowledge/architecture/overworld-map.md).
+This offline pipeline regenerates the committed overworld tiles and region
+outlines from your own Sacred Gold and Storm Silver ROMs. It has an
+extractor, a scene assembler, an OpenGL renderer and unit tests. Atlas's
+server never runs it.
+
+| Module | Role |
+| --- | --- |
+| `build.py` | Command-line entry point. It converts models with apicula, runs every stage, cuts the WebP tile pyramid and writes the manifest. |
+| `extract.py` | Reads the ROM archives and zone tables, and checks that both ROMs agree. |
+| `scene_geometry.py` | Places map and building models, and traces region outlines. |
+| `render_gl.py` | Renders orthographic chunks with moderngl over headless EGL. |
+| `vulture_allowlist.py` | Names attributes that only moderngl reads, so vulture doesn't report them as dead code. |
+
+* [Map and sprite assets](../../docs/assets.md#rebuild-the-overworld-map)
+  gives the build command and warns about the directories it overwrites.
+* [Overworld map](../../docs/overworld-map.md) explains the design.
+
+`bun run check:map` runs the formatter, the linters and the unit tests, which
+use small fixtures instead of ROMs.

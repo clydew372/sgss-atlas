@@ -4,6 +4,12 @@ User-visible changes, newest first. Commit messages hold the detailed evidence.
 
 ## 2026-11
 
+* Atlas builds from a fresh clone: the `sgss-data` dataset crate is vendored
+  under `vendor/sgss-data` (d25) instead of read from a sibling checkout.
+* Every task runs through `bun run`, the same on Linux, macOS and Windows;
+  CI runs the gate on all three and tests against PostgreSQL 18.
+* The docs are plain Markdown chapters under `docs/`, with build guides for
+  Windows, macOS, Ubuntu LTS, Fedora and Arch Linux (d24).
 * Imports bind each dataset section once as JSONB and expand it set-based,
   replacing row batches; imported tables are byte-identical.
 * Rust lints follow the Pragmatic Rust Guidelines static-verification set.
@@ -35,4 +41,4 @@ User-visible changes, newest first. Commit messages hold the detailed evidence.
   serves dataset-scoped area/encounter routes and a browser.
 * **R-01:** `GET /api/version` reports `{version, commit}`, with `"unknown"`
   when the build had no valid commit.
-* Knowledge bundle, strict Rust/TypeScript gates, pre-commit hook and CI.
+* Project docs, strict Rust and TypeScript gates, a pre-commit hook and CI.
