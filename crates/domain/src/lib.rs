@@ -73,96 +73,43 @@ impl VersionInfo {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
-
-    use serde_json::Value;
+    use serde_json::json;
 
     use super::{Commit, UNKNOWN_COMMIT, VERSION, VersionInfo};
 
     /// Valid 40-character lowercase hexadecimal object name.
     const OBJECT_NAME: &str = "4f3a1c2b9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a";
 
-    /// One character below the required length.
-    const SHORT: &str = "4f3a1c2b9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4";
-
-    /// One character above the required length.
-    const LONG: &str = "4f3a1c2b9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4ab";
-
-    /// Correct length, but one hexadecimal digit is uppercase.
-    const MIXED_CASE: &str = "4F3a1c2b9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a";
-
-    /// Correct length and case, but one character is not hexadecimal.
-    const NON_HEX: &str = "4f3a1c2b9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4z";
-
-    /// Distinguish accepted metadata from the missing-metadata sentinel.
     #[test]
-    fn accepted_object_name_is_echoed_unchanged() {
+    fn only_a_lowercase_hex_object_name_is_reported_unchanged() {
         assert_eq!(Commit::decode(Some(OBJECT_NAME)).as_str(), OBJECT_NAME);
-        assert_ne!(Commit::decode(Some(OBJECT_NAME)).as_str(), UNKNOWN_COMMIT);
+        for rejected in [
+            None,
+            Some(""),
+            Some("4f3a1c2b9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4"),
+            Some("4f3a1c2b9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4ab"),
+            Some("4F3a1c2b9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a"),
+            Some("4f3a1c2b9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4z"),
+        ] {
+            assert_eq!(
+                Commit::decode(rejected),
+                Commit(UNKNOWN_COMMIT),
+                "{rejected:?}"
+            );
+        }
     }
 
+    /// The public identity schema is exactly the version and the commit text.
     #[test]
-    fn absent_metadata_reports_the_sentinel() {
-        assert_eq!(Commit::decode(None).as_str(), UNKNOWN_COMMIT);
-    }
-
-    #[test]
-    fn empty_metadata_reports_the_sentinel() {
-        assert_eq!(Commit::decode(Some("")).as_str(), UNKNOWN_COMMIT);
-    }
-
-    #[test]
-    fn short_metadata_reports_the_sentinel() {
-        assert_eq!(Commit::decode(Some(SHORT)).as_str(), UNKNOWN_COMMIT);
-    }
-
-    /// Reject a valid prefix followed by an extra character.
-    #[test]
-    fn long_metadata_reports_the_sentinel() {
-        assert_eq!(Commit::decode(Some(LONG)).as_str(), UNKNOWN_COMMIT);
-    }
-
-    #[test]
-    fn mixed_case_metadata_reports_the_sentinel() {
-        assert_eq!(Commit::decode(Some(MIXED_CASE)).as_str(), UNKNOWN_COMMIT);
-    }
-
-    /// Reject alphanumeric characters outside the hexadecimal alphabet.
-    #[test]
-    fn non_hex_metadata_reports_the_sentinel() {
-        assert_eq!(Commit::decode(Some(NON_HEX)).as_str(), UNKNOWN_COMMIT);
-    }
-
-    /// Different validation failures share the same sentinel.
-    #[test]
-    fn rejected_inputs_share_one_value() {
-        assert_eq!(Commit::decode(Some(SHORT)), Commit::decode(Some(NON_HEX)));
-    }
-
-    /// Serialize the commit as a string, not its internal enum representation.
-    #[test]
-    fn payload_reports_the_commit_unchanged() {
-        let payload = serde_json::to_value(VersionInfo {
+    fn payload_is_the_version_and_commit_text() -> Result<(), serde_json::Error> {
+        let payload = VersionInfo {
             version: VERSION,
             commit: Commit::decode(Some(OBJECT_NAME)),
-        })
-        .unwrap_or(Value::Null);
-
+        };
         assert_eq!(
-            payload.get("commit").and_then(Value::as_str),
-            Some(OBJECT_NAME)
+            serde_json::to_value(payload)?,
+            json!({ "version": VERSION, "commit": OBJECT_NAME })
         );
-    }
-
-    /// Keep additions to the public response schema deliberate.
-    #[test]
-    fn payload_has_exactly_the_version_and_commit_keys() {
-        let payload = serde_json::to_value(VersionInfo::current()).unwrap_or(Value::Null);
-        let keys: Option<BTreeSet<&str>> = payload
-            .as_object()
-            .map(|object| object.keys().map(String::as_str).collect());
-        let expected = BTreeSet::from(["version", "commit"]);
-
-        assert_eq!(keys, Some(expected), "payload was {payload}");
+        Ok(())
     }
 }

@@ -335,89 +335,63 @@ const HEADBUTT: Load = Load {
 mod tests {
     //! Producer fixture checks for the consumer's parse/attest boundary.
 
+    use serde_json::{Value, json};
     use sgss_data::error::ConformanceError;
 
     use super::validate_document;
 
-    /// Producer recipe removing a required species provenance group.
-    const INVALID_PROVENANCE_CASE: &str =
-        include_str!("../../../../sgss-data/fixtures/dataset-v3/invalid-provenance-gap.case.json");
-    /// Producer recipe declaring an unsupported schema major.
-    const INVALID_VERSION_CASE: &str =
-        include_str!("../../../../sgss-data/fixtures/dataset-v3/invalid-schema-version.case.json");
     /// Current complete fixture; the producer retains the historical directory name.
     const VALID_FIXTURE: &str =
         include_str!("../../../../sgss-data/fixtures/dataset-v3/valid.json");
 
-    /// Create a negative dataset using the producer's checked recipe interpreter.
-    fn materialize_case(
-        descriptor: &str,
-        source: &str,
-    ) -> Result<String, Box<dyn std::error::Error>> {
-        let base = serde_json::from_str::<serde_json::Value>(VALID_FIXTURE)?;
-        let dataset = sgss_data::fixtures::apply_case(&base, descriptor, source)?;
-        Ok(serde_json::to_string(&dataset)?)
+    /// Recognizes the conformance error one invalid document must fail with.
+    type Expected = fn(&ConformanceError) -> bool;
+
+    /// A document from the producer's checked recipe interpreter.
+    fn from_case(descriptor: &str, source: &str) -> Result<Value, Box<dyn std::error::Error>> {
+        let base = serde_json::from_str(VALID_FIXTURE)?;
+        Ok(sgss_data::fixtures::apply_case(&base, descriptor, source)?)
     }
 
-    /// An unsupported schema major fails at the producer parser boundary.
+    /// Each invalid document fails at its own check before database publication,
+    /// including a fact outside the serving projection.
     #[test]
-    fn importer_rejects_unsupported_schema_major() -> Result<(), Box<dyn std::error::Error>> {
-        let document = materialize_case(INVALID_VERSION_CASE, "invalid-schema-version.case.json")?;
-        assert!(
-            validate_document(&document, "invalid version fixture").is_err_and(|error| matches!(
-                error.downcast_ref::<ConformanceError>(),
-                Some(ConformanceError::SchemaVersion { .. })
-            )),
-            "unsupported schema major reached conformance or publication"
-        );
-        Ok(())
-    }
-
-    /// A typed record with a provenance gap fails before database publication.
-    #[test]
-    fn importer_rejects_provenance_gap() -> Result<(), Box<dyn std::error::Error>> {
-        let document =
-            materialize_case(INVALID_PROVENANCE_CASE, "invalid-provenance-gap.case.json")?;
-        assert!(
-            validate_document(&document, "invalid provenance fixture").is_err_and(
-                |error| matches!(
-                    error.downcast_ref::<ConformanceError>(),
-                    Some(ConformanceError::ProvenanceGap { .. })
-                )
+    fn importer_rejects_unattested_documents() -> Result<(), Box<dyn std::error::Error>> {
+        let mut dangling: Value = serde_json::from_str(VALID_FIXTURE)?;
+        dangling["area_connections"][0]["to_area"] = json!(65_535);
+        let cases: [(Value, Expected); 3] = [
+            (
+                from_case(
+                    include_str!(
+                        "../../../../sgss-data/fixtures/dataset-v3/invalid-schema-version.case.json"
+                    ),
+                    "invalid-schema-version.case.json",
+                )?,
+                |error| matches!(error, ConformanceError::SchemaVersion { .. }),
             ),
-            "unattested dataset reached publication"
-        );
-        Ok(())
-    }
-
-    /// An invalid fact outside the serving projection still fails attestation.
-    #[test]
-    fn importer_rejects_dangling_area_connection() -> Result<(), Box<dyn std::error::Error>> {
-        let mut dataset = serde_json::from_str::<serde_json::Value>(VALID_FIXTURE)?;
-        let connections = dataset
-            .get_mut("area_connections")
-            .and_then(serde_json::Value::as_array_mut)
-            .ok_or_else(|| std::io::Error::other("fixture has no area connections"))?;
-        let connection = connections
-            .first_mut()
-            .and_then(serde_json::Value::as_object_mut)
-            .ok_or_else(|| std::io::Error::other("fixture has no connection record"))?;
-        connection.insert("to_area".into(), serde_json::Value::from(65_535_u16));
-        let invalid_document = serde_json::to_string(&dataset)?;
-
-        assert!(
-            validate_document(&invalid_document, "invalid unprojected fixture").is_err_and(
-                |error| matches!(
-                    error.downcast_ref::<ConformanceError>(),
-                    Some(ConformanceError::DanglingReference {
-                        kind: "area",
-                        key,
-                        ..
-                    }) if key == "65535"
-                )
+            (
+                from_case(
+                    include_str!(
+                        "../../../../sgss-data/fixtures/dataset-v3/invalid-provenance-gap.case.json"
+                    ),
+                    "invalid-provenance-gap.case.json",
+                )?,
+                |error| matches!(error, ConformanceError::ProvenanceGap { .. }),
             ),
-            "an invalid area connection outside the projection reached publication"
-        );
+            (
+                dangling,
+                |error| matches!(error, ConformanceError::DanglingReference { kind: "area", key, .. } if key == "65535"),
+            ),
+        ];
+        for (document, expected) in cases {
+            let result = validate_document(&serde_json::to_string(&document)?, "invalid fixture");
+            assert!(
+                result
+                    .as_ref()
+                    .is_err_and(|error| error.downcast_ref().is_some_and(expected)),
+                "{result:?}"
+            );
+        }
         Ok(())
     }
 }
