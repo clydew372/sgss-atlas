@@ -4,14 +4,7 @@ import { join } from "node:path";
 import { isArchivesHttpsUrl } from "./bulbagarden-url";
 
 /** Archives imageinfo for one sprite, as the API returns it and the manifest records it. */
-type ArchivesImage = {
-  url: string;
-  descriptionurl: string;
-  timestamp: string;
-  mime: string;
-  size: number;
-  sha1: string;
-};
+type ArchivesImage = { url: string; timestamp: string; size: number; sha1: string };
 type Untrusted<T> = Partial<Record<keyof T, unknown>>;
 type SpriteRecord = ReturnType<typeof spriteRecord>;
 
@@ -32,21 +25,16 @@ function filenameOf(speciesId: number): string {
   return `${String(speciesId).padStart(3, "0")}MS3.png`;
 }
 
-/** The manifest entry; its key order is the manifest's byte layout. */
+/**
+ * The manifest entry; its key order is the manifest's byte layout. The file is
+ * `filenameOf(speciesId)`, a base-form 32×32 PNG, so only Archives facts are kept.
+ */
 function spriteRecord(speciesId: number, image: ArchivesImage, retrievedAt: string) {
-  const filename = filenameOf(speciesId);
   return {
     speciesId,
-    form: 0,
-    filename,
-    sourceFileTitle: `File:${filename}`,
     sourceUrl: image.url,
-    descriptionUrl: image.descriptionurl,
     sourceTimestamp: image.timestamp,
     retrievedAt,
-    mime: "image/png",
-    width: 32,
-    height: 32,
     size: image.size,
     sha1: image.sha1,
   };
@@ -64,9 +52,7 @@ function requireArchivesImage(
   if (
     image === undefined ||
     !isArchivesUrl(image.url) ||
-    !isArchivesUrl(image.descriptionurl) ||
     typeof image.timestamp !== "string" ||
-    image.mime !== "image/png" ||
     typeof image.size !== "number" ||
     !Number.isSafeInteger(image.size) ||
     image.size < png32Header.length + pngEnd.length ||
@@ -102,9 +88,7 @@ async function checkLocal(): Promise<number> {
     const image = requireArchivesImage(
       {
         url: entry.sourceUrl,
-        descriptionurl: entry.descriptionUrl,
         timestamp: entry.sourceTimestamp,
-        mime: entry.mime,
         size: entry.size,
         sha1: entry.sha1,
       },
@@ -141,7 +125,7 @@ async function resolveBatch(titles: string[]): Promise<ArchivesImage[]> {
     action: "query",
     titles: titles.join("|"),
     prop: "imageinfo",
-    iiprop: "url|size|mime|sha1|timestamp",
+    iiprop: "url|size|sha1|timestamp",
     format: "json",
   }).toString();
   type Page = { title?: unknown; imageinfo?: Untrusted<ArchivesImage>[] } | null;
