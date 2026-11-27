@@ -5,7 +5,7 @@ description: Completion evidence by change class, the verification commands each
 status: draft
 generated: { by: oh-my-pi/anthropic-claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 sources:
-  - { id: verification, resource: ../../../scripts/verify.sh }
+  - { id: verification, resource: ../../../package.json }
 ---
 
 # Completion by change class
@@ -23,7 +23,7 @@ coverage and defect count are never completion signals.
   touched hot path meets its [budget](../architecture/performance-budget.md).
 * **Refactor:** existing checks show behavior is unchanged, and the commit says
   so. No tests that only pin structure.
-* **Docs:** `bun run validate:okf` passes, links resolve, and changed commands
+* **Docs:** `bun run check:web` passes, links resolve, and changed commands
   are smoke-checked under the [Bundle Policy](okf-policy.md).
 * **Release:** CI is green at HEAD, no concept the release depends on is
   `draft`, and the human accepts residual risk in the release commit or tag.
@@ -33,13 +33,13 @@ No unrecorded suppressions, stubs, placeholders or `TODO: implement`.
 # Verification commands
 
 Run from the repository root. `.githooks/pre-commit` (enable with
-`git config core.hooksPath .githooks`) runs `scripts/verify.sh`, the same gate
+`git config core.hooksPath .githooks`) runs `bun run check`, the same gate
 as CI, before every commit. A green gate is evidence only for what it runs.
 
 | Change | Commands |
 | --- | --- |
 | Rust | `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`, `cargo test --workspace` |
-| TypeScript and docs | `bun run gate` (format, lint, typecheck, `bun test`, `validate:okf`) |
+| TypeScript and docs | `bun run check:web` (format, lint, typecheck, `bun test`, OKF validation) |
 | Map builder | In `tools/overworld-map/`: `uv run --locked` ruff format/check, basedpyright, vulture, `python -m unittest discover -s tests -t tests` |
 | Frontend behavior | `bun run build`, start the API, and exercise the page at desktop and 320 px |
 | Database integration | Set `SGSS_TEST_DATABASE_URL` to a dedicated database and run `cargo test --workspace -- --ignored` |

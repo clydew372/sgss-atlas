@@ -1,6 +1,6 @@
 name: gate
 
-# Local and CI verification share scripts/verify.sh.
+# Local and CI verification share `bun run check`.
 on:
   push:
   pull_request:
@@ -43,4 +43,4 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Verify
-        run: ./scripts/verify.sh
+        run: bun run check

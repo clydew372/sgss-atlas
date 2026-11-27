@@ -69,6 +69,6 @@ index is a task router and lists every category.
 
 # Maintenance checks
 
-After an edit: run `bun run validate:okf`; follow README → index → category →
+After an edit: run `bun run check:web`; follow README → index → category →
 concept; check heading fragments and outgoing links; smoke-test changed commands
 without destructive steps; refresh `generated`.

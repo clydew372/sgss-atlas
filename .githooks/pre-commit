@@ -1,6 +1,4 @@
-#!/usr/bin/env bash
-# Activated per clone with: git config core.hooksPath .githooks
-# Local and CI verification share scripts/verify.sh.
-set -euo pipefail
-repo_root="$(git rev-parse --show-toplevel)"
-exec "$repo_root/scripts/verify.sh"
+#!/bin/sh
+# Enable once per clone: git config core.hooksPath .githooks
+# The hook runs the same gate as CI, so a commit that passes here passes there.
+exec bun run check

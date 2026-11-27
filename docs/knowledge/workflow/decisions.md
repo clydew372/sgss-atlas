@@ -6,7 +6,7 @@ status: draft
 generated: { by: oh-my-pi/anthropic-claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 sources:
   - { id: lints, resource: ../../../Cargo.toml }
-  - { id: gate, resource: ../../../scripts/verify.sh }
+  - { id: gate, resource: ../../../package.json }
   - { id: rust-guidelines, resource: https://microsoft.github.io/rust-guidelines/ }
   - { id: field-camera, resource: "scope: HGSS decompilation on the authoring workstation; src/field/field_camera.dat preset 0" }
 ---
@@ -70,7 +70,7 @@ Git history holds their full text.
 | d01, d03, d13, d15 | Review of tests and designs; no gate detects a tautological test. |
 | d02, d04 | [Definition of Done](definition-of-done.md); the gate has no coverage job. |
 | d06 | `scripts/okf-validate.ts` checks structure only. |
-| d07 | `scripts/verify.sh` via pre-commit and CI; approval is a human action. |
+| d07 | `bun run check` via pre-commit and CI; approval is a human action. |
 | d09 | [Bundle Policy](okf-policy.md); the validator checks indexes, not prose. |
 | d10 | The *Frontend behavior* verification command; no CI job sees the page. |
 | d11, d18 | Checker configuration with `-D warnings`; the [suppression ledger](lint-suppressions.md); review. |
@@ -80,4 +80,4 @@ Git history holds their full text.
 | d20 | The human author approves every commit; nothing in the repository proves the waiver. |
 | d21 | Only `tools/overworld-map/` reads ROMs; Atlas serves rendered rasters, not raw ROM assets; the manifest and asset checker. |
 | d22 | The 60 s rebuild budget; the builder's stage receipt; the asset checker; the Python gate. |
-| d23 | `scripts/verify.sh` runs no benchmark; `bun run bench:areas` is run on demand. |
+| d23 | `bun run check` runs no benchmark; `bun run bench:areas` is run on demand. |
