@@ -83,6 +83,6 @@ Follow `~/MEGA/prompts/claude/CONTRIBUTING.md`: ≤50-char imperative summary, b
 
 ## Session hygiene
 
-Start sessions with repo as working directory (`omp --cwd ~/projects/sgss-atlas`). Project-scoped artifacts — `.omp/agents`, `.omp/skills`, `.omp/rules`, `.omp/config.yml`, this file — are discovered relative to the session's working directory; a session started one level up silently runs without them.
+Start sessions with repo as working directory (`omp --cwd ~/projects/pokemon/sgss-atlas`). Project-scoped artifacts — `.omp/agents`, `.omp/skills`, `.omp/rules`, `.omp/config.yml`, this file — are discovered relative to the session's working directory; a session started one level up silently runs without them.
 
 Long sessions drift. At each iteration boundary run `.omp/commands/sweep.md`; compare practice against `docs/knowledge/workflow/`; fix whichever is wrong.

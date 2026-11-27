@@ -2,6 +2,12 @@
 
 Notable changes, newest first. One entry per work item.
 
+## 2026-10-16 — Update paths after workspace reorganization
+
+* Updated current Atlas session commands and documentation references for the
+  `pokemon/sgss-atlas` location and workspace-level `refs`, `tools`, and harness
+  resources. Historical evidence was left unchanged.
+
 ## 2026-10-12 — Align OKF discovery and source contracts
 
 * Added focused task and section routes across the existing OKF v0.2 bundle;
