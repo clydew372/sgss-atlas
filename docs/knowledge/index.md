@@ -31,8 +31,6 @@ provenance live in the concepts, not in this directory listing.
 * [Architecture](architecture/) — ownership, API and presentation contracts, and measured constraints.
 * [Decisions](decisions/) — binding trade-offs and their enforcement paths.
 * [Workflow](workflow/) — work triggers, roles, completion evidence, and bundle policy.
-* [Computations](computations/) — sanctioned measurements and deterministic attesters.
-* [Prototypes](prototypes/) — measurement-backed design results.
 * [Suppressions](suppressions/) — checker scopes, individual lint relief, and its justification.
 
 # Reading the record

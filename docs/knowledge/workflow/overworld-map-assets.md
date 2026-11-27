@@ -50,7 +50,7 @@ uv run --project tools/overworld-map --locked python tools/overworld-map/build.p
 ```
 
 Native zoom tiles are lossless WebP; reduced pyramid levels are lossy. See the
-[raster contract](../architecture/overworld-map.md#crisp-raster-and-zoom-levels)
+[raster contract](../architecture/overworld-map.md#offline-builder)
 for exact encoding and sampling details.
 
 The command removes and recreates `tools/overworld-map/build/` and

@@ -96,7 +96,7 @@ the list is not a claim that every goal has been independently verified.
 # Risks and scope
 
 Producer conformance checks schema and invariants, not whether every cited span
-semantically proves its derived value. [Producer provenance limits](architecture/producer-provenance-limits.md)
+semantically proves its derived value. [Dataset Ingestion and Area Serving](architecture/dataset-ingestion-and-area-serving.md#producer-boundary-and-import)
 owns the historical schema-v4 origin findings; they are not claims about
 current schema-v11 retail data.
 

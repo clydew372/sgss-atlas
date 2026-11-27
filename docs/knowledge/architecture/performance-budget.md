@@ -1,80 +1,51 @@
 ---
 type: Performance Budget
 title: Performance Budget
-description: The metric, threshold, and evidence status for each measured hot path.
-tags: [architecture, performance, budget]
+description: The metric, threshold, measurement command and recorded evidence for each hot path.
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6.1-sol, at: 2026-10-12T00:00:00Z }
+generated: { by: oh-my-pi/anthropic-claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 metric: area/location-detail HTTP p95 latency
-threshold: "area detail p95 <= 150 ms is repeatably attested; canonical page detail has a 150 ms local target without a repeatable attester"
+threshold: "area detail p95 <= 150 ms is repeatably checked; canonical page detail has a 150 ms local target without a repeatable check"
+stale_after: 2026-12-24T00:00:00Z
 sources:
-  - id: pikus-ch12
-    resource: "scope: authoring-workstation book library; outside this repository at /mnt/data12/library/books/reference/Fedor G. Pikus - The art of writing efficient programs.pdf"
-    title: "The Art of Writing Efficient Programs, Chapter 12: Design for Performance, pp.394-424"
+  - { id: bench, resource: ../../../scripts/bench-area-api.ts }
+  - { id: pikus, resource: "scope: workstation library; Pikus, The Art of Writing Efficient Programs, ch. 12" }
 ---
-
-# Choose evidence
-
-* **Area HTTP latency:** [area attestation](../computations/bench-area-api-attestation.md)
-  owns the runnable measurement and historical receipts.
-* **Canonical-page latency:** use the target and limits below; no repeatable
-  page-detail attester exists.
-* **Map rebuild and delivery:** use [map assets](../workflow/overworld-map-assets.md)
-  for rebuild commands and [map architecture](overworld-map.md) for raster and
-  browser contracts. Recorded surface/rebuild evidence below is scoped to its run.
 
 # Hot paths
 
-A hot path is a path whose cost is multiplied by user count or data size.
-Everything else is cold and is designed for clarity.
+A hot path's cost multiplies with users or data; everything else is designed
+for clarity.
 
-| Component | Metric | Threshold | Tier | Status |
-| --- | --- | --- | --- | --- |
-| Area-detail query | p95 end-to-end HTTP latency, including JSON parsing | <= 150 ms | `bun run bench:areas`, nearest-rank p95 after 10 warmups over 200 requests | Producer-schema-v9 Sacred Gold zone 122: 8.48 ms; local development binary; producer-schema-v10/v11 and deployment unmeasured |
-| Canonical page detail | p95 end-to-end HTTP latency, full response parsed | 150 ms target; not repeatably attested | One-time local throwaway evaluation; no benchmark command or attester | Producer-schema-v9 Sacred Gold cave page 295251/revision 4554313: 42.20 ms, 212,896 bytes; producer-schema-v10/v11 and deployment unmeasured |
-| Overworld map rebuild (`tools/overworld-map/build.py`) | End-to-end wall time, both ROMs to manifest, workstation (i5-13600K, RTX 4070) | <= 60 s | End-to-end, `/usr/bin/time` around the documented rebuild plus the builder's printed stage receipt | Crisp native rebuild: 20.40 s (2026-10-12; extract 1.8, convert 0.3, render 6.6, tiles/review 11.2, manifest 0.1); earlier EEVEE-parity GL 13.05 s and Blender 551.6 s are historical |
-| Overworld tile delivery | Image dimensions and requested pyramid levels | 256×256 per tile; whole-map view requests reduced levels, never the native composite | Running browser network/DOM inspection and generated-asset inventory | 1440×900 whole map: 12 zoom-3 tiles; 320×740 whole map: zoom 1; 400% close-up: native zoom 7. All observed tiles 256×256; no composite image request |
+| Component | Metric | Threshold | Recorded evidence |
+| --- | --- | --- | --- |
+| Area detail | p95 end-to-end HTTP incl. JSON parse | ≤ 150 ms, checked by `bun run bench:areas` | 8.48 ms, schema-v9 Sacred Gold zone 122, 2026-10-04 |
+| Canonical page detail | p95 end-to-end HTTP, full parse | 150 ms target, no repeatable check | 42.20 ms, cave page 295251 rev 4554313, 212,896 bytes, one-off |
+| Map rebuild | Wall time, both ROMs to manifest (i5-13600K, RTX 4070) | ≤ 60 s | 20.40 s on 2026-10-12 (render 6.6 s, tiles 11.2 s) |
+| Tile delivery | Tile size and pyramid level requested | 256×256; whole-map views use reduced levels | 1440×900 whole map: 12 zoom-3 tiles; 320 px: zoom 1; 400%: zoom 7 |
+
+All evidence is from a local development binary and PostgreSQL on one
+workstation with sequential requests; schema-v10/v11 data, concurrency and
+deployment latency are unmeasured.
+
+# Measuring area detail
+
+Run the API against a disposable database holding an attested dataset, set
+`SGSS_DATASET_ID`, `SGSS_HACK` and `SGSS_AREA_ID` (optionally `SGSS_API_URL`,
+`SGSS_BENCH_WARMUPS`, `SGSS_BENCH_SAMPLES`), then run `bun run bench:areas`.
+The script rejects errors and areas with no slots, warms up (default 10), times
+sequential requests through JSON parsing (default 200), prints a receipt with
+nearest-rank p95, and exits non-zero above 150 ms. It needs a running API, so it
+is run on demand, not in the commit gate. Re-measure when the record goes stale.
 
 # Rules
 
-* Every performance statement names its metric and threshold before the work
-  starts. "Make it fast" is not a requirement.
-* A mean is not a tail: user-facing latency is stated as p95.
-* Two levers only: make hot code faster, or run it less often. The second is
-  preferred because it usually means a different algorithm.
-* A predicted gain is a prediction until a measurement exists. A measurement
-  names its tier: micro-benchmark, profile, or end-to-end.
-* A difference under about 10% from a model is a wash; decide on other grounds.
-* Performance never wins a tie against correctness, memory safety, or thread
-  safety.
+* State the metric and threshold before the work. User-facing latency is p95.
+* Prefer running hot code less often over making it faster.
+* A prediction is not a measurement; name the tier (micro, profile, end-to-end).
+* Under about 10% difference is a wash; decide on other grounds.
+* Performance never beats correctness, memory safety or thread safety.
 
-# Enforcement
-
-No performance threshold runs in the commit gate. The synthetic encoding
-benchmark that once did measured code off the response path and was retired by
-[d23](../decisions/d23-real-path-evidence-vs-synthetic-benchmark.md); its
-numbers remain in the [`Response Encoding`](../prototypes/response-encoding.md)
-prototype. Area-detail p95 is measured
-and threshold-checked by the [area API attestation](../computations/bench-area-api-attestation.md)
-through `scripts/bench-area-api.ts`.
-For the area-detail measurement, set `SGSS_DATASET_ID`, `SGSS_HACK`, and
-`SGSS_AREA_ID` for a populated disposable dataset and run `bun run bench:areas`.
-The script warms the endpoint, makes sequential requests, parses each response,
-and reports nearest-rank p95. `SGSS_API_URL`, `SGSS_BENCH_WARMUPS`, and
-`SGSS_BENCH_SAMPLES` override the local URL and sample counts. The default
-threshold is the table's 150 ms. The recorded workstation receipt does not claim
-deployment-target latency.
-
-The canonical page-detail 150 ms value is a target, not a repeatable attested
-budget. A one-time producer-schema-v9 observation is recorded in the
-[area API evidence](../computations/bench-area-api-attestation.md); no sanctioned
-command currently measures this route. Producer-schema-v10/v11 and deployment
-performance therefore remain unverified. The page query must still return every
-zone member; latency is not improved by dropping memberships, caching, or
-weakening location naming evidence.
-
-# Testability
-
-The area-detail threshold names the command that produces its number, and its
-attested row carries a receipt shape so values cannot be improvised. The canonical page-detail target lacks a repeatable computation and
-must not be described as an attested budget until one exists.
+A synthetic Rust encoding benchmark once gated commits on allocation counts. It
+measured code no longer on the response path (handlers forward PostgreSQL's
+JSON) and was retired by [d23](../decisions/d23-real-path-evidence-vs-synthetic-benchmark.md).

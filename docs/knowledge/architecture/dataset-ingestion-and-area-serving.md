@@ -1,244 +1,113 @@
 ---
 type: Architecture
 title: Dataset Ingestion and Area Serving
-description: The Atlas boundary to the producer-supported sgss-data schema, PostgreSQL publication, and the explicit area/encounter HTTP contract.
-tags: [architecture, dataset, database, api, provenance]
+description: The producer boundary, PostgreSQL publication, HTTP contract, data ownership and the optimizations the design keeps or gives up.
 status: draft
 generated: { by: oh-my-pi/anthropic-claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 sources:
-  - id: producer-schema
-    resource: "../../../../sgss-data/crates/dataset/src/model.rs"
-    title: Current producer dataset model and supported schema
-    author: human:clydew372
-  - id: producer-attester
-    resource: "../../../../sgss-data/crates/dataset/src/conformance.rs"
-    title: Producer full-document conformance attester
-    author: human:clydew372
-  - id: producer-limits
-    resource: producer-provenance-limits.md
-    title: Conformance scope and historical schema-v4 source-origin findings
-  - id: interface-budget
-    resource: ../architecture/interface-information-budget.md
-    title: Interface Information Budget
-  - id: encounter-crosscheck
-    resource: "scope: shipped Pokemon Locations V1.05 document; outside this repository at /mnt/data12/games/roms/Sacred Gold & Storm Silver V1.05/Documents/Pokemon Locations.pdf"
-    title: ROM-versus-document encounter cross-check
-    author: human:drayano
-  - id: producer-room-identities
-    resource: "scope: sibling sgss-data v9 room crosswalk; mapping commit ea261a0 and current receipt 092268a"
-    title: "Pinned Bulbapedia room labels correlated to HGSS map resources and ROM zones"
-    author: human:clydew372
-  - id: headbutt-rom-family
-    resource: "scope: sibling sgss-data checkout, docs/knowledge/architecture/areas-and-encounters.md#headbutt-tables"
-    title: Zone-indexed Headbutt groups and ROM provenance
-    author: human:clydew372
-  - id: headbutt-tree-locations
-    resource: "scope: sibling sgss-data checkout, docs/knowledge/decisions/d43-special-tree-locations.md"
-    title: Pinned Bulbapedia special-tree locations in producer schema v11
-    author: human:clydew372
-  - id: importer
-    resource: ../../../crates/api/src/importer.rs
-    title: Dataset validation and transactional publication
-  - id: http-routes
-    resource: ../../../crates/api/src/main.rs
-    title: Serving routes and operational handlers
-  - id: dependency
-    resource: ../../../crates/api/Cargo.toml
-    title: Sibling producer path dependency
-  - id: ci
-    resource: ../../../.github/workflows/ci.yml
-    title: Current CI checkout and verification steps
+  - { id: producer-schema, resource: ../../../../sgss-data/crates/dataset/src/model.rs }
+  - { id: producer-attester, resource: ../../../../sgss-data/crates/dataset/src/conformance.rs }
+  - { id: importer, resource: ../../../crates/api/src/importer.rs }
+  - { id: routes, resource: ../../../crates/api/src/main.rs }
+  - { id: area-routes, resource: ../../../crates/api/src/area.rs }
+  - { id: location-routes, resource: ../../../crates/api/src/area/location.rs }
+  - { id: consumer, resource: ../../../src/api.ts }
+  - { id: publication, resource: ../../../migrations/20261004000000_published_datasets.sql }
 ---
 
-# Start here
+# Producer boundary and import
 
-* **Import, schema boundary, or publication:** [Producer boundary and publication](#producer-boundary-and-publication).
-* **Add or change a data route:** [Data HTTP contract](#data-http-contract), then
-  record both entitlement factors in the
-  [Interface Information Budget](interface-information-budget.md#entitlement).
-* **Health, version, or readiness:** [Operational HTTP contract](#operational-http-contract).
-* **Browser loading and selection:** [Browser consumer boundary](#browser-consumer-boundary).
-* **Run it locally:** [Local development and dataset import](../workflow/local-development.md).
-* **Acceptance checks:** [R-02](../requirements/r02-area-encounters.md).
+Atlas is not a second ROM parser or schema owner. The API crate depends on the
+sibling `../sgss-data` checkout by path; CI checks out Atlas alone, so a clean
+runner needs that producer revision provisioned by hand.
 
-# Context
+The importer calls `Dataset::parse` (schema v11) and `conformance::attest` on
+the complete document, which validates every family, including ones Atlas does
+not store. Only then does one transaction upsert the dataset identity (schema
+version, producer, hack, hack version, ROM title, game code), replace its
+areas, species/forms, encounter tables, slots, location catalog and Headbutt
+rows, move that hack's publication pointer to it, and commit. Each section is
+bound once as JSONB and expanded set-based. Provenance is stored as JSONB
+unchanged. A different producer, schema, ROM or version is a new identity that
+coexists with history. The migration that added publication only seeds hacks
+with exactly one stored identity; ambiguous histories need a fresh import.
 
-Atlas imports and serves producer-owned data without becoming a second
-ROM-to-dataset parser or schema owner. The producer exposes `Dataset::parse`
-and `conformance::attest`; Atlas invokes both before opening its publication
-transaction. Source-verification limits and historical findings belong to
-[Producer provenance limits](producer-provenance-limits.md).
+Conformance and consumer equality prove Atlas preserved the producer's output,
+not that every cited span proves its value. A historical schema-v4 review found
+13 `postgame` regions per retail artifact citing an ARM9 header rather than the
+ordering they came from, and 272 item gates citing the wrong record; those are
+`sgss-data` findings, not claims about current v11 data.
 
-# Designs considered
+# Data HTTP contract
 
-| Design | Performance disposition | Foreclosure |
-| --- | --- | --- |
-| Normalize dataset identity, areas, species/forms, encounter tables, and slots in PostgreSQL; store each producer provenance collection as JSONB; build each response in one set-based statement. | Each data route is one statement regardless of slot count, and PostgreSQL is the sole source of truth. | Requires migrations and one transaction per import. |
-| Store the whole producer document as JSONB and interpret it during every request. | Simpler write path, but region filtering and slot/species joins lack typed relational indexes and repeat document traversal on every read. | Forecloses the existing index-only and bulk-query paths. |
+* `GET /api/datasets[?published=true]` — imported identities, or only the
+  published one per hack. No facts or counts.
+* `GET /api/locations?dataset_id&hack` — every canonical page summary and raw
+  zone with `has_encounters` (ordinary or Headbutt slot exists; zero-share slots
+  count, empty tables do not). No slots or detailed provenance. This is the only
+  area listing.
+* `GET /api/locations/{page_id}?dataset_id&hack&revision_id&fields=slots` — one
+  pinned page, its sections and memberships, and each member zone's encounters.
+  Revision ids are decimal strings.
+* `GET /api/areas/{id}?dataset_id&hack&fields=slots` — ROM name, map members,
+  identity/source states, provenance, `encounters` (`null` when unpublished) and
+  `headbutt_encounters` (`null` before schema v10; v11 adds the nullable
+  `special_tree_location`, pinned Bulbapedia text present only in the retail
+  V1.05 images).
 
-# Decision
+`dataset_id` and `hack` must name the same dataset. Malformed input is JSON 400,
+unknown identities 404, and location reads on history without a v9 catalog 503.
+API paths never fall through to the static HTML. Operational routes are
+`/api/health` (liveness), `/api/version` ([R-01](../requirements/r01-version-endpoint.md))
+and `/api/ready` (503 when PostgreSQL is unconfigured or unreachable); the page
+does not call them.
 
-## Producer boundary and publication
+Each data route is one SQL statement that assembles its JSON in PostgreSQL with
+set-based subqueries; the handler forwards the text unchanged. No query runs in
+a page, section, area or slot loop.
 
-Use normalized PostgreSQL rows for the area/encounter serving slice. Preserve
-`schema_version`, producer name/version, hack, hack version, ROM title, and game
-code in a dataset identity row. Scope every area, species/form, encounter table,
-and slot row by its dataset id. Keep the producer's field provenance as JSONB
-without transforming or discarding its tagged origin shape.
+# Information budget
 
-The [API Cargo manifest](../../../crates/api/Cargo.toml) resolves `sgss-data`
-from the sibling checkout. Atlas does not invoke dataset extraction or maintain
-a second schema. The [CI workflow](../../../.github/workflows/ci.yml) checks out
-Atlas alone and does not provision that sibling dependency. A clean runner
-therefore needs a compatible producer distribution and immutable revision;
-choosing and provisioning them remains a human-owned build prerequisite.
+Responses promise only what was asked: integer basis-point rates, producer
+ordinals and identities. They promise no counts, ordering beyond producer
+ordinals, completeness flags or layout fields, because those bind query plans or
+imply facts the producer does not attest. Requests carry intent instead:
+explicit scope, `fields=slots`, `published=true`. When in doubt, prefer the
+richer request you can add later over the response promise you cannot retract.
+There is no search or pagination; the browser needs the whole catalog.
 
-Atlas parses the complete producer-supported input (schema v11) with
-`Dataset::parse`, then calls `conformance::attest`, which validates every
-published family, including `area_connections`, `battle_occurrences`,
-`item_acquisitions`, and `headbutt_encounters`. Atlas persists the
-area/encounter/location projection plus the separate Headbutt counts, groups,
-slots, and provenance; other families do not create Atlas tables or API
-surfaces. Both checks finish before any publication transaction begins.
+A new public interface records its bottleneck likelihood and blast radius here.
+Current entries: the location index (every session, no slots), page and area
+detail (one statement regardless of slot count), Headbutt fields (same
+statement), the publication pointer (avoids guessing from version text), Rust
+`import_json`/`migrate_database` (once per import or start), and frontend-only
+types such as `EncounterTimeView` (compile-time, no wire change).
 
-The transaction upserts the exact dataset identity, replaces its projected
-children, and commits once. `schema_version` is part of identity: older stored
-rows remain unchanged, and a different schema version coexists under a distinct identity. An
-exact repeat import has the same dataset id and replaces rows under that id; a
-different producer, schema, ROM, hack, or hack version is a different dataset
-and coexists.
+# Data ownership
 
-Publication is a PostgreSQL pointer from each hack to one exact dataset identity.
-The importer updates it in the projection transaction: the latest successful
-import becomes published, and rejection or rollback leaves the old pointer
-intact. A forward migration initializes hacks with exactly one stored identity;
-multiple historical identities do not establish recency and require a successful
-re-import to select publication. No histories or producer facts are deleted.
+| Datum | Owner | Access | Lifetime |
+| --- | --- | --- | --- |
+| ROM bytes | `sgss-data`; offline map builder | Read-only | Build only; never at runtime or import |
+| Dataset rows and publication pointer | PostgreSQL | Importer writes in one transaction; handlers read | Persistent per identity / hack |
+| Connection pool | API process | Cloned handle per handler | Process |
+| Static frontend assets | API process | Read-only by path | Deploy |
 
-## Data HTTP contract
+No in-process mutable global state exists; adding one needs a row here first.
 
-The dataset and area data routes are:
+# Optimizations kept and given up
 
-* `GET /api/datasets` — all imported identity records, without facts or counts.
-  `?published=true` requests only the publication pointer's identity per hack.
-* `GET /api/areas/{id}?dataset_id=<uuid>&hack=<hack>&fields=slots` — exact ROM
-  zone name, map members, tagged location/encounter states, area provenance,
-  `encounters`, and `headbutt_encounters`. Ordinary `encounters` is `null` when
-  no map-wide encounter record was published. `headbutt_encounters` is `null`
-  for imports predating schema v10; otherwise it includes tree counts, the
-  nullable `special_tree_location`, separately labelled A/B/C tables, source
-  slots, and record provenance. A v10 zero-count area retains its explicit empty
-  groups and provenance. `special_tree_location` is the producer's pinned
-  Bulbapedia text locating the area's special (Group C) trees; it is `null` when
-  the area has no special trees, for every import predating schema v11, and for
-  a producer image without pinned descriptions (only the two retail V1.05
-  images have them).
-* `GET /api/locations?dataset_id=<uuid>&hack=<hack>` — all canonical page
-  summaries and raw-zone metadata/presence for the selected dataset. Each zone's
-  `has_encounters` is ordinary or Headbutt slot existence: zero-share slots
-  count, a table marker without slots does not. It omits detailed source
-  provenance and slot payloads, and is the only area listing; there is no
-  separate `GET /api/areas` list.
-* `GET /api/locations/{page_id}?dataset_id=<uuid>&hack=<hack>&revision_id=<decimal-u64>&fields=slots`
-  — one pinned page, every section/membership, and each page-member zone's
-  independent exact-area encounter payload.
-
-`hack` and `dataset_id` are required and must identify the same dataset. Area
-and page detail also require `fields=slots`; without it they answer JSON 400
-(`fields=slots is required`). Page and revision identity are explicit; revision
-ids remain decimal strings. Malformed ids/query values receive JSON 400 responses. Unknown datasets/pages/areas receive
-JSON 404 responses. Location reads on history without a v9 catalog return 503
-(`canonical locations require a v9 import`); historical area facts are never
-backfilled with invented v9 state. API paths do not fall through to the static
-HTML service. Each data request is one SQL statement, so it reads one snapshot
-without an explicit transaction. Every data route assembles its JSON document
-in PostgreSQL with set-based subqueries, and the handler forwards that text
-unchanged. No database access occurs inside page, section, area, or slot loops, and slots are
-never joined through section membership.
-
-## Operational HTTP contract
-
-Operational routes are `GET /api/health` (process liveness), `GET /api/version`
-(build identity; see [R-01](../requirements/r01-version-endpoint.md)), and
-`GET /api/ready` (database readiness). Readiness returns 503 when PostgreSQL
-is unconfigured or unreachable. These operational API routes remain available;
-the player-facing page does not render a service-status panel or fetch them.
-
-## Browser consumer boundary
-
-The browser selects the published dataset pair through one flat Area selector.
-Mapped pages use source-backed page/section identities; unresolved
-encounter-bearing zones retain their ROM name and zone ID. The UI composes
-published facts for comparison but does not pool source-member slots, rates, or
-provenance. Grouping and row presentation are documented in the
-[R-02 oracle](../requirements/r02-area-encounters.md#oracle) and
-[location formatting contract](location-table-formatting.md); the user-facing
-obligations are in [R-02](../requirements/r02-area-encounters.md).
-
-Headbutt facts remain a separate producer family, with group shares scoped to
-their source tables. The shipped `Pokemon Locations` guide excludes Headbutt
-and is not a factual cross-check. Published Group C location text participates
-in chart identity; see the model for rendering and pairing behavior.
-
-Selection loads per page/revision owner, not per section or member. Retry
-advances a refresh epoch that replaces the dataset loader; the location-index
-and detail loaders follow from its result. Each resource renders only the
-result of its current loader, so a delayed response cannot replace the current
-selection.
-
-## Navigation boundary choice
-
-Considered client-side first-identity/version sorting and detail-fetch filtering,
-versus a database publication pointer and requested slot-existence metadata.
-Choose the latter: unordered histories cannot define publication, and fetching
-every detail just to populate a selector adds per-area requests. The pointer is
-shared-for-write only in PostgreSQL and updated in one import transaction; no
-latency improvement is claimed. Historical identities and explicit scoped detail remain available,
-but the browser deliberately gives up player-selected history browsing.
-See [data ownership](data-classification.md) and
-[interface entitlement](interface-information-budget.md).
-
-## Source-verification boundary
-
-Pokémon sprites and table layout are presentation, not producer encounter
-facts. Their contracts live in [Location Table
-Formatting](location-table-formatting.md).
-
-Atlas preserves producer values and provenance; it does not rewrite rates to
-make the shipped `Pokemon Locations` guide agree. Conformance and consumer
-equality do not independently prove each field's source semantics.
-[Producer provenance limits](producer-provenance-limits.md) owns the retained
-schema-v4 origin findings and explicitly separates them from current-schema
-claims.
-
-# Entitlement
-
-Entitlement records (bottleneck likelihood and blast radius) for these routes,
-the Headbutt fields, the publication pointer, the Rust import entry points and
-the browser projections live in the
-[Interface Information Budget](interface-information-budget.md#entitlement).
-
-# Performance disposition
-
-The design keeps the bulk-query, index-only, and PostgreSQL-source-of-truth
-options available ([Foreclosure List](foreclosure-list.md)). Thresholds,
-measured scope and evidence status belong to the
-[Performance Budget](performance-budget.md); the set-based statements must not
-trade completeness for latency. Handlers forward PostgreSQL's JSON text, and no
-allocation claim is made for the response path.
+Kept: one bulk statement per request and per import section; no incidental
+ordering promises, so index-only plans stay possible; map geometry precomputed
+offline. Given up: an in-memory cache (PostgreSQL stays the single source of
+truth until a need is measured); browsing historical datasets in the UI
+(history stays reachable through scoped API ids); machine-independent tile bytes
+(the GPU renderer is deterministic per machine). Review enforces these; no gate
+proves the absence of queries in loops.
 
 # Testability
 
-* **Controllable input:** producer fixture JSON controls schema, identity,
-  areas, species, slots, and provenance; a disposable PostgreSQL database starts
-  empty or is reset by dropping only the test-created database.
-* **Observable output:** import receipts, persisted rows, HTTP status/JSON,
-  query counts, the area-detail p95 attestation, and the rendered browser DOM are externally
-  observable.
-* **Reset:** each test owns a uniquely named disposable database or runs inside
-  a rollback transaction; an exact re-import uses the same identity and is
-  directly observable without reset.
-* **Seams:** dataset parsing and attestation use the producer crate; PostgreSQL
-  is a real disposable database for integration checks; browser requests use the
-  running Atlas API. ROM-to-dataset inputs come from the producer's local
-  runbook; the separate Atlas map builder reads ROMs only for offline assets.
+Producer fixture JSON controls every input family. Integration tests use a
+uniquely named disposable PostgreSQL database (`SGSS_TEST_DATABASE_URL`) and
+observe receipts, rows, HTTP status and bodies. `/api/version` pins its exact
+key set; data routes are asserted field by field but do not reject added
+fields, so review any response-shape change against this concept.

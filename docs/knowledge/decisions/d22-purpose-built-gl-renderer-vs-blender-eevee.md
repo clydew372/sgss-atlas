@@ -65,7 +65,7 @@ vertex colours, Standard view and triangular save dither remain. The current
 renderer uses one pixel-centred sample and nearest texture lookup, intentionally
 without Halton jitter or Gaussian film gathering. Native tiles are lossless;
 BOX-averaged reduced levels are lossy WebP. Current sampling and encoding
-contract belongs to the [architecture](../architecture/overworld-map.md#crisp-raster-and-zoom-levels)
+contract belongs to the [architecture](../architecture/overworld-map.md#offline-builder)
 and visual oracle to [R-03 AC-15](../requirements/r03-overworld-map.md).
 
 Tile encoding uses 12 forked workers sharing the in-memory composite. The

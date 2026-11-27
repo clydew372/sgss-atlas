@@ -10,7 +10,7 @@ sources:
     resource: ../architecture/dataset-ingestion-and-area-serving.md
     title: Set-based reads and PostgreSQL-assembled responses
   - id: prototype
-    resource: ../prototypes/response-encoding.md
+    resource: "scope: git history; docs/knowledge/prototypes/response-encoding.md before its removal"
     title: Retired synthetic encoder comparison
 ---
 
@@ -19,7 +19,7 @@ sources:
 Design-stage performance wins: the [serving design](../architecture/dataset-ingestion-and-area-serving.md)
 reads each response in one set-based statement and forwards the JSON document
 PostgreSQL assembles, a structure that later tuning could not retrofit. The
-earlier [response-encoding prototype](../prototypes/response-encoding.md)
+earlier response-encoding prototype
 compared Rust serializers for a synthetic payload; that question no longer
 arises on the response path. Choose a performance-friendly structure early,
 then measure the implemented path.

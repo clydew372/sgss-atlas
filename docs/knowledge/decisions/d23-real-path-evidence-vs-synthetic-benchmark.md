@@ -35,7 +35,7 @@ gate step.
 
 Real-path evidence wins: the benchmark crate, its attester, baseline and gate
 step are removed. Response performance is evidenced where users pay for it, by
-the end-to-end [area-detail attestation](../computations/bench-area-api-attestation.md)
+the end-to-end area-detail measurement
 and the [performance budget](../architecture/performance-budget.md). A fitness
 function that guards no live characteristic gives false confidence; a metric
 whose subject has changed is retired rather than maintained.
@@ -47,8 +47,7 @@ as the rule for any future gate: when a hot path gains one, it measures the
 served code and prefers a deterministic metric (allocations, bytes moved, query
 counts) over wall-clock time. The banned response shapes remain review
 obligations. The
-[Response Encoding prototype](../prototypes/response-encoding.md) remains as
-history; its harness is recoverable from git.
+Response Encoding prototype is history; its harness is recoverable from git.
 
 ## Consequences
 
