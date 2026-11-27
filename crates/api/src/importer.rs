@@ -342,7 +342,7 @@ mod tests {
 
     /// Current complete fixture; the producer retains the historical directory name.
     const VALID_FIXTURE: &str =
-        include_str!("../../../../sgss-data/fixtures/dataset-v3/valid.json");
+        include_str!("../../../vendor/sgss-data/fixtures/dataset-v3/valid.json");
 
     /// Recognizes the conformance error one invalid document must fail with.
     type Expected = fn(&ConformanceError) -> bool;
@@ -363,7 +363,7 @@ mod tests {
             (
                 from_case(
                     include_str!(
-                        "../../../../sgss-data/fixtures/dataset-v3/invalid-schema-version.case.json"
+                        "../../../vendor/sgss-data/fixtures/dataset-v3/invalid-schema-version.case.json"
                     ),
                     "invalid-schema-version.case.json",
                 )?,
@@ -372,7 +372,7 @@ mod tests {
             (
                 from_case(
                     include_str!(
-                        "../../../../sgss-data/fixtures/dataset-v3/invalid-provenance-gap.case.json"
+                        "../../../vendor/sgss-data/fixtures/dataset-v3/invalid-provenance-gap.case.json"
                     ),
                     "invalid-provenance-gap.case.json",
                 )?,

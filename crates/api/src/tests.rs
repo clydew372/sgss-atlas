@@ -15,7 +15,8 @@ use uuid::Uuid;
 
 use crate::{AppState, DEFAULT_STATIC_DIR, router};
 
-const VALID_FIXTURE: &str = include_str!("../../../../sgss-data/fixtures/dataset-v3/valid.json");
+const VALID_FIXTURE: &str =
+    include_str!("../../../vendor/sgss-data/fixtures/dataset-v3/valid.json");
 /// Selection of a well-formed dataset that no database holds.
 const NIL_SCOPE: &str = "dataset_id=00000000-0000-0000-0000-000000000000&hack=sacred_gold";
 

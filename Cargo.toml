@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
 members = ["crates/api", "crates/domain"]
+# The vendored producer crate keeps its own workspace and lint policy.
+exclude = ["vendor"]
 
 [workspace.package]
 edition = "2024"
@@ -14,6 +16,7 @@ anyhow = "1"
 axum = "0.8"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sgss-data = { path = "vendor/sgss-data/crates/dataset" }
 sqlx = { version = "0.8", default-features = false, features = [
   "runtime-tokio",
   "tls-rustls-ring",
