@@ -141,7 +141,7 @@ the producer-published location text appears below “Headbutt” in place of th
 group label, attributed in the scoped detail response's provenance.
 
 
-## Equal split-time rates in Compare all times
+## Equal split-time rates in All times
 
 Within an existing display row, compare the exact integer basis-point shares,
 not formatted percentage strings. This is a rendering-only colspan decision;
@@ -165,13 +165,13 @@ Inspect the built surface at desktop and 320px widths.
 ## Map-linked time view
 
 For R-03 AC-7–AC-9, browser state is `(area choice, time view, load state)`.
-Time view is Morning, Day, Night, or Compare all times, initially Day.
+Time view is Morning, Day, Night, or All times, initially Day.
 Area selection and retry change only their existing request state; time changes
 only the presentation projection. A time change while loading applies to the
 eventual current-area result, never a stale result. The map's selected region,
 geometry, viewport and publication-based availability do not depend on time.
 
-| Input partition | Selected-period result | Compare result |
+| Input partition | Selected-period result | All times result |
 | --- | --- | --- |
 | Split-time slot matches selected period | Exact source share, levels and hack label | Complete three-period projection |
 | Split-time slot belongs only to another period | Excluded; never relabelled or shown as a fabricated zero | Original period cell |
@@ -187,7 +187,7 @@ Source time is one of `morning`, `day`, `night` and `all`; the
 browser has no unknown-time state to render.
 
 Filtering precedes hack-row comparison, but follows complete-source floor
-grouping. Verify Day → Morning → Night → another area → Compare, and time
+grouping. Verify Day → Morning → Night → another area → All times, and time
 changes during loading/failure followed by success/retry. Check each intermediate
 period and area, not just the final table. Renderer regressions sensitize
 equal-selected/different-other-period hacks, period-specific levels, absent
@@ -236,8 +236,8 @@ for why per-article styling was removed.
 
 | Condition | Required display |
 | --- | --- |
-| Compare all times: any split-time rate in the table is unequal or missing | Keep the Morning/Day/Night header row and exact per-row cells; do not hide hack distinctions. |
-| Compare all times: every split-time row has three equal, present shares | A single header row is sufficient; equal row rates span three columns. |
+| All times: any split-time rate in the table is unequal or missing | Keep the Morning/Day/Night header row and exact per-row cells; do not hide hack distinctions. |
+| All times: every split-time row has three equal, present shares | A single header row is sufficient; equal row rates span three columns. |
 | Consecutive verified numeric floors; complete nonempty member tables; all paired visible facts and source states match | Render one independent table labelled with actual floor coverage; retain source sections and zone IDs. B1F may combine with 1F. |
 | Missing floor, differing ordinary or Headbutt chart, dataset presence, rate, time, levels, or species/form | Render separate labeled tables; never add rates or fabricate contiguous coverage. |
 | Empty/uninspected tables or non-floor section leaves | Preserve each visible section's heading and feedback in its own appropriate chart; do not collapse the location-level no-table/missing/empty distinction. |

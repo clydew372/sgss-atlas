@@ -47,7 +47,7 @@ Overlays keep their unchanged shares and a title explaining that they are
 partial replacement shares. Headbutt rows show `Group A` or `Group B`; Group C
 shows the producer's special-tree location, if published, instead of its label.
 
-In **Compare all times**, the Morning/Day/Night header row appears only when a
+In **All times**, the Morning/Day/Night header row appears only when a
 split-time row in the table has a missing or unequal share; otherwise each such
 row shows one shared cell. Missing comparison cells render as 0%. In a
 selected-period view, one explicitly named rate column replaces the three-period

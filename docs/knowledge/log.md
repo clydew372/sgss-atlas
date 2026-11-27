@@ -109,6 +109,13 @@
   joined the Foreclosure List under Performance; d05 and d08 moved to the
   process group. Two root task routes were updated for the uniform table and
   the R-03 layout.
+* **Time-view wording:** The UI labels the comparison choice "All times"
+  (`src/App.tsx`); the README, the area encounter model, the table formatting
+  and the map architecture still said "Compare all times" or "Compare". The
+  map architecture also placed the time radios "inside Areas" and named the
+  active view above detail, both from the overlay layout; the radios are in
+  the header and a selected-period table names its period in the rate header.
+  Its duplicated runbook pointers and blank filler lines were removed.
 
 ## 2026-10-12
 

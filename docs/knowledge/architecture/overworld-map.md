@@ -4,7 +4,7 @@ title: Overworld Map
 description: Offline ROM-derived map assets joined to the served location index and browser Area selection.
 tags: [architecture, map, assets, ui]
 status: draft
-generated: { by: oh-my-pi/openai-codex-gpt-6-luna, at: 2026-10-12T00:00:00Z }
+generated: { by: oh-my-pi/anthropic-claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 sources:
   - id: requirement
     resource: ../requirements/r03-overworld-map.md
@@ -103,10 +103,9 @@ flowchart LR
   browser -->|selected choice key| area[Area selector and encounter tables]
 ```
 
-The build accepts two ROM paths; exact command, prerequisites, destructive
-outputs, and validation boundaries belong to the
-[asset runbook](../workflow/overworld-map-assets.md). This architecture owns
-artifact contents and producer/browser contracts, not command invocation.
+This architecture owns artifact contents and producer/browser contracts; the
+exact command, prerequisites, destructive outputs, and validation limits belong
+to the [asset runbook](../workflow/overworld-map-assets.md).
 
 The builder accepts two ROM paths and rejects mismatched required map/field
 archives or ARM9 zone-table bytes; it renders one shared map only after this
@@ -131,9 +130,7 @@ excluded. The renderer freezes the ground texture scroll and field texture
 transfer at frame 27, an aesthetic fit rather than a game constant. The
 manifest records that frame and basis, substitutions and exclusions, generator
 versions, ROM hashes, and hashes/byte counts for each tile and the region file.
-Generated ROM intermediates remain under the ignored build directory. Full
-prerequisites, command, destructive paths, and validation limits are in the
-[asset maintenance runbook](../workflow/overworld-map-assets.md).
+Generated ROM intermediates remain under the ignored build directory.
 
 ## Crisp raster and zoom levels
 The current renderer uses one pixel-centred raster sample and nearest texture
@@ -148,9 +145,6 @@ Leaflet requests viewport XYZ tiles, clamps to native zoom 7, and uses
 published to the browser. This preserves the 24064×6656 coordinate system,
 256×256 tiles, region JSON and provenance. Native lossless tiles cost more
 storage/download than reduced levels; distant views remain compact.
-
- 
-
 
 # Browser selection contract
 
@@ -196,8 +190,6 @@ floor tables, not vanilla facts, item/entrance layers or icon-only controls.
 The reversible design choice and its rationale are summarized here; observable
 browser obligations belong to [R-03](../requirements/r03-overworld-map.md).
 
- 
-
 | Option | Benefit | Cost |
 | --- | --- | --- |
 | Always show Morning/Day/Night | Direct period comparison | Every lookup scans all periods; uses complete response. |
@@ -207,10 +199,11 @@ browser obligations belong to [R-03](../requirements/r03-overworld-map.md).
 ## Decision
 
 Use the third option. Morning, Day, Night and All times are native radios in
-one labelled Time group inside Areas. Day is the intentional initial view,
+one labelled Time group in the header. Day is the intentional initial view,
 matching the reference's index-1 state, not game clock or user-research result.
-The active view is named above detail, including loading/failure states, and
-persists across area changes and retries. Geography, viewport and
+The checked radio shows the active view, a selected-period table names its
+period in the rate header, and the view persists across area changes, loading,
+failures and retries. Geography, viewport and
 publication-based availability do not depend on time.
 
 The window is a grid: one header row above the map, with the encounter panel
@@ -246,14 +239,14 @@ only where both panels fit. Ch. 9's **Dynamic Queries** explicitly supports
 single-value radios plus an All metavalue; **coordinated views** supports using
 the map as the selector for another representation of the same area.
 Norman ch. 3 supports visible state rather than remembered modes, but also
-exposes the cost of redisplaying hidden information: Compare must remain a
+exposes the cost of redisplaying hidden information: All times must remain a
 peer choice, not an advanced disclosure. Krug ch. 3 supports visually grouping
 related map/results and conventional labelled controls, while retaining
 conventional navigation alongside spatial navigation.
 
 These are source-grounded design heuristics, not observed usability gains.
 Day-first favors time-specific lookup at a discovery cost. If representative
-users primarily decide when to visit or overlook other-period species, Compare
+users primarily decide when to visit or overlook other-period species, All times
 is the better initial view; this session did not conduct such a user study.
 
 ## Minimal map chrome
@@ -309,13 +302,12 @@ borrow another period. Published zero survives; all-day methods remain
 labelled All day in selected views.
 No matching rows is publication-scoped feedback, not in-game unavailability.
 The per-game cell labels likewise describe published rows, not vanilla availability.
-Compare restores the existing full-period projection and equal-rate colspans.
+All times restores the existing full-period projection and equal-rate colspans.
 
 R-03 AC-7–AC-9 and the [time-view model](../models/area-encounters.md#map-linked-time-view)
 own the verification obligations: observe real request/viewport stability,
 keyboard transitions, route and multi-floor volume, the desktop side panel and
 320 px bounded panel stacking; renderer regressions supplement source/API comparison.
-
 
 # Testability
 

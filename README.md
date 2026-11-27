@@ -3,7 +3,7 @@
 SGSS Atlas is a browser viewer for Pokémon Sacred Gold and Storm Silver area
 and wild-encounter data. Select a location from the Area selector or overworld
 map to inspect the two published datasets together. Choose Morning, Day, or
-Night (initially Day), or Compare all times to see the full period comparison.
+Night (initially Day), or All times to see the full period comparison.
 
 ## Start here
 
