@@ -45,8 +45,8 @@ Follow their links instead of duplicating those records.
 Concept `status` is a knowledge-review lifecycle, not a feature delivery flag.
 Read `sources`, `generated`, and any `verified` entries before treating a claim
 as confirmed; [Bundle Policy](workflow/okf-policy.md) defines the project rules.
-The [update log](log.md) preserves historical work and measurements, not the
-current operating contract.
+Git history preserves past work and measurements; it is not the current
+operating contract.
 
 [README.md](../../README.md) is the repository introduction. Verification
 commands live in [Definition of Done](workflow/definition-of-done.md#verification-commands).

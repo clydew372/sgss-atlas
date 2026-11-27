@@ -33,6 +33,6 @@ raises the cross-interface obligations.
 
 # Recording
 
-A defect that escapes a gate is recorded in the work item's log entry with its
+A defect that escapes a gate is recorded in the fixing commit's message with its
 class and the obligation that should have caught it. Historical distributions
 are allocation guidance, never an imported baseline.

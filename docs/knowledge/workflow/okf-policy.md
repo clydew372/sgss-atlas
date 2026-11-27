@@ -19,8 +19,8 @@ sources:
 
 The repository [README](../../../README.md) and tool READMEs are native entry
 points: introduce the project or tool, then link to the authoritative concept.
-The [changelog](../../../CHANGELOG.md) records user-visible changes; bundle
-`log.md` records work evidence. Neither is a second current-behavior contract.
+The [changelog](../../../CHANGELOG.md) records user-visible changes and commit
+messages record work evidence. Neither is a second current-behavior contract.
 
 # Choose a maintenance task
 
@@ -132,7 +132,7 @@ machine and a toolchain. Optional elsewhere. A concept is stale when
 `now >= stale_after`; a stale concept is a review trigger, not a validation
 failure.
 
-# `index.md` versus `log.md`
+# `index.md`
 
 `index.md` answers "what is here, and which concept should I open?" Each
 category index lists every direct concept as a bullet whose link text is the
@@ -141,9 +141,9 @@ verbatim from frontmatter (OKF §8) and grouped under task headings. A concept's
 a reader whether to open the concept, and fix a weak preview in the concept,
 not the index. The bundle-root index is a task router; its previews name the
 task, and its `Browse the bundle` section lists every category.
-`log.md` answers "what changed and when", is newest-first, and records one
-entry per work item. The validator checks index links, direct-concept coverage,
-category-index titles and descriptions, and log ordering; reviewers check that
+The bundle keeps no `log.md`: git history answers "what changed and when".
+The validator checks index links, direct-concept coverage, and
+category-index titles and descriptions; reviewers check that
 groupings and task routes remain useful.
 
 # Maintenance and ownership
@@ -164,7 +164,7 @@ groupings and task routes remain useful.
   local heading fragments, outgoing links, source IDs/footnotes, and child
   directory coverage separately from validation. Exercise changed runnable
   instructions without destructive operations. Update the containing index
-  when its preview changes and record the work item in `log.md`.
+  when its preview changes and record the work item in the commit message.
 
 # Attested computations
 

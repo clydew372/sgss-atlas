@@ -61,10 +61,9 @@ the [checks actually exercised](#commit-gate-and-evidence).
 
 * The knowledge bundle row of [verification commands](#verification-commands)
   passes before commit.
-* The directory index lists each direct concept; update `log.md` for a logged
-  work item. The validator checks index links, direct-concept coverage, and log
-  heading order; reviewers check whether summaries, routes, and entries are
-  accurate and current.
+* The directory index lists each direct concept. The validator checks index
+  links and direct-concept coverage; reviewers check whether summaries and
+  routes are accurate and current.
 * Current claims cite implementation or a named source; historical measurements
   and known limitations remain scoped. Structural validation does not verify
   source truth or authorize a `draft` → `stable` promotion.
@@ -75,7 +74,7 @@ the [checks actually exercised](#commit-gate-and-evidence).
 
 * CI is green at the released HEAD.
 * No concept the release depends on is `draft`.
-* Residual risk is accepted by the human, in writing, in the release log entry.
+* Residual risk is accepted by the human, in writing, in the release commit or tag message.
 
 # Verification commands
 
