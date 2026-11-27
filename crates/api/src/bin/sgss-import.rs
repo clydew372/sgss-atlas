@@ -14,6 +14,8 @@ use tracing_subscriber::EnvFilter;
 use tracing_subscriber::layer::SubscriberExt as _;
 use tracing_subscriber::util::SubscriberInitExt as _;
 
+const USAGE: &str = "usage: sgss-import <complete-dataset.json>";
+
 /// Read and publish the complete producer document supplied as the only argument.
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -23,14 +25,8 @@ async fn main() -> anyhow::Result<()> {
         .init();
 
     let mut arguments = env::args_os().skip(1);
-    let path = arguments
-        .next()
-        .map(PathBuf::from)
-        .context("usage: sgss-import <complete-dataset.json>")?;
-    anyhow::ensure!(
-        arguments.next().is_none(),
-        "usage: sgss-import <complete-dataset.json>"
-    );
+    let path = arguments.next().map(PathBuf::from).context(USAGE)?;
+    anyhow::ensure!(arguments.next().is_none(), USAGE);
     let document = fs::read_to_string(&path)
         .with_context(|| format!("reading dataset document {}", path.display()))?;
     let database_url = env::var("DATABASE_URL").context("DATABASE_URL is required")?;

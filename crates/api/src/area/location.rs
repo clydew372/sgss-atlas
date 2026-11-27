@@ -148,8 +148,9 @@ pub(crate) async fn location_index(
     let Query(query) =
         query.map_err(|_| ApiError::BadRequest("invalid location query parameters"))?;
     let scope = DatasetScope::require(query.dataset_id, query.hack)?;
-    let sql = sqlx::query_as(LOCATION_INDEX_SQL).bind(*scope.dataset_id.as_uuid());
-    read_scoped(state.require_pool()?, sql, scope, "dataset not found").await
+    let index_query = sqlx::query_as(LOCATION_INDEX_SQL).bind(*scope.dataset_id.as_uuid());
+    let missing = "dataset not found";
+    read_scoped(state.require_pool()?, index_query, scope, missing).await
 }
 
 /// Read every member table of one pinned article revision in one statement.
@@ -176,10 +177,10 @@ pub(crate) async fn location_detail(
     if query.fields.as_deref() != Some("slots") {
         return Err(ApiError::BadRequest("fields=slots is required"));
     }
-    let sql = sqlx::query_as(LOCATION_DETAIL_SQL)
+    let page_query = sqlx::query_as(LOCATION_DETAIL_SQL)
         .bind(*scope.dataset_id.as_uuid())
         .bind(i64::from(page_id.get()))
         .bind(revision_id);
     let missing = "location page revision not found";
-    read_scoped(state.require_pool()?, sql, scope, missing).await
+    read_scoped(state.require_pool()?, page_query, scope, missing).await
 }

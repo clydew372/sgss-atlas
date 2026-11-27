@@ -86,12 +86,12 @@ async fn read_scoped(
     scope: DatasetScope,
     missing: &'static str,
 ) -> Result<JsonText, ApiError> {
-    let (hack, canonical, document) = query
+    let (hack, is_canonical, document) = query
         .fetch_optional(pool)
         .await?
         .ok_or(ApiError::NotFound("dataset not found"))?;
     scope.check_hack(&hack)?;
-    if !canonical {
+    if !is_canonical {
         return Err(ApiError::Unavailable(
             "canonical locations require a v9 import",
         ));
@@ -253,9 +253,9 @@ pub(super) async fn area_detail(
     if query.fields.as_deref() != Some("slots") {
         return Err(ApiError::BadRequest("fields=slots is required"));
     }
-    let sql = sqlx::query_as(AREA_DETAIL_SQL)
+    let area_query = sqlx::query_as(AREA_DETAIL_SQL)
         .bind(*scope.dataset_id.as_uuid())
         .bind(i32::from(area_id));
     let missing = "area not found in selected dataset";
-    read_scoped(state.require_pool()?, sql, scope, missing).await
+    read_scoped(state.require_pool()?, area_query, scope, missing).await
 }

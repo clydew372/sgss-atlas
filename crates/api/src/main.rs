@@ -102,17 +102,17 @@ async fn main() -> anyhow::Result<()> {
         .with(tracing_subscriber::fmt::layer().json())
         .init();
 
-    let bind = env::var("SGSS_BIND").unwrap_or_else(|_| "127.0.0.1:8080".to_owned());
-    let addr: SocketAddr = bind
+    let bind_address = env::var("SGSS_BIND").unwrap_or_else(|_| "127.0.0.1:8080".to_owned());
+    let address: SocketAddr = bind_address
         .parse()
-        .with_context(|| format!("SGSS_BIND is not a socket address: {bind}"))?;
+        .with_context(|| format!("SGSS_BIND is not a socket address: {bind_address}"))?;
     let static_dir = env::var("SGSS_STATIC_DIR").unwrap_or_else(|_| DEFAULT_STATIC_DIR.to_owned());
 
-    let pool = if let Ok(url) = env::var("DATABASE_URL") {
+    let pool = if let Ok(database_url) = env::var("DATABASE_URL") {
         let pool = PgPoolOptions::new()
             .max_connections(8)
             .acquire_timeout(Duration::from_secs(5))
-            .connect(&url)
+            .connect(&database_url)
             .await
             .context("connecting to PostgreSQL")?;
         sgss_api::migrate_database(&pool)
@@ -125,10 +125,10 @@ async fn main() -> anyhow::Result<()> {
     };
     let app = router(AppState { pool }, &PathBuf::from(static_dir));
 
-    let listener = TcpListener::bind(addr)
+    let listener = TcpListener::bind(address)
         .await
-        .with_context(|| format!("binding {addr}"))?;
-    info!(%addr, "listening");
+        .with_context(|| format!("binding {address}"))?;
+    info!(addr = %address, "listening");
     axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())
         .await

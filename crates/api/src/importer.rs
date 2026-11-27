@@ -164,19 +164,19 @@ struct Load {
     sql: &'static str,
 }
 
-/// Run `load` with `section` bound as its JSONB input.
+/// Run `statement` with `section` bound as its JSONB input.
 async fn load(
     transaction: &mut Transaction<'_, Postgres>,
-    load: &Load,
+    statement: &Load,
     dataset_id: Uuid,
     section: &(impl serde::Serialize + Sync),
 ) -> anyhow::Result<()> {
-    sqlx::query(load.sql)
+    sqlx::query(statement.sql)
         .bind(dataset_id)
         .bind(Json(section))
         .execute(&mut **transaction)
         .await
-        .context(load.context)?;
+        .context(statement.context)?;
     Ok(())
 }
 

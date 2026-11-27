@@ -46,7 +46,7 @@ async fn get(pool: Option<&PgPool>, path: &str) -> (StatusCode, Value) {
 #[tokio::test]
 async fn malformed_requests_are_json_client_errors() {
     let bad = StatusCode::BAD_REQUEST;
-    let area_range = "area id must be an integer from 0 to 65535";
+    let area_id_range = "area id must be an integer from 0 to 65535";
     for (path, status, error) in [
         (
             "/api/not-a-route".to_owned(),
@@ -61,12 +61,12 @@ async fn malformed_requests_are_json_client_errors() {
         (
             format!("/api/areas/not-a-number?{NIL_SCOPE}&fields=slots"),
             bad,
-            area_range,
+            area_id_range,
         ),
         (
             format!("/api/areas/65536?{NIL_SCOPE}&fields=slots"),
             bad,
-            area_range,
+            area_id_range,
         ),
         (
             "/api/areas/0?dataset_id=x&hack=sacred_gold&fields=slots".to_owned(),
