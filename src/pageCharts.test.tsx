@@ -1,819 +1,264 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { AreaDetail, DatasetIdentity, EncounterSlot, LocationSummary, TimeOfDay } from "./api";
-import { hasEncounterSlots, hasHeadbuttEncounterSlots } from "./encounterSections";
-import { PageCharts } from "./pageCharts";
-import type { LocationPageGroups, SectionGroup, ZoneGroup } from "./locationPages";
-const dataset = (hack: DatasetIdentity["game"]["hack"]): DatasetIdentity => ({
-  id: hack,
-  game: { hack, hack_version: "1" },
-});
+import type { AreaDetail, DatasetIdentity, EncounterSlot } from "./api";
+import type { EncounterTimeView } from "./encounterCharts";
+import {
+  detail,
+  headbutt,
+  page,
+  sectionGroup,
+  sg,
+  slot,
+  species,
+  ss,
+  zone,
+  zoneGroup,
+} from "./fixtures.test";
+import { MemberCharts, PageCharts } from "./pageCharts";
 
-const page: LocationSummary = {
-  page_id: 3039,
-  revision_id: "1",
-  canonical_title: "Bell Tower",
-  permalink: "https://example.test/Bell_Tower",
-  area_ids: [],
-  sections: [],
-};
-
-const swarmSlot: EncounterSlot = {
-  slot: 0,
-  method: "swarm",
-  time_of_day: "morning",
-  rate_bp: 4000,
-  species: { id: 339, form: 0, name: "Whiscash" },
-  min_level: 12,
-  max_level: 14,
-};
-
-const soundSlot: EncounterSlot = {
-  slot: 1,
-  method: "meridian_sound",
-  time_of_day: "all",
-  rate_bp: 2000,
-  species: { id: 58, form: 0, name: "Growlithe" },
-  min_level: 12,
-  max_level: 14,
-};
-
-const swarmDetail: AreaDetail = {
-  area: {
-    id: 7,
-    rom_name: "Route 1",
-    region: "johto",
-    rom_map: { matrix_member: 1, event_member: 2 },
-    location_identity: { status: "mapped", page_id: page.page_id, section_ids: [] },
-    encounter_source: { status: "table", inspection: { status: "complete" } },
-  },
-  encounters: { slots: [swarmSlot, soundSlot] },
-  headbutt_encounters: {
-    special_tree_location: "The four trees on the hill by the sea.",
-    groups: [
-      {
-        group: "a",
-        slots: [
-          {
-            slot: 0,
-            rate_bp: 5000,
-            species: { id: 190, name: "Aipom" },
-            min_level: 10,
-            max_level: 12,
-          },
-        ],
-      },
-      {
-        group: "b",
-        slots: [
-          {
-            slot: 1,
-            rate_bp: 1500,
-            species: { id: 204, name: "Pineco" },
-            min_level: 11,
-            max_level: 11,
-          },
-        ],
-      },
-      {
-        group: "c",
-        slots: [
-          {
-            slot: 5,
-            rate_bp: 500,
-            species: { id: 214, name: "Heracross" },
-            min_level: 15,
-            max_level: 15,
-          },
-        ],
-      },
-    ],
-  },
-};
-
-const swarmGroup: ZoneGroup = {
-  key: "zone-7",
-  entries: [{ dataset: dataset("sacred_gold"), detail: swarmDetail }],
-};
-
-describe("wild encounter chart categories", () => {
-  test("orders Swarm rows before the sound overlays", () => {
-    const markup = renderToStaticMarkup(
-      <PageCharts
-        groups={{ pageLevel: [swarmGroup], sections: [] }}
-        page={page}
-        datasets={[dataset("sacred_gold"), dataset("storm_silver")]}
-      />,
-    );
-
-    expect(markup.indexOf("Growlithe")).toBeGreaterThan(markup.indexOf("Whiscash"));
-    expect(markup).toContain("Whiscash");
-    expect(markup).toContain("Ground");
-    expect(markup).toContain("40%");
-    expect(markup).toContain('class="rate-cell day-rate"');
-    expect(markup).toContain("0%");
-    expect(markup).not.toContain("absent-rate");
-    expect(markup).not.toContain("No encounter data published");
-    expect(markup).toContain("50%");
-    expect(markup).toContain("10-12");
-    expect(markup).not.toContain("headbutt-chart");
-    expect(markup).toContain("Headbutt<br/><small>Group A</small>");
-    expect(markup).toContain("Pokémon");
-    expect(markup).toContain("Games");
-    expect(markup).toContain("Location");
-    expect(markup).toContain("Levels");
-    expect(markup).toContain("Rate");
-    expect(markup).toContain("Aipom");
-    expect(markup).toContain("Heracross");
-  });
-
-  test("renders an unregistered prototype-like method by its source code", () => {
-    const unknownDetail: AreaDetail = {
-      ...swarmDetail,
-      encounters: {
-        slots: [{ ...swarmSlot, method: "__proto__" }],
-      },
-      headbutt_encounters: null,
-    };
-    const markup = renderToStaticMarkup(
-      <PageCharts
-        groups={{
-          pageLevel: [
-            {
-              key: "unknown",
-              entries: [{ dataset: dataset("sacred_gold"), detail: unknownDetail }],
-            },
-          ],
-          sections: [],
-        }}
-        page={page}
-        datasets={[dataset("sacred_gold")]}
-      />,
-    );
-
-    expect(markup).toContain(">__proto__</td>");
-    expect(markup).not.toContain("Partial replacement slot shares");
-  });
-
-  test("renders Headbutt Group A and B labels but not the Group C label", () => {
-    const markup = renderToStaticMarkup(
-      <PageCharts
-        groups={{ pageLevel: [swarmGroup], sections: [] }}
-        page={page}
-        datasets={[dataset("sacred_gold")]}
-      />,
-    );
-    expect(markup).toContain("Headbutt<br/><small>Group A</small>");
-    expect(markup).toContain("Headbutt<br/><small>Group B</small>");
-    expect(markup).toContain("Headbutt<br/><small>The four trees on the hill by the sea.</small>");
-    expect(markup).not.toContain("<small>Group C</small>");
-    const row = (species: string): string =>
-      markup.split("<tr>").find((part) => part.includes(`${species}</a>`)) ?? "";
-    expect(row("Pineco")).toContain("<small>Group B</small>");
-    expect(row("Heracross")).toContain("<small>The four trees on the hill by the sea.</small>");
-  });
-  test("merges a Headbutt row only when both hacks describe the same trees", () => {
-    const groupC = (location: string | null): AreaDetail => ({
-      ...swarmDetail,
-      encounters: null,
-      headbutt_encounters: {
-        special_tree_location: location,
-        groups: [
-          {
-            group: "c",
-            slots: [
-              {
-                slot: 0,
-                rate_bp: 5000,
-                species: { id: 102, name: "Exeggcute" },
-                min_level: 18,
-                max_level: 20,
-              },
-            ],
-          },
-        ],
-      },
-    });
-    const render = (sacredGold: string | null, stormSilver: string | null): string =>
-      renderToStaticMarkup(
-        <PageCharts
-          groups={{
-            pageLevel: [
-              {
-                key: "zone-c",
-                entries: [
-                  { dataset: dataset("sacred_gold"), detail: groupC(sacredGold) },
-                  { dataset: dataset("storm_silver"), detail: groupC(stormSilver) },
-                ],
-              },
-            ],
-            sections: [],
-          }}
-          page={page}
-          datasets={[dataset("sacred_gold"), dataset("storm_silver")]}
-        />,
-      );
-
-    const shared = render("The hill trees.", "The hill trees.");
-    expect(shared.match(/Headbutt<br\/><small>The hill trees\.<\/small>/g)).toHaveLength(1);
-    expect(shared.match(/Exeggcute<\/a>/g)).toHaveLength(1);
-
-    const differing = render("The hill trees.", "The fence trees.");
-    expect(differing.match(/Headbutt<br\/><small>/g)).toHaveLength(2);
-    expect(differing).toContain("<small>The hill trees.</small>");
-    expect(differing).toContain("<small>The fence trees.</small>");
-    expect(differing.match(/Exeggcute<\/a>/g)).toHaveLength(2);
-
-    const oneUndescribed = render("The hill trees.", null);
-    expect(oneUndescribed.match(/<small>The hill trees\.<\/small>/g)).toHaveLength(1);
-    expect(oneUndescribed.match(/Exeggcute<\/a>/g)).toHaveLength(2);
-  });
-
-  test("renders Headbutt-only members in the unified encounter table", () => {
-    const headbuttOnlyDetail: AreaDetail = {
-      ...swarmDetail,
-      area: {
-        ...swarmDetail.area,
-        id: 8,
-        rom_name: "Route 2",
-        encounter_source: { status: "no_table" },
-      },
-      encounters: null,
-    };
-    const headbuttOnlyGroup: ZoneGroup = {
-      key: "zone-8",
-      entries: [{ dataset: dataset("sacred_gold"), detail: headbuttOnlyDetail }],
-    };
-    const markup = renderToStaticMarkup(
-      <PageCharts
-        groups={{ pageLevel: [headbuttOnlyGroup], sections: [] }}
-        page={page}
-        datasets={[dataset("sacred_gold")]}
-      />,
-    );
-
-    expect(markup).toContain("Headbutt<br/><small>Group A</small>");
-    expect(markup).not.toContain("No standard wild encounter table");
-    expect(markup).not.toContain("headbutt-chart");
-  });
-
-  test("keeps hack-specific Headbutt rows in the unified table", () => {
-    const stormDetail: AreaDetail = {
-      ...swarmDetail,
-      headbutt_encounters: {
-        special_tree_location: null,
-        groups: [
-          {
-            group: "a",
-            slots: [
-              {
-                slot: 0,
-                rate_bp: 2500,
-                species: { id: 190, name: "Aipom" },
-                min_level: 10,
-                max_level: 12,
-              },
-            ],
-          },
-        ],
-      },
-    };
-    const pairedGroup: ZoneGroup = {
-      key: swarmGroup.key,
-      entries: [...swarmGroup.entries, { dataset: dataset("storm_silver"), detail: stormDetail }],
-    };
-    const markup = renderToStaticMarkup(
-      <PageCharts
-        groups={{ pageLevel: [pairedGroup], sections: [] }}
-        page={page}
-        datasets={[dataset("sacred_gold"), dataset("storm_silver")]}
-      />,
-    );
-
-    expect(markup.match(/class="encounter-chart"/g)).toHaveLength(1);
-    expect(markup).toContain("Headbutt<br/><small>Group A</small>");
-    expect(markup).toContain(">SG</td>");
-    expect(markup).toContain(">SS</td>");
-  });
-});
-
-const emptyFloor: SectionGroup = {
-  key: "bell-tower-1f",
-  section: {
-    section_id: 1,
-    heading_path: ["Bell Tower", "Layout", "Outside", "1F"],
-    coverage: { status: "verified" },
-    guide_scope: { status: "in_scope" },
-    area_ids: [],
-  },
-  datasets: [dataset("sacred_gold")],
-  members: [],
-};
-describe("section heading presentation", () => {
-  test("omits Dragon's Den's lone room heading", () => {
-    const sourceSection = floorSection("Main room", 8, swarmSlot);
-    const section = {
-      ...sourceSection,
-      section: {
-        ...sourceSection.section,
-        heading_path: ["Dragon's Den", "In the games", "Main room"],
-      },
-    };
-    const markup = renderToStaticMarkup(
-      <PageCharts
-        groups={{ pageLevel: [], sections: [section] }}
-        page={{ ...page, page_id: 16590, canonical_title: "Dragon's Den", revision_id: "4587224" }}
-        datasets={[dataset("sacred_gold")]}
-      />,
-    );
-
-    expect(markup).not.toContain('<h3 class="encounter-table-heading">');
-    expect(markup).not.toContain("In the games → Main room</h3>");
-    expect(markup).toContain('aria-label="Dragon&#x27;s Den');
-  });
-  test("omits the Layout wrapper from section labels and missing-owner feedback", () => {
-    const sourceSection = floorSection("Lower room", 21, swarmSlot);
-    const section = {
-      ...sourceSection,
-      section: { ...sourceSection.section, heading_path: ["Bell Tower", "Layout", "Lower room"] },
-    };
-    const markup = renderToStaticMarkup(
-      <PageCharts
-        groups={{ pageLevel: [], sections: [section] }}
-        page={page}
-        datasets={[dataset("sacred_gold"), dataset("storm_silver")]}
-      />,
-    );
-
-    expect(markup).toContain('aria-label="Bell Tower · Bell Tower → Lower room"');
-    expect(markup).toContain(
-      "Bell Tower → Lower room · Bell Tower → Lower room · Storm Silver: This section is not published in the selected dataset.",
-    );
-    expect(markup).not.toContain("Layout");
-  });
-});
-
-const groups: LocationPageGroups = {
-  pageLevel: [],
-  sections: [emptyFloor],
-};
-
-function floorSection(floor: string, areaId: number, slot: EncounterSlot): SectionGroup {
-  const detail: AreaDetail = {
-    ...swarmDetail,
-    area: {
-      ...swarmDetail.area,
-      id: areaId,
-      rom_name: floor,
-    },
-    encounters: { slots: [slot] },
-  };
-  const member: ZoneGroup = {
-    key: `zone-${areaId}`,
-    entries: [{ dataset: dataset("sacred_gold"), detail }],
-  };
-  return {
-    ...emptyFloor,
-    key: `floor-${floor}`,
-    section: {
-      ...emptyFloor.section,
-      section_id: areaId,
-      heading_path: ["Bell Tower", floor],
-      area_ids: [areaId],
-    },
-    members: [member],
-  };
-}
-
-describe("separate floor encounter tables", () => {
-  test("combines identical B1F–1F charts and separates a changed neighboring floor", () => {
-    const changedFloorSlot: EncounterSlot = {
-      ...swarmSlot,
-      species: { ...swarmSlot.species, name: "Growlithe" },
-      rate_bp: 2500,
-    };
-    const markup = renderToStaticMarkup(
-      <PageCharts
-        groups={{
-          pageLevel: [],
-          sections: [
-            floorSection("B1F", 11, swarmSlot),
-            floorSection("1F", 12, swarmSlot),
-            floorSection("2F", 13, changedFloorSlot),
-          ],
-        }}
-        page={page}
-        datasets={[dataset("sacred_gold")]}
-      />,
-    );
-    const tables = markup
-      .split(/(?=<table class="encounter-chart")/)
-      .filter((part) => part.startsWith('<table class="encounter-chart"'));
-    const regions = [...markup.matchAll(/role="region" tabindex="0" aria-label="([^"]+)"/g)].map(
-      ([, label]) => label,
-    );
-
-    expect(tables).toHaveLength(2);
-    expect(regions).toEqual([
-      "Bell Tower · B1F–1F wild Pokémon table; scroll horizontally",
-      "Bell Tower · 2F wild Pokémon table; scroll horizontally",
-    ]);
-    const firstHeading = markup.indexOf('<h3 class="encounter-table-heading">B1F–1F</h3>');
-    const secondHeading = markup.indexOf('<h3 class="encounter-table-heading">2F</h3>');
-    const firstTable = markup.indexOf('<table class="encounter-chart"');
-    const secondTable = markup.indexOf('<table class="encounter-chart"', firstTable + 1);
-
-    expect(firstHeading).toBeGreaterThanOrEqual(0);
-    expect(firstHeading).toBeLessThan(firstTable);
-    expect(secondHeading).toBeGreaterThan(firstTable);
-    expect(secondHeading).toBeLessThan(secondTable);
-    expect(tables[0]).not.toContain(">B1F–1F</th>");
-    expect(tables[0]).not.toContain('class="location-row"');
-    expect(tables[0]).toContain('aria-label="Bell Tower · B1F–1F wild Pokémon"');
-    expect(tables[0]).toContain("Aipom");
-    expect(tables[0]).not.toContain("Growlithe");
-    expect(tables[0]).toContain("Pokémon");
-    expect(tables[0]).toContain("Rate");
-    expect(tables[1]).toContain('aria-label="Bell Tower · 2F wild Pokémon"');
-    expect(tables[1]).toContain("Growlithe");
-    expect(tables[1]).not.toContain("Whiscash");
-  });
-});
-
-describe("empty encounter table sections", () => {
-  test("renders no placeholder section when every member lacks a listed table", () => {
-    const markup = renderToStaticMarkup(
-      <PageCharts
-        groups={groups}
-        page={page}
-        datasets={[dataset("sacred_gold"), dataset("storm_silver")]}
-      />,
-    );
-
-    expect(markup).toBe("");
-    expect(markup).not.toContain("No mapped encounter zones");
-    expect(markup).not.toContain("This section is not published");
-  });
-
-  test("omits a room when its members have no published encounter table", () => {
-    const noTableDetail: AreaDetail = {
-      ...swarmDetail,
-      area: {
-        ...swarmDetail.area,
-        encounter_source: { status: "no_table" },
-      },
-      encounters: null,
-      headbutt_encounters: null,
-    };
-    const markup = renderToStaticMarkup(
-      <PageCharts
-        groups={{
-          pageLevel: [],
-          sections: [
-            {
-              ...emptyFloor,
-              members: [
-                {
-                  key: "zone-7",
-                  entries: [{ dataset: dataset("sacred_gold"), detail: noTableDetail }],
-                },
-              ],
-            },
-          ],
-        }}
-        page={page}
-        datasets={[dataset("sacred_gold"), dataset("storm_silver")]}
-      />,
-    );
-
-    expect(markup).toBe("");
-    expect(markup).not.toContain("No standard wild encounter table");
-    expect(markup).not.toContain("1F");
-  });
-
-  test("Headbutt slot presence controls the fallback table independently of table data", () => {
-    const noTableDetail: AreaDetail = {
-      ...swarmDetail,
-      area: {
-        ...swarmDetail.area,
-        encounter_source: { status: "no_table" },
-      },
-      encounters: null,
-    };
-    const emptyHeadbutt = {
-      special_tree_location: null,
-      groups: [],
-    };
-    const details: readonly [string, AreaDetail, boolean][] = [
-      ["null Headbutt data", { ...noTableDetail, headbutt_encounters: null }, false],
-      [
-        "no Headbutt groups",
-        {
-          ...noTableDetail,
-          headbutt_encounters: { ...emptyHeadbutt, groups: [] },
-        },
-        false,
-      ],
-      [
-        "empty Headbutt group",
-        {
-          ...noTableDetail,
-          headbutt_encounters: {
-            ...emptyHeadbutt,
-            groups: [{ group: "a", slots: [] }],
-          },
-        },
-        false,
-      ],
-      [
-        "zero-rate Headbutt slot",
-        {
-          ...noTableDetail,
-          headbutt_encounters: {
-            ...emptyHeadbutt,
-            groups: [
-              {
-                group: "a",
-                slots: [
-                  {
-                    slot: 0,
-                    rate_bp: 0,
-                    species: { id: 190, name: "Aipom" },
-                    min_level: 10,
-                    max_level: 12,
-                  },
-                ],
-              },
-            ],
-          },
-        },
-        true,
-      ],
-    ];
-
-    for (const [name, detail, hasSlot] of details) {
-      const group: ZoneGroup = {
-        key: "zone-no-table",
-        entries: [{ dataset: dataset("sacred_gold"), detail }],
-      };
-      const markup = renderToStaticMarkup(
-        <PageCharts
-          groups={{ pageLevel: [group], sections: [] }}
-          page={page}
-          datasets={[dataset("sacred_gold")]}
-        />,
-      );
-
-      if (!hasSlot) {
-        expect(markup, name).toBe("");
-      } else {
-        expect(markup.match(/class="encounter-chart"/g), name).toHaveLength(1);
-        expect(markup, name).toContain("Group A");
-        expect(markup, name).toContain("Aipom");
-        expect(markup, name).toContain("0%");
-      }
-    }
-  });
-
-  test("ordinary slots do not imply Headbutt slots", () => {
-    const ordinaryOnly: AreaDetail = { ...swarmDetail, headbutt_encounters: null };
-
-    expect(hasHeadbuttEncounterSlots(ordinaryOnly)).toBe(false);
-    expect(hasEncounterSlots(ordinaryOnly)).toBe(true);
-  });
-});
-
-function rateMarkup(
-  cells: readonly { readonly time: TimeOfDay; readonly rateBp: number }[],
-  method = "grass",
-): string {
-  const detail: AreaDetail = {
-    ...swarmDetail,
-    encounters: {
-      slots: cells.map(({ time: time_of_day, rateBp: rate_bp }, slot) => ({
-        ...swarmSlot,
-        slot,
-        method,
-        time_of_day,
-        rate_bp,
-      })),
-    },
-    headbutt_encounters: null,
-  };
-  const group: ZoneGroup = {
-    key: "zone-split-time",
-    entries: [{ dataset: dataset("sacred_gold"), detail }],
-  };
-
-  return renderToStaticMarkup(
+type Entry = readonly [DatasetIdentity, AreaDetail];
+const render = (entries: readonly Entry[], timeView: EncounterTimeView = "compare") =>
+  renderToStaticMarkup(
     <PageCharts
-      groups={{ pageLevel: [group], sections: [] }}
-      page={page}
-      datasets={[dataset("sacred_gold")]}
+      groups={{ pageLevel: [zoneGroup("z", ...entries)], sections: [] }}
+      page={page()}
+      datasets={entries.map(([owner]) => owner)}
+      timeView={timeView}
     />,
   );
-}
+const published = (
+  slots: readonly EncounterSlot[],
+  trees: AreaDetail["headbutt_encounters"] = null,
+): Entry => [sg, detail(zone(1), slots, trees)];
+const row = (markup: string, name: string) =>
+  markup.split("<tr>").find((part) => part.includes(`>${name}</a>`)) ?? "";
+const rateCells = (markup: string) =>
+  Array.from(markup.matchAll(/<td class="rate-cell[^>]*>.*?<\/td>/g), ([cell]) => cell);
+const OVERLAY = "Partial replacement slot shares, not encounter frequency or per-rod probability.";
 
-describe("split-time rate rendering", () => {
-  test("collapses three equal present rates into one shared cell", () => {
-    const markup = rateMarkup([
-      { time: "morning", rateBp: 1000 },
-      { time: "day", rateBp: 1000 },
-      { time: "night", rateBp: 1000 },
-    ]);
-
-    expect(markup.match(/class="encounter-chart"/g)).toHaveLength(1);
-    expect(markup.match(/class="rate-cell all-day-rate" colSpan="3"/g)).toHaveLength(1);
-    expect(markup).toContain('aria-label="Morning, Day, Night: 10%"');
-    expect(markup).toContain(">10%</td>");
+test("a row links the species, marks each game, and labels method and levels", () => {
+  const swarm = slot({
+    method: "swarm",
+    species: species(122, 0, "Mr. Mime"),
+    min_level: 12,
+    max_level: 14,
   });
-
-  test("preserves zero as a present equal split rate", () => {
-    const markup = rateMarkup([
-      { time: "morning", rateBp: 0 },
-      { time: "day", rateBp: 0 },
-      { time: "night", rateBp: 0 },
-    ]);
-
-    expect(markup).toContain('aria-label="Morning, Day, Night: 0%"');
-    expect(markup).toMatch(/class="rate-cell all-day-rate" colSpan="3"[^>]*>0%<\/td>/);
-  });
-
-  test("keeps unequal split shares in canonical cells", () => {
-    const markup = rateMarkup([
-      { time: "morning", rateBp: 1000 },
-      { time: "day", rateBp: 2000 },
-      { time: "night", rateBp: 1000 },
-    ]);
-
-    expect(markup).toMatch(/class="rate-cell morning-rate"[^>]*>10%<\/td>/);
-    expect(markup).toMatch(/class="rate-cell day-rate"[^>]*>20%<\/td>/);
-    expect(markup).toMatch(/class="rate-cell night-rate"[^>]*>10%<\/td>/);
-    expect(markup.indexOf("morning-heading")).toBeLessThan(markup.indexOf("day-heading"));
-    expect(markup.indexOf("day-heading")).toBeLessThan(markup.indexOf("night-heading"));
-  });
-
-  test.each(["morning", "day", "night"])("keeps missing %s as an explicit zero cell", (missing) => {
-    const markup = rateMarkup(
-      (["morning", "day", "night"] as const)
-        .filter((time) => time !== missing)
-        .map((time) => ({ time, rateBp: 1000 })),
-    );
-    const label = missing.charAt(0).toUpperCase() + missing.slice(1);
-
-    expect(markup.match(/class="rate-cell (?:morning|day|night)-rate"/g)).toHaveLength(3);
-    const missingCell = markup.match(
-      new RegExp(
-        `<td class="rate-cell ${missing}-rate"[^>]*aria-label="${label}: 0%"[^>]*>0%</td>`,
-      ),
-    );
-    expect(missingCell).not.toBeNull();
-  });
-  test("preserves all-day rate cells", () => {
-    const allDay = rateMarkup([{ time: "all", rateBp: 1000 }]);
-
-    expect(allDay).toMatch(/class="rate-cell all-day-rate"[^>]*>10%<\/td>/);
-  });
-
-  test("retains overlay titles only on present split cells", () => {
-    const markup = rateMarkup(
+  const markup = render([
+    published(
       [
-        { time: "morning", rateBp: 1000 },
-        { time: "day", rateBp: 2000 },
+        swarm,
+        slot({ method: "meridian_sound", species: species(201, 1, "Unown") }),
+        slot({ method: "__proto__", species: species(150, 0, "Mewtwo") }),
       ],
+      headbutt("The hill trees.", ["a", "Aipom"], ["c", "Heracross"]),
+    ),
+    [ss, detail(zone(1), [swarm])],
+  ]);
+  const heading = (text: string, attributes = 'rowSpan="2"') =>
+    `<th scope="col" ${attributes}>${text}</th>`;
+  expect(markup).toContain(
+    [
+      `<tr>${heading("Pokémon")}${heading("Games", 'rowSpan="2" colSpan="2"')}${heading("Location")}`,
+      `${heading("Levels")}${heading("Rate", 'colSpan="3"')}</tr><tr>`,
+      ...["Morning", "Day", "Night"].map((time) =>
+        heading(time, `class="time-heading ${time.toLowerCase()}-heading"`),
+      ),
+    ].join(""),
+  );
+  const mime = row(markup, "Mr. Mime");
+  expect(mime).toContain('title="Sacred Gold: published encounter row">SG</td>');
+  expect(mime).toContain(
+    '<th scope="row" class="pokemon-cell"><img class="pokemon-sprite" src="/pokemon-sprites/bulbagarden/122MS3.png"',
+  );
+  expect(mime).toContain(
+    '<a href="https://bulbapedia.bulbagarden.net/wiki/Mr._Mime_(Pok%C3%A9mon)">',
+  );
+  expect(mime).toContain(
+    '<td class="game-cell storm_silver" aria-label="Storm Silver: published encounter row" title="Storm Silver: published encounter row">SS</td>',
+  );
+  expect(mime).toContain(
+    '<td class="location-cell">Swarm<br/><small>Ground</small></td><td class="levels-cell">12-14</td>',
+  );
+  const unown = row(markup, "Unown (Form 1)");
+  expect(unown).not.toContain("<img");
+  expect(unown).toContain(
+    '<td class="game-cell storm_silver inactive-game" aria-label="Storm Silver: no matching encounter row published" title="Storm Silver: no matching encounter row published">SS —</td>',
+  );
+  expect(unown).toContain('<td class="location-cell">Meridian Sound</td>');
+  expect(row(markup, "Mewtwo")).toContain('<td class="location-cell">__proto__</td>');
+  expect(row(markup, "Aipom")).toContain("Headbutt<br/><small>Group A</small>");
+  expect(row(markup, "Heracross")).toContain("Headbutt<br/><small>The hill trees.</small>");
+  expect(markup).toContain('<tfoot><tr><td colSpan="8">SG/SS: row published.');
+});
+
+describe("rate cells", () => {
+  const cell = (time: string, rate: string, title = "") =>
+    `<td class="rate-cell ${time}-rate" aria-label="${time.charAt(0).toUpperCase()}${time.slice(1)}: ${rate}"${title}>${rate}</td>`;
+  const span = (label: string, rate: string, title = "") =>
+    `<td class="rate-cell all-day-rate" colSpan="3" aria-label="${label}: ${rate}"${title}>${rate}</td>`;
+  const shared = (overlay = "") =>
+    ` title="${overlay}Same published share for Morning, Day, Night"`;
+  const overlay = ` title="${OVERLAY}"`;
+  const cases: readonly [
+    string,
+    string,
+    readonly [EncounterSlot["time_of_day"], number, number?][],
+    readonly string[],
+  ][] = [
+    [
+      "equal shares span the periods",
+      "grass",
+      [
+        ["morning", 1000],
+        ["day", 1000],
+        ["night", 1000],
+      ],
+      [span("Morning, Day, Night", "10%", shared())],
+    ],
+    [
+      "equal zeros are a share",
+      "grass",
+      [
+        ["morning", 0],
+        ["day", 0],
+        ["night", 0],
+      ],
+      [span("Morning, Day, Night", "0%", shared())],
+    ],
+    [
+      "an overlay's equal shares",
       "meridian_sound",
-    );
-    const cells = [
-      ...markup.matchAll(/<td class="rate-cell (?:morning|day|night)-rate"[^>]*>/g),
-    ].map(([cell]) => cell);
-
-    expect(cells).toHaveLength(3);
-    expect(cells[0]).toContain("Partial replacement slot shares");
-    expect(cells[1]).toContain("Partial replacement slot shares");
-    expect(cells[2]).not.toContain("title=");
+      [
+        ["morning", 1000],
+        ["day", 1000],
+        ["night", 1000],
+      ],
+      [span("Morning, Day, Night", "10%", shared(`${OVERLAY}; `))],
+    ],
+    [
+      "unequal and missing periods",
+      "swarm",
+      [
+        ["morning", 1250],
+        ["day", 2000],
+      ],
+      [cell("morning", "12.5%", overlay), cell("day", "20%", overlay), cell("night", "0%")],
+    ],
+    ["an all-day slot", "grass", [["all", 1000]], [span("All day", "10%")]],
+    [
+      "a shared row beside a split row",
+      "grass",
+      [
+        ["morning", 1000],
+        ["day", 1000],
+        ["night", 1000],
+        ["morning", 500, 26],
+      ],
+      [
+        span("Morning, Day, Night", "10%", shared()),
+        cell("morning", "5%"),
+        cell("day", "0%"),
+        cell("night", "0%"),
+      ],
+    ],
+  ];
+  test.each(cases)("%s", (_, method, shares, expected) => {
+    const markup = render([
+      published(
+        shares.map(([time_of_day, rate_bp, id = 25], index) =>
+          slot({ slot: index, method, time_of_day, rate_bp, species: species(id) }),
+        ),
+      ),
+    ]);
+    expect(rateCells(markup)).toEqual([...expected]);
+    expect(markup.includes("time-heading")).toBe(expected.length > 1);
   });
 });
 
-describe("encounter table header associations", () => {
-  test("single-room table scopes row and column headers", () => {
-    const section = { ...emptyFloor.section, area_ids: [7] };
-    const detail: AreaDetail = {
-      ...swarmDetail,
-      area: {
-        ...swarmDetail.area,
-        location_identity: { status: "mapped", page_id: page.page_id, section_ids: [1] },
-      },
-      encounters: {
-        slots: [
-          { ...soundSlot, time_of_day: "morning", rate_bp: 1000 },
-          { ...soundSlot, slot: 2, time_of_day: "day", rate_bp: 2000 },
-          { ...soundSlot, slot: 3, time_of_day: "night", rate_bp: 1000 },
-        ],
-      },
-      headbutt_encounters: null,
-    };
-    const member: ZoneGroup = {
-      key: "mapped-zone",
-      entries: [{ dataset: dataset("sacred_gold"), detail }],
-    };
-    const floor: SectionGroup = { ...emptyFloor, section, members: [member] };
-    const markup = renderToStaticMarkup(
-      <PageCharts
-        groups={{ pageLevel: [], sections: [floor] }}
-        page={{ ...page, area_ids: [7], sections: [section] }}
-        datasets={[dataset("sacred_gold")]}
-      />,
-    );
-    const rate = [...markup.matchAll(/<td class="rate-cell (?:morning|day|night)-rate"[^>]*>/g)]
-      .map(([cell]) => cell)
-      .find((cell) => cell.includes("Partial replacement slot shares"));
-    expect(rate).toBeDefined();
-    expect(markup).toContain('<th scope="row" class="pokemon-cell">');
-    expect(markup).toContain('<th scope="col" colSpan="3">Rate</th>');
-    expect(markup).toContain('<th scope="col" class="time-heading morning-heading">Morning</th>');
-    expect(markup).not.toContain('<h3 class="encounter-table-heading">1F</h3>');
-    expect(markup).not.toContain('class="location-row"');
-  });
-});
-
-describe("selected encounter time", () => {
-  function markupFor(
-    entries: ZoneGroup["entries"],
-    timeView: "morning" | "day" | "night" | "compare",
-  ): string {
-    return renderToStaticMarkup(
-      <PageCharts
-        groups={{ pageLevel: [{ key: "selected-time", entries }], sections: [] }}
-        page={page}
-        datasets={entries.map(({ dataset: owner }) => owner)}
-        timeView={timeView}
-      />,
-    );
-  }
-
-  function detailWith(slots: readonly EncounterSlot[]): AreaDetail {
-    return {
-      ...swarmDetail,
-      encounters: { slots },
-      headbutt_encounters: null,
-    };
-  }
-
-  test("pairs equal selected facts despite differences in another period", () => {
-    const day: EncounterSlot = { ...swarmSlot, method: "grass", time_of_day: "day", rate_bp: 2000 };
-    const night: EncounterSlot = {
-      ...day,
-      slot: 1,
-      time_of_day: "night",
-      min_level: 25,
-      max_level: 25,
-    };
-    const entries = [
-      { dataset: dataset("sacred_gold"), detail: detailWith([day, night]) },
-      { dataset: dataset("storm_silver"), detail: detailWith([day, { ...night, rate_bp: 3000 }]) },
+describe("a selected period", () => {
+  test("pairs hacks on the period's facts and keeps zero, all-day and Headbutt rows", () => {
+    const day = slot({ time_of_day: "day", rate_bp: 2000 });
+    const night = slot({ slot: 1, time_of_day: "night", min_level: 25, max_level: 25 });
+    const extra = [
+      slot({ time_of_day: "all", species: species(60) }),
+      slot({ time_of_day: "day", rate_bp: 0, species: species(61) }),
     ];
-    const selected = markupFor(entries, "day");
-    const comparison = markupFor(entries, "compare");
-    expect(selected.match(/class="pokemon-cell"/g)).toHaveLength(1);
-    expect(selected).toContain('class="game-cell sacred_gold"');
-    expect(selected).toContain('class="game-cell storm_silver"');
-    expect(selected).toMatch(/class="levels-cell"[^>]*>12-14<\/td>/);
-    expect(selected).toMatch(/class="rate-cell day-rate"[^>]*>20%<\/td>/);
-    expect(selected).not.toContain(">25</td>");
-    expect(comparison.match(/class="pokemon-cell"/g)).toHaveLength(3);
-    const selectedNight = markupFor(entries, "night");
-    expect(selectedNight.match(/class="pokemon-cell"/g)).toHaveLength(2);
-    expect(selectedNight).toMatch(/class="levels-cell"[^>]*>25<\/td>/);
-    expect(selectedNight).toMatch(/class="rate-cell night-rate"[^>]*>30%<\/td>/);
+    const entries: Entry[] = [
+      published([day, night, ...extra], headbutt(null, ["a", "Aipom"])),
+      [ss, detail(zone(1), [day, { ...night, rate_bp: 3000 }])],
+    ];
+    const selected = render(entries, "day");
+    expect(selected).toContain('<th scope="col" colSpan="1">Day rate</th>');
+    expect(selected.match(/class="pokemon-cell"/g)).toHaveLength(4);
+    expect(selected).not.toContain("feedback-row");
+    expect(row(selected, "Pikachu")).toContain(">SS</td>");
+    expect(rateCells(selected)).toEqual([
+      '<td class="rate-cell day-rate" aria-label="Day: 20%">20%</td>',
+      '<td class="rate-cell day-rate" aria-label="Day: 0%">0%</td>',
+      '<td class="rate-cell all-day-rate" colSpan="1" aria-label="All day: 10%">10%<br/><small>All day</small></td>',
+      '<td class="rate-cell all-day-rate" colSpan="1" aria-label="All day: 50%">50%<br/><small>All day</small></td>',
+    ]);
+    expect(render(entries, "night").match(/class="pokemon-cell"/g)).toHaveLength(4);
+    expect(render(entries).match(/class="pokemon-cell"/g)).toHaveLength(6);
   });
 
-  test("excludes absent periods but keeps zero, all-day and Headbutt facts", () => {
-    const detail: AreaDetail = {
-      ...swarmDetail,
-      encounters: {
-        slots: [
-          swarmSlot,
-          { ...soundSlot, time_of_day: "day", rate_bp: 0 },
-          { ...soundSlot, slot: 2, species: { ...soundSlot.species, id: 60, name: "Poliwag" } },
+  test("a period without rows says so instead of inventing zero rows", () => {
+    const entries = [published([slot()])];
+    const markup = render(entries, "night");
+    expect(markup).not.toContain("pokemon-cell");
+    expect(markup).toContain(
+      '<tr class="feedback-row"><td colSpan="6">No encounter rows published for Night.</td></tr>',
+    );
+    expect(rateCells(render(entries, "morning"))).toEqual([
+      '<td class="rate-cell morning-rate" aria-label="Morning: 10%">10%</td>',
+    ]);
+  });
+});
+
+test("a page renders one headed table per floor range and nothing without content", () => {
+  const floor = (leaf: string, ...members: AreaDetail[]) =>
+    sectionGroup(["Bell Tower", leaf], ...members);
+  const markup = renderToStaticMarkup(
+    <PageCharts
+      groups={{
+        pageLevel: [],
+        sections: [
+          floor("1F", detail(zone(11))),
+          floor("2F", detail(zone(12)), detail(zone(13), [slot({ rate_bp: 2500 })])),
         ],
-      },
-    };
-    const markup = markupFor([{ dataset: dataset("sacred_gold"), detail }], "day");
-    expect(markup).not.toContain("Whiscash");
-    expect(markup).toContain("Growlithe");
-    expect(markup).toMatch(/class="rate-cell day-rate"[^>]*>0%<\/td>/);
-    expect(markup).toContain("Poliwag");
-    expect(markup).toMatch(/class="rate-cell all-day-rate"[^>]*>20%<br\/><small>All day<\/small>/);
-    expect(markup).toContain("Aipom");
-    expect(markup).toMatch(/class="rate-cell all-day-rate"[^>]*>50%<br\/><small>All day<\/small>/);
-  });
+      }}
+      page={page({ canonical_title: "Bell Tower" })}
+      datasets={[sg]}
+    />,
+  );
+  const table = (floor: string) =>
+    `<h3 class="encounter-table-heading">${floor}</h3><div class="table-scroll" role="region" tabindex="0" aria-label="Bell Tower · ${floor} wild Pokémon table; scroll horizontally"><table class="encounter-chart" aria-label="Bell Tower · ${floor} wild Pokémon">`;
+  expect(markup).toStartWith(table("1F"));
+  expect(markup).toContain(table("2F"));
+  expect(markup).not.toContain(
+    '<tr class="location-row"><th scope="rowgroup" colSpan="8">Zones 11',
+  );
+  for (const id of [12, 13]) {
+    expect(markup).toContain(
+      `<tr class="location-row"><th scope="rowgroup" colSpan="8">Zones ${id}</th></tr>`,
+    );
+  }
+  expect(render([[sg, detail(zone(1, { encounter_source: { status: "no_table" } }), null)]])).toBe(
+    "",
+  );
+});
 
-  test("reports a filtered-empty view without inventing zero-rate species rows", () => {
-    const entries = [{ dataset: dataset("sacred_gold"), detail: detailWith([swarmSlot]) }];
-    const markup = markupFor(entries, "night");
-    expect(markup).not.toContain("Whiscash");
-    expect(markup).not.toContain('class="pokemon-cell"');
-    expect(markup).toContain("No encounter rows published for Night.");
-    expect(markupFor(entries, "morning")).toMatch(/class="rate-cell morning-rate"[^>]*>40%<\/td>/);
-  });
+test("a raw zone shows its feedback, then its table only when it has slots", () => {
+  const charts = (...entries: Entry[]) =>
+    renderToStaticMarkup(
+      <MemberCharts group={zoneGroup("z", ...entries)} label="Lake" datasets={[sg, ss]} />,
+    );
+  const empty =
+    '<p class="empty-state">Lake · Sacred Gold: Published encounter table is empty.</p>';
+  expect(charts([sg, detail(zone(1), [])], [ss, detail(zone(1))])).toStartWith(
+    `<div class="zone-detail">${empty}<div class="table-scroll"`,
+  );
+  expect(charts([sg, detail(zone(1), [])])).toBe(
+    `<div class="zone-detail">${empty}<p class="empty-state">Lake · Storm Silver: This zone is not published for this place in the selected dataset.</p></div>`,
+  );
 });
