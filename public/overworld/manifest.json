@@ -6,7 +6,7 @@
       "name": "render_gl (OpenGL 3.3 via moderngl, EGL)",
       "moderngl": "5.13.0",
       "glRenderer": "NVIDIA GeForce RTX 4070/PCIe/SSE2",
-      "glVersion": "3.3.0 NVIDIA 595.91.07",
+      "glVersion": "3.3.0 NVIDIA 595.99.02",
       "sampling": "single pixel-centred sample; nearest textures; no film filter"
     },
     "pythonDependencies": ["ndspy==4.2.0", "Pillow==11.3.0", "numpy==2.5.3", "moderngl==5.13.0"],
@@ -45,13 +45,28 @@
     "pitchDegrees": 48.680419921875,
     "source": "ROM overlay 1 +0x20B78 (angle -0x229e); pokemon_gs src/field/field_camera.dat preset 0",
     "projectionFormula": "y_px = Z_world*sin(p) - groundY*cos(p) + yOffset",
-    "yOffset": 86.67675113677979,
+    "yOffset": -241.32324886322021,
     "imageXFormula": "x_px = X_world + xOffset",
-    "xOffset": 0,
+    "xOffset": -800,
     "pitchRadians": 0.8496336088901595,
     "heightUnits": "groundY is map-model world Z in world units; matrix height byte * 8 world units per level",
     "groundYMethod": "Area-weighted mode of world Z quantized to 0.01 over map-model faces with transformed world normal z > 0.9; water surfaces count as ground",
-    "regionCornerMethod": "Presentation only: mean groundY of incident eligible region cells at each matrix corner; shared corners projected and rounded once; boundaries traced in matrix coordinates before projection"
+    "regionCornerMethod": "Presentation only: mean groundY of incident eligible region cells at each matrix corner; shared corners projected and rounded once; boundaries traced in matrix coordinates before projection",
+    "viewMask": {
+      "camera": "perspective, following the player: pokeheartgold src/camera.c, field camera preset 0",
+      "source": "ROM overlay 1 +0x20B78: distance 0x29AEC1, perspective angle 0x5C1 (half the vertical field of view), near 150, far 1200; Camera_InitInternal aspect 4:3",
+      "distance": 666.922119140625,
+      "halfWidth": 126.4204109476008,
+      "halfHeight": 94.81530821070061,
+      "near": 150.0,
+      "far": 1200.0,
+      "standingPositions": "tile centres with attribute bit 15 clear, at every BDHC plate height under the centre; plate-less tiles at the heights within 20 of 0 on plated neighbours of their plate-less region",
+      "targetRuns": 14491,
+      "unreachablePlatelessTiles": 27,
+      "method": "pixel kept when its rendered opaque depth reaches the least depth any standing position's frustum requires, bounded below per 8-pixel block; others are background, and the image is cropped to the rest",
+      "uncroppedSize": [24064, 6620],
+      "cropBox": [800, 328, 23264, 6312]
+    }
   },
   "excludedZones": [
     {
@@ -291,8 +306,8 @@
     }
   ],
   "files": {
-    "count": 3290,
-    "sha256": "55cc95ec97959fcab037d69ddf19888388dada2336a8332043184370177701cc",
+    "count": 2824,
+    "sha256": "57eef02c52922a1061f64c1971629ef0ecd4652dd77f0d68d7caf6c2b07f9ccb",
     "method": "SHA-256 of the sha256sum lines of every published file, sorted by repository path"
   }
 }

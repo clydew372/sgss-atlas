@@ -24,6 +24,7 @@ import numpy as np
 from PIL import Image
 
 import scene_geometry as sg
+import view_mask
 
 CHUNK_SIZE = 2048
 BACKGROUND_SRGB8 = (31, 35, 40)
@@ -348,6 +349,7 @@ class Renderer:
         _uniform(scene, "screen_up").value = (0.0, float(np.float32(sg.SINE)), float(np.float32(sg.COSINE)))
         _uniform(scene, "view_direction").value = (0.0, float(np.float32(sg.COSINE)), float(np.float32(-sg.SINE)))
         _uniform(scene, "depth_range").value = packed.depth_range
+        self.depth_range = packed.depth_range
         self.chunk_origin = _uniform(scene, "chunk_origin")
         self.blended_pass = _uniform(scene, "blended_pass")
 
@@ -361,8 +363,9 @@ class Renderer:
             "sampling": "single pixel-centred sample; nearest textures; no film filter",
         }
 
-    def render_chunk(self, left: int, top: int) -> np.ndarray:
-        """Scene colour as raw half-float bits (uint16), rows bottom-up as GL stores them."""
+    def render_chunk(self, left: int, top: int) -> tuple[np.ndarray, np.ndarray]:
+        """Scene colour as raw half-float bits (uint16), rows bottom-up as GL stores them, and the opaque surface's view
+        depth in world units, rows top-down; pixels with no opaque surface hold the far end of the depth range."""
         ctx = self.ctx
         self.chunk_origin.value = (float(left), float(np.float64(self.y_offset) - top))
         self.atlas.use(0)
@@ -384,7 +387,11 @@ class Renderer:
             ctx.disable(moderngl.BLEND)
             self.scene_fbo.depth_mask = True
         ctx.disable(moderngl.DEPTH_TEST)
-        return np.frombuffer(self.combined.read(alignment=1), dtype=np.uint16).reshape(CHUNK_SIZE, CHUNK_SIZE, 4)
+        colour = np.frombuffer(self.combined.read(alignment=1), dtype=np.uint16).reshape(CHUNK_SIZE, CHUNK_SIZE, 4)
+        # The vertex shader maps depth_range linearly onto window depth 0..1.
+        window_depth = np.frombuffer(self.depth.read(alignment=1), dtype=np.float32).reshape(CHUNK_SIZE, CHUNK_SIZE)[::-1]
+        near, far = self.depth_range
+        return colour, near + window_depth.astype(np.float64) * (far - near)
 
     def release(self) -> None:
         self.ctx.release()
@@ -413,19 +420,34 @@ def display_bytes(scene_bits: np.ndarray, table: np.ndarray, dither: np.ndarray)
 
 
 def render_composite(
-    instances: list[sg.Instance], models: dict[Path, sg.Model], layout: sg.Layout, padded_size: tuple[int, int]
-) -> tuple[np.ndarray, dict[str, str]]:
-    """The full composite, padded with the background colour to `padded_size` (width, height), and renderer identity."""
+    instances: list[sg.Instance],
+    models: dict[Path, sg.Model],
+    layout: sg.Layout,
+    padded_size: tuple[int, int],
+    depth_thresholds: np.ndarray,
+) -> tuple[np.ndarray, dict[str, str], tuple[int, int, int, int]]:
+    """The full composite, padded with the background colour to `padded_size` (width, height), renderer identity, and
+    the (left, top, right, bottom) box around every visible pixel.
+
+    Pixels the field camera can never show (view_mask.visible_pixels over `depth_thresholds`) are background.
+    """
     width, height = padded_size
     composite = np.empty((height, width, 3), np.uint8)
     composite[:, :] = BACKGROUND_SRGB8
     dither = dither_offsets(CHUNK_SIZE, CHUNK_SIZE)
     table = display_table()
 
-    def place(left: int, top: int, scene_bits: np.ndarray) -> None:
+    def place(left: int, top: int, chunk: tuple[np.ndarray, np.ndarray]) -> tuple[int, int, int, int] | None:
+        scene_bits, depth = chunk
         h = min(CHUNK_SIZE, layout.image_height - top)
         w = min(CHUNK_SIZE, layout.image_width - left)
-        composite[top : top + h, left : left + w] = display_bytes(scene_bits, table, dither)[:h, :w]
+        visible = view_mask.visible_pixels(depth_thresholds, depth[:h, :w], left, top)
+        target = composite[top : top + h, left : left + w]
+        np.copyto(target, display_bytes(scene_bits, table, dither)[:h, :w], where=visible[:, :, None])
+        rows, columns = np.flatnonzero(visible.any(axis=1)), np.flatnonzero(visible.any(axis=0))
+        if len(rows):
+            return (left + int(columns[0]), top + int(rows[0]), left + int(columns[-1]) + 1, top + int(rows[-1]) + 1)
+        return None
 
     renderer = Renderer(instances, models, layout.y_offset)
     try:
@@ -436,9 +458,11 @@ def render_composite(
                 for top in range(0, layout.image_height, CHUNK_SIZE)
                 for left in range(0, layout.image_width, CHUNK_SIZE)
             ]
-            for future in pending:
-                future.result()
+            boxes = [box for future in pending if (box := future.result()) is not None]
         identity = renderer.identity()
     finally:
         renderer.release()
-    return composite, identity
+    if not boxes:
+        raise ValueError("the field camera can show no rendered pixel")
+    lefts, tops, rights, bottoms = zip(*boxes, strict=True)
+    return composite, identity, (min(lefts), min(tops), max(rights), max(bottoms))

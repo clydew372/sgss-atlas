@@ -4,6 +4,10 @@ User-visible changes, newest first. Commit messages hold the detailed evidence.
 
 ## 2026-11
 
+* **Overworld map:** only what the game's camera can show from somewhere the
+  player can stand is drawn. Torn map edges and backfaces past the playable
+  areas are background, and the map is cropped to 22528 × 6016 from
+  24064 × 6656.
 * Atlas builds from a fresh clone: the `sgss-data` dataset crate is vendored
   under `vendor/sgss-data` (d25) instead of read from a sibling checkout.
 * Every task runs through `bun run`, the same on Linux, macOS and Windows;

@@ -25,6 +25,7 @@ from PIL import Image, ImageDraw, ImageFont
 import extract
 import render_gl
 import scene_geometry
+import view_mask
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL_DIR = Path(__file__).resolve().parent
@@ -174,28 +175,40 @@ def convert_assets(work: Path, apicula: str) -> None:
 
 
 def render(work: Path, regions_path: Path, max_zoom: int) -> tuple[np.ndarray, int, dict]:
-    """Lay out and render the scene, returning the padded composite and unpadded height.
+    """Lay out, render and crop the scene, returning the padded composite and unpadded height.
 
-    The laid-out regions, with their cells and the camera for the manifest, stay in `work`; the map gets only image size and
-    outlines.
+    Pixels the field camera never shows are background, and the image is cropped to the box around the rest. The laid-out
+    regions, with their cells and the camera for the manifest, stay in `work`; the map gets only image size and outlines.
     """
     scene = json.loads((work / "scene.json").read_text())
     instances = scene_geometry.scene_instances(scene)
     models = {path: scene_geometry.load_model(path) for path in sorted({instance.model for instance in instances})}
-    layout = scene_geometry.image_layout(instances, models, scene["matrix"]["width"])
+    full = scene_geometry.image_layout(instances, models, scene["matrix"]["width"])
     ground_by_cell = {
         instance.cell: scene_geometry.ground_height(models[instance.model], instance.offset) for instance in instances if instance.is_map
     }
-    regions = json.loads((work / "regions.json").read_text())
-    scene_geometry.apply_layout(regions, layout, ground_by_cell)
+    standing = json.loads((work / "standing-positions.json").read_text())
+    targets = view_mask.camera_targets([tuple(position) for position in standing["positions"]], full.y_offset, full.x_offset)
+    thresholds = view_mask.depth_thresholds(targets, full.image_width, full.image_height)
+    rendered, renderer_identity, visible_box = render_gl.render_composite(
+        instances, models, full, (full.image_width, full.image_height), thresholds
+    )
+    layout = full.cropped(*visible_box)
     # Pad right and bottom to a multiple of 2^maxZoom so every pyramid level stays registered.
     alignment = 1 << max_zoom
     padded = ((layout.image_width + alignment - 1) // alignment * alignment, (layout.image_height + alignment - 1) // alignment * alignment)
+    composite = np.empty((padded[1], padded[0], 3), np.uint8)
+    composite[:, :] = render_gl.BACKGROUND_SRGB8
+    left, top, right, bottom = visible_box
+    composite[: layout.image_height, : layout.image_width] = rendered[top:bottom, left:right]
+    del rendered
+    regions = json.loads((work / "regions.json").read_text())
+    scene_geometry.apply_layout(regions, layout, ground_by_cell)
+    regions["camera"]["viewMask"] = view_mask.metadata(full, visible_box, targets, standing["unreachablePlatelessTiles"])
     regions["image"].update({"width": padded[0], "height": padded[1]})
     (work / "regions.json").write_text(json.dumps(regions, indent=2) + "\n")
     outlines = [{"areaId": region["areaId"], "polygons": region["polygons"]} for region in regions["regions"]]
     regions_path.write_text(pretty_json({"image": regions["image"], "regions": outlines}))
-    composite, renderer_identity = render_gl.render_composite(instances, models, layout, padded)
     return composite, layout.image_height, renderer_identity
 
 

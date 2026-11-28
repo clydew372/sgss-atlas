@@ -303,6 +303,13 @@ class Layout:
     image_width: int
     image_height: int
     y_offset: float
+    x_offset: int = 0
+
+    def cropped(self, left: int, top: int, right: int, bottom: int) -> Layout:
+        """The layout of the image's [left, right) x [top, bottom) pixels."""
+        if not (0 <= left < right <= self.image_width and 0 <= top < bottom <= self.image_height):
+            raise ValueError(f"crop ({left}, {top})-({right}, {bottom}) is empty or outside {self.image_width} x {self.image_height}")
+        return Layout(right - left, bottom - top, self.y_offset - top, self.x_offset - left)
 
 
 def image_layout(instances: list[Instance], models: dict[Path, Model], matrix_width: int) -> Layout:
@@ -346,7 +353,7 @@ def ground_height(model: Model, offset: np.ndarray) -> float:
     return max(area_by_height, key=area_by_height.__getitem__)
 
 
-def projected_corners(cells: list[dict], y_offset: float) -> dict[tuple[int, int], tuple[int, int]]:
+def projected_corners(cells: list[dict], y_offset: float, x_offset: int) -> dict[tuple[int, int], tuple[int, int]]:
     """One presentation vertex per matrix corner, averaged over incident eligible cells.
 
     groundY remains the extracted map-model measurement; its corner mean is a
@@ -358,7 +365,7 @@ def projected_corners(cells: list[dict], y_offset: float) -> dict[tuple[int, int
         for corner in ((x, z), (x + 1, z), (x + 1, z + 1), (x, z + 1)):
             heights.setdefault(corner, []).append(cell["groundY"])
     return {
-        (x, z): (x * CELL_SIZE, round(z * CELL_SIZE * SINE - math.fsum(values) / len(values) * COSINE + y_offset))
+        (x, z): (x * CELL_SIZE + x_offset, round(z * CELL_SIZE * SINE - math.fsum(values) / len(values) * COSINE + y_offset))
         for (x, z), values in sorted(heights.items())
     }
 
@@ -437,13 +444,13 @@ def _passes_straight_through(a: tuple[int, int], b: tuple[int, int], c: tuple[in
     return ab[0] * bc[1] == ab[1] * bc[0] and ab[0] * bc[0] + ab[1] * bc[1] > 0
 
 
-def _projection_metadata(y_offset: float) -> dict:
+def _projection_metadata(y_offset: float, x_offset: int) -> dict:
     # Key order is part of regions.json's bytes.
     return {
         "projectionFormula": "y_px = Z_world*sin(p) - groundY*cos(p) + yOffset",
         "yOffset": y_offset,
         "imageXFormula": "x_px = X_world + xOffset",
-        "xOffset": 0,
+        "xOffset": x_offset,
         "pitchRadians": PITCH,
         "heightUnits": "groundY is map-model world Z in world units; matrix height byte * 8 world units per level",
         "groundYMethod": (
@@ -458,11 +465,11 @@ def apply_layout(regions: dict, layout: Layout, ground_by_cell: dict[tuple[int, 
     for region in regions["regions"]:
         for cell in region["cells"]:
             cell["groundY"] = ground_by_cell[(cell["x"], cell["z"])]
-    regions["camera"].update(_projection_metadata(layout.y_offset))
+    regions["camera"].update(_projection_metadata(layout.y_offset, layout.x_offset))
     regions["camera"]["regionCornerMethod"] = (
         "Presentation only: mean groundY of incident eligible region cells at each matrix corner; "
         "shared corners projected and rounded once; boundaries traced in matrix coordinates before projection"
     )
-    corners = projected_corners([cell for region in regions["regions"] for cell in region["cells"]], layout.y_offset)
+    corners = projected_corners([cell for region in regions["regions"] for cell in region["cells"]], layout.y_offset, layout.x_offset)
     for region in regions["regions"]:
         region["polygons"] = rectangle_outlines(region["cells"], corners)

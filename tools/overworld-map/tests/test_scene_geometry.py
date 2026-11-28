@@ -64,7 +64,7 @@ class RectangleOutlinesTest(unittest.TestCase):
         for name, points, ground, rings in OUTLINE_CASES:
             with self.subTest(name):
                 cells = [{"x": x, "z": z, "groundY": ground.get((x, z), 0.0)} for x, z in points]
-                corners = sg.projected_corners(cells, 100.0)
+                corners = sg.projected_corners(cells, 100.0, 0)
                 self.assertEqual(sg.rectangle_outlines(cells, corners), [[list(corners[point]) for point in ring] for ring in rings])
 
     def test_neighbor_regions_share_the_exact_projected_border(self):

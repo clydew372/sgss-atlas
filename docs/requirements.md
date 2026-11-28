@@ -126,6 +126,8 @@ never renders.
 ### Regions
 
 One pan-and-zoom map shows Johto and Kanto, rendered from the game's map data.
+It shows only what the game's camera can show from somewhere the player can
+stand; the rest is background, and the image is cropped to what remains.
 The regions are exactly the non-placeholder matrix-0 zones whose map type is
 town or road. Interiors, caves, gates and other matrices aren't regions. There
 are no item, trainer, NPC or entrance markers. A region takes its label and
@@ -214,3 +216,4 @@ unit tests supplement that observation and don't replace it.
 | AC-13 | Header and detail content follow the layout rules, with no duplicated status text. | Desktop and 320 px screenshots. |
 | AC-14 | One outline per connected region; neighbors' shared borders trace the same projected line; cell membership, `groundY`, provenance and tiles are unchanged. | Geometry regression tests; regeneration diff. |
 | AC-15 | Native tiles are pixel-exact, close-ups to 400% stay sharp, and distant views use reduced tiles. | Encoding regression test; tile requests. |
+| AC-16 | Every pixel the field camera can show from a standing position is kept; pixels no position's view reaches are background; the image is cropped to the kept pixels. | Floor and view-mask regression tests; manifest `camera.viewMask`; inspection of the whole map. |

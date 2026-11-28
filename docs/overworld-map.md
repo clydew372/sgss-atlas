@@ -12,7 +12,9 @@ and the importer never open one. The builder runs in three stages.
 
 1. **Extract.** `extract.py` reads both ROMs and stops unless their map and
    field archives and ARM9 zone tables are byte-identical, so one render
-   serves both hacks.
+   serves both hacks. It also stops unless every matrix-0 zone uses field
+   camera preset 0, and `floor.py` lists where the player can stand (see
+   [View mask](#view-mask)).
 2. **Assemble.** `scene_geometry.py` loads the matrix-0 maps and placed
    buildings as glTF, converted by apicula. When a building model is missing,
    it substitutes the game's fallback model. The wind billboard is left out.
@@ -22,8 +24,10 @@ and the importer never open one. The builder runs in three stages.
    and nearest-texel lookup. Ground texture scrolling and texture animation
    are frozen at frame 27. That frame was chosen by eye to match
    Bulbagarden's Cherrygrove City screenshot; it isn't a game constant.
+   Pixels the game's camera can never show become background, and the image
+   is cropped to the rest.
 
-The output is a 24064 × 6656 image cut into 256 × 256 XYZ tiles:
+The output is a 22528 × 6016 image cut into 256 × 256 XYZ tiles:
 
 * `public/overworld/` holds the tiles. Native zoom 7 is lossless WebP, and
   zoom levels 0 to 6 are box-downsampled lossy WebP.
@@ -37,6 +41,37 @@ Pixels depend on the GPU and driver; one machine rebuilds byte-identically.
 Region cells, with their matrix position, map member and `groundY`, stay in
 the ignored `tools/overworld-map/build/regions.json`. The hashed ROMs
 regenerate them.
+
+## View mask
+
+The render shows the whole matrix, including map edges and backfaces no
+player ever sees. The game's field camera follows the player at a fixed
+distance with a 4:3 perspective view (field camera preset 0 at ROM overlay 1
++0x20B78: distance 0x29AEC1, half vertical angle 0x5C1, near 150, far 1200).
+Its axis is the render's view axis, so from the player at image point
+(xT, yT) and depth dT, a pixel at (x, y) whose opaque surface has depth d is
+shown when |x − xT| and |y − yT| are within w × 126.42 / 666.92 and
+w × 94.82 / 666.92, and w = d − dT + 666.92 is at least 150. In the player's
+plane that is 253 × 190 world units, about one per screen pixel.
+
+The player can stand at the centre of every tile whose attribute bit 15 is
+clear, at the height of each BDHC floor plate under that centre, as the
+field code reads them (`GetHitAttr`, `GetHeightForBlock`). On a tile with no
+plate the height lookup fails and the player keeps their height, which the
+step check only allows within 20 of 0, so a plate-less region takes the
+heights of plated neighbours in that range. Of the 98119 standing positions,
+none lie in filler cells; 27 plate-less tiles have no such neighbour and are
+left out.
+
+`view_mask.py` merges the positions into runs along each image row and keeps,
+for every 8 × 8 pixel block, the least depth any position needs there. The
+renderer reads back its depth buffer and keeps a pixel when its depth reaches
+its block's threshold. Every simplification keeps more than the camera shows,
+never less: whole blocks, every plate height a tile has, any far-plane
+clipping and any occlusion are all treated as visible. Occlusion matters at
+cliffs, where a far, lower surface can pass while a nearer, higher one
+beside it doesn't. The camera model, the target runs and the crop box are in
+the manifest's `camera.viewMask`; the crop shifts `xOffset` and `yOffset`.
 
 ## Regions
 
@@ -91,7 +126,9 @@ for an uncluttered map; the menu, datatips and the selection outline remain.
 
 ## Tests
 
-Extraction and geometry unit tests in `tools/overworld-map/tests/` use small
-fixtures instead of ROMs. `bun run check:assets` verifies committed bytes
+Extraction, floor, view-mask and geometry unit tests in
+`tools/overworld-map/tests/` use small fixtures instead of ROMs. The view-mask
+thresholds are checked against a per-pixel evaluation of the frustum
+inequalities. `bun run check:assets` verifies committed bytes
 against the manifest. Browser behavior is checked against the served location
 index without rebuilding assets.
