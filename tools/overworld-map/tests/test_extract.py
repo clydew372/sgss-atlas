@@ -54,7 +54,9 @@ def world(work, members, area_data_ids, area_animations=(0,)):
         ex.GROUND_ANIMATION_PATH: [b"animation0", b"animation1"],
         ex.TEXTURE_TRANSFER_PATH: [struct.pack("<I", 0)],
     }
-    records = [{"areaId": area_id, "areaDataId": 0, "matrixId": 0, "mapType": "road", "mapTypeId": 2} for area_id in range(6)]
+    records = [
+        {"areaId": area_id, "areaDataId": 0, "matrixId": 0, "mapType": "road", "mapTypeId": 2, "cameraType": 0} for area_id in range(6)
+    ]
     for zone_id, area_data_id in zip(zones, area_data_ids, strict=True):
         records[zone_id]["areaDataId"] = area_data_id
     roms = []
@@ -96,6 +98,14 @@ class BinaryLayoutTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "rotation is non-zero"):
             ex.read_land(land(7, rotation_x=1))
 
+    def test_zone_record_flags_hold_map_type_then_camera_type(self):
+        # regionNo 1, weather 0x7f, map type 2 and camera type 0x3f, then a set bit 18 (followMode).
+        flags = 1 | 0x7F << 1 | 2 << ex.MAPTYPE_SHIFT | 0x3F << ex.CAMERA_TYPE_SHIFT | 1 << 18
+        arm9 = bytes(ex.ZONE_RECORD_BYTES * ex.ZONE_COUNT)
+        arm9 = arm9[:20] + struct.pack("<I", flags) + arm9[24:]
+        record = ex.zone_records(arm9, 0)[0]
+        self.assertEqual((record["mapTypeId"], record["cameraType"]), (2, 0x3F))
+
     def test_transfer_advances_before_selecting_and_wraps_on_the_frame_boundaries(self):
         table = [(11, 2), (22, 3)]
         self.assertEqual([ex.transfer_pattern(table, frame) for frame in (0, 2, 3, 5, 6, 8)], [None, None, 22, 22, 11, 22])
@@ -120,6 +130,15 @@ class RegionClassificationTest(unittest.TestCase):
         self.assertEqual(excluded[3], "zone table matrix id is 1, not 0")
         self.assertEqual(excluded[4], "zone table map type is cave (3), not TOWN/ROAD")
         self.assertEqual(excluded[5], "no cells in matrix 0")
+
+
+class DefaultCameraTest(unittest.TestCase):
+    def test_only_placed_zones_must_use_camera_preset_0(self):
+        records = [{"cameraType": camera_type} for camera_type in (0, 4, 0, 1)]
+        ex.require_default_camera(records, {0, 2})
+        ex.require_default_camera(records, set())
+        with self.assertRaisesRegex(ValueError, r"zones \[1, 3\] use a field camera other than preset 0"):
+            ex.require_default_camera(records, {0, 1, 2, 3})
 
 
 class RomParityTest(unittest.TestCase):

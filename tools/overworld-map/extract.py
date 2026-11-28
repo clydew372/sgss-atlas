@@ -83,6 +83,11 @@ TRANSFER_END_CODE = 0xFF
 MAPTYPE_SHIFT = 8
 MAPTYPE_MASK = 0xF
 MAPTYPE_NAMES = {0: "nowhere", 1: "town", 2: "road", 3: "cave", 4: "room", 5: "pokecen", 6: "underground"}
+# MapHeader.cameraType (pokeheartgold include/map_header.h): six bits after the map type.
+CAMERA_TYPE_SHIFT = 12
+CAMERA_TYPE_MASK = 0x3F
+# The field camera preset whose pitch, distance and field of view the render and its view mask assume.
+DEFAULT_CAMERA_TYPE = 0
 
 
 def u16(data: bytes, offset: int) -> int:
@@ -121,7 +126,8 @@ def zone_records(arm9: bytes, offset: int) -> list[dict]:
     records = []
     for area_id in range(ZONE_COUNT):
         base = offset + area_id * ZONE_RECORD_BYTES
-        map_type_id = (u32(arm9, base + 20) >> MAPTYPE_SHIFT) & MAPTYPE_MASK
+        flags = u32(arm9, base + 20)
+        map_type_id = (flags >> MAPTYPE_SHIFT) & MAPTYPE_MASK
         records.append(
             {
                 "areaId": area_id,
@@ -129,9 +135,17 @@ def zone_records(arm9: bytes, offset: int) -> list[dict]:
                 "matrixId": u16(arm9, base + 4),
                 "mapTypeId": map_type_id,
                 "mapType": MAPTYPE_NAMES.get(map_type_id, "unknown"),
+                "cameraType": (flags >> CAMERA_TYPE_SHIFT) & CAMERA_TYPE_MASK,
             }
         )
     return records
+
+
+def require_default_camera(records: list[dict], placed_zones: set[int]) -> None:
+    """Fail unless every zone placed in matrix 0 views the field through camera preset 0."""
+    other = sorted(zone_id for zone_id in placed_zones if records[zone_id]["cameraType"] != DEFAULT_CAMERA_TYPE)
+    if other:
+        raise ValueError(f"matrix-0 zones {other} use a field camera other than preset {DEFAULT_CAMERA_TYPE}")
 
 
 def sha1_file(path: Path) -> str:
@@ -734,6 +748,7 @@ def run_extraction(sacred_gold: Path, storm_silver: Path, work: Path, max_native
     inputs = load_and_verify_roms(sacred_gold, storm_silver)
     matrix = read_matrix_inputs(inputs)
     animation = prepare_animation_inputs(inputs, matrix, work)
+    require_default_camera(inputs.records, matrix.placed_zones)
     cells = extract_matrix_cells(inputs, matrix, animation, work)
     regions, excluded = classify_regions(cells.scene_cells, inputs.records, matrix.placed_zones)
     write_scene_json(work, matrix, cells, animation)
