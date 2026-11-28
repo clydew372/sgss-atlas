@@ -12,6 +12,8 @@ from ndspy.codeCompression import decompress
 from ndspy.narc import NARC
 from ndspy.rom import NintendoDSRom
 
+import floor
+
 ZONE_COUNT = 540
 ZONE_RECORD_BYTES = 24
 MATRIX_PATH = "a/0/4/1"
@@ -189,22 +191,39 @@ def write_member(directory: Path, member_id: int, data: bytes, suffix: str) -> s
     return str(path)
 
 
-def read_land(land: bytes) -> tuple[list[dict], bytes]:
+@dataclass(frozen=True)
+class LandSections:
+    """A land-data member's tables: tile attributes, building records, map model and BDHC floor plates."""
+
+    attributes: bytes
+    buildings: bytes
+    model: bytes
+    floor: bytes
+
+
+def land_sections(land: bytes) -> LandSections:
     if len(land) < 16:
         raise ValueError("land-data member shorter than four length fields")
-    permissions_len, buildings_len, model_len, _bdhc_len = struct.unpack_from("<4I", land, 0)
+    lengths = struct.unpack_from("<4I", land, 0)
     bgs_len = u16(land, 18) + 4 if len(land) >= 20 else 0
-    model_at = 16 + bgs_len + permissions_len + buildings_len
-    model = land[model_at : model_at + model_len]
-    if len(model) != model_len:
-        raise ValueError("land-data map model exceeds member bounds")
-    building_at = 16 + bgs_len + permissions_len
+    sections = []
+    at = 16 + bgs_len
+    for name, length in zip(("tile attributes", "building table", "map model", "floor plates"), lengths, strict=True):
+        section = land[at : at + length]
+        if len(section) != length:
+            raise ValueError(f"land-data {name} section runs past the end of the member")
+        sections.append(section)
+        at += length
+    return LandSections(*sections)
+
+
+def read_buildings(table: bytes) -> list[dict]:
+    """Decode a land member's building records (fx32 position and scale; rotation must be zero)."""
     buildings = []
-    if buildings_len % BUILDING_RECORD_BYTES != 0:
-        raise ValueError(f"building table length {buildings_len} is not a multiple of {BUILDING_RECORD_BYTES}")
-    for index in range(buildings_len // BUILDING_RECORD_BYTES):
-        record_at = building_at + index * BUILDING_RECORD_BYTES
-        record = land[record_at : record_at + BUILDING_RECORD_BYTES]
+    if len(table) % BUILDING_RECORD_BYTES != 0:
+        raise ValueError(f"building table length {len(table)} is not a multiple of {BUILDING_RECORD_BYTES}")
+    for index in range(len(table) // BUILDING_RECORD_BYTES):
+        record = table[index * BUILDING_RECORD_BYTES : (index + 1) * BUILDING_RECORD_BYTES]
         model_id = u32(record, 0)
         position = [struct.unpack_from("<i", record, offset)[0] / FX_ONE for offset in (4, 8, 12)]
         rotations = [struct.unpack_from("<i", record, offset)[0] for offset in (16, 20, 24)]
@@ -212,7 +231,7 @@ def read_land(land: bytes) -> tuple[list[dict], bytes]:
             raise ValueError(f"building record {index}: land-data rotation is non-zero {rotations}; map3d_object.c sets RotateFlg FALSE")
         scales = [u32(record, offset) / FX_ONE for offset in (28, 32, 36)]
         buildings.append({"modelId": model_id, "positionTiles": position, "scale": scales})
-    return buildings, model
+    return buildings
 
 
 def locate_u16_array(arm9: bytes, values: tuple[int, ...], label: str) -> int:
@@ -456,6 +475,7 @@ class CellExtraction:
     building_pairs: set[tuple[int, int]]
     conversion_keys: set[tuple[int, int, int | None]]
     substitutions: list[dict]
+    floors: dict[tuple[int, int], list[list[float] | None]]
 
 
 def load_and_verify_roms(sacred_gold: Path, storm_silver: Path) -> RomInputs:
@@ -604,6 +624,7 @@ def extract_matrix_cells(inputs: RomInputs, matrix: MatrixInputs, animation: Ani
     substitutions: list[dict] = []
     area_models: dict[int, set[int]] = {}
     animated_packs: dict[int, bytes] = {}
+    floors: dict[tuple[int, int], list[list[float] | None]] = {}
 
     for z in range(matrix.height):
         for x in range(matrix.width):
@@ -625,7 +646,9 @@ def extract_matrix_cells(inputs: RomInputs, matrix: MatrixInputs, animation: Ani
                 raise ValueError(f"zone {zone_id}: texture pack id out of range")
             ground_animation = None if member_id in RANGE_OUT_NOT_ANIMATED_MEMBERS else animation.ground_animation
             conversion_keys.add((member_id, map_pack_id, ground_animation))
-            buildings, map_model = read_land(land_members[member_id])
+            sections = land_sections(land_members[member_id])
+            buildings, map_model = read_buildings(sections.buildings), sections.model
+            floors[(x, z)] = floor.block_floors(sections.attributes, sections.floor)
             if ground_animation is not None:
                 require_ground_animation_binding(map_model, member_id, list(animation.ground_offsets))
             model_path = write_member(extracted / "map-models", member_id, map_model, ".nsbmd")
@@ -651,7 +674,7 @@ def extract_matrix_cells(inputs: RomInputs, matrix: MatrixInputs, animation: Ani
             building_pairs.update(cell_pairs)
             substitutions.extend(cell_substitutions)
             scene_cells.append(cell)
-    return CellExtraction(scene_cells, building_pairs, conversion_keys, substitutions)
+    return CellExtraction(scene_cells, building_pairs, conversion_keys, substitutions, floors)
 
 
 def field_animation_manifest(animation: AnimationInputs) -> dict:
@@ -700,6 +723,14 @@ def write_scene_json(work: Path, matrix: MatrixInputs, cells: CellExtraction, an
             indent=2,
         )
         + "\n"
+    )
+
+
+def write_standing_positions(work: Path, standing: floor.StandingPositions) -> None:
+    """One [tile x, tile z, height] per line: the field-camera targets the view mask is drawn from."""
+    rows = ",\n".join(f"    {json.dumps(list(position))}" for position in standing.positions)
+    (work / "standing-positions.json").write_text(
+        f'{{\n  "unreachablePlatelessTiles": {standing.unreachable_plateless_tiles},\n  "positions": [\n{rows}\n  ]\n}}\n'
     )
 
 
@@ -753,4 +784,5 @@ def run_extraction(sacred_gold: Path, storm_silver: Path, work: Path, max_native
     regions, excluded = classify_regions(cells.scene_cells, inputs.records, matrix.placed_zones)
     write_scene_json(work, matrix, cells, animation)
     write_extraction_reports(work, excluded, cells.substitutions)
+    write_standing_positions(work, floor.standing_positions(cells.floors))
     write_regions_json(work, inputs, matrix, ordered_regions(regions), max_native_zoom)

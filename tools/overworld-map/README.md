@@ -9,6 +9,7 @@ server never runs it.
 | --- | --- |
 | `build.py` | Command-line entry point. It converts models with apicula, runs every stage, cuts the WebP tile pyramid and writes the manifest. |
 | `extract.py` | Reads the ROM archives and zone tables, and checks that both ROMs agree. |
+| `floor.py` | Decodes tile attributes and BDHC floor plates into the positions where the player can stand. |
 | `scene_geometry.py` | Places map and building models, and traces region outlines. |
 | `render_gl.py` | Renders orthographic chunks with moderngl over headless EGL. |
 | `vulture_allowlist.py` | Names attributes that only moderngl reads, so vulture doesn't report them as dead code. |

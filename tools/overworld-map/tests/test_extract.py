@@ -10,6 +10,7 @@ from typing import cast
 from unittest import mock
 
 from ndspy.rom import NintendoDSRom
+from test_floor import bdhc, flat
 
 import extract as ex
 
@@ -28,10 +29,16 @@ def matrix_bytes(width, height, zones, heights, members):
     )
 
 
-def land(*model_ids, position=(0, 0, 0), rotation_x=0, scale=(4096, 4096, 4096)):
-    """A land-data member: 48-byte building records (fx32 position, rotation, scale), then the map model."""
+# Every tile blocked, and a BDHC section with no plates.
+WALLED_ATTRIBUTES = struct.pack("<H", 0x8000) * 1024
+NO_FLOOR = b"BDHC" + bytes(12)
+
+
+def land(*model_ids, position=(0, 0, 0), rotation_x=0, scale=(4096, 4096, 4096), attributes=WALLED_ATTRIBUTES, floor=NO_FLOOR):
+    """A land-data member: tile attributes, 48-byte building records (fx32 position, rotation, scale), map model, floor."""
     records = b"".join(struct.pack("<I3i3i3I8x", model_id, *position, rotation_x, 0, 0, *scale) for model_id in model_ids)
-    return struct.pack("<4I", 0, len(records), 8, 0) + bytes(4) + records + b"MODEL123"
+    lengths = struct.pack("<4I", len(attributes), len(records), 8, len(floor))
+    return lengths + bytes(4) + attributes + records + b"MODEL123" + floor
 
 
 def world(work, members, area_data_ids, area_animations=(0,)):
@@ -92,11 +99,15 @@ class BinaryLayoutTest(unittest.TestCase):
                 ex.parse_matrix(malformed)
 
     def test_land_record_decodes_fixed_point_and_the_exact_model_slice(self):
-        buildings, model = ex.read_land(land(7, position=(-4096, 8192, 12288), scale=(4096, 8192, 2048)))
-        self.assertEqual(buildings, [{"modelId": 7, "positionTiles": [-1.0, 2.0, 3.0], "scale": [1.0, 2.0, 0.5]}])
-        self.assertEqual(model, b"MODEL123")
+        sections = ex.land_sections(land(7, position=(-4096, 8192, 12288), scale=(4096, 8192, 2048), attributes=b"AT", floor=b"FLOOR"))
+        self.assertEqual((sections.attributes, sections.model, sections.floor), (b"AT", b"MODEL123", b"FLOOR"))
+        self.assertEqual(
+            ex.read_buildings(sections.buildings), [{"modelId": 7, "positionTiles": [-1.0, 2.0, 3.0], "scale": [1.0, 2.0, 0.5]}]
+        )
         with self.assertRaisesRegex(ValueError, "rotation is non-zero"):
-            ex.read_land(land(7, rotation_x=1))
+            ex.read_buildings(ex.land_sections(land(7, rotation_x=1)).buildings)
+        with self.assertRaisesRegex(ValueError, "floor plates section runs past the end"):
+            ex.land_sections(land(7)[:-1])
 
     def test_zone_record_flags_hold_map_type_then_camera_type(self):
         # regionNo 1, weather 0x7f, map type 2 and camera type 0x3f, then a set bit 18 (followMode).
@@ -196,7 +207,11 @@ class ExtractionTest(unittest.TestCase):
 
     def test_run_writes_scene_reports_and_sorted_regions(self):
         # Area data 0 has no ground animation and area data 1 has animation 0; both mean the one global animation.
-        self.extract(world(self.work, [208, 209, 1, EMPTY], [0, 1, 0, 0], area_animations=(None, 0)))
+        inputs = world(self.work, [208, 209, 1, EMPTY], [0, 1, 0, 0], area_animations=(None, 0))
+        # Land member 1, in cell (0, 1), opens its first tile onto a plate at height 8 and its second with no plate.
+        attributes = struct.pack("<2H", 0, 0) + WALLED_ATTRIBUTES[4:]
+        inputs.archives[ex.LAND_DATA_PATH][1] = land(7, attributes=attributes, floor=bdhc([flat(-256, -256, -240, -240, 8)], [(0, [0])]))
+        self.extract(inputs)
         scene = self.read("scene.json")
         self.assertEqual([(cell["x"], cell["z"], cell["mapMember"]) for cell in scene["cells"]], [(0, 0, 208), (1, 0, 209), (0, 1, 1)])
         self.assertEqual(scene["conversions"], {"maps": [[1, 0, 0], [208, 0, None], [209, 0, 0]], "buildings": [[0, 0], [7, 0]]})
@@ -214,6 +229,9 @@ class ExtractionTest(unittest.TestCase):
             [(region["areaId"], region["cells"][0]["x"], region["cells"][0]["z"]) for region in regions["regions"]],
             [(1, 1, 0), (2, 0, 0), (3, 0, 1)],
         )
+        standing = (self.work / "standing-positions.json").read_text()
+        self.assertEqual(json.loads(standing), {"unreachablePlatelessTiles": 0, "positions": [[0, 32, 8.0], [1, 32, 8.0]]})
+        self.assertIn("\n    [0, 32, 8.0],\n    [1, 32, 8.0]\n", standing)
 
     def test_animation_checks_fail_in_order_and_write_only_what_preceded_them(self):
         cases = (
