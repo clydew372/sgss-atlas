@@ -1,0 +1,37 @@
+# Run Atlas and PostgreSQL with Docker alone; see docs/deployment.md.
+#
+#   SGSS_SEED=/path/to/demo-data.sql docker compose up --build
+#
+# PostgreSQL loads the seed file once, when its volume is first created.
+# `docker compose down -v` deletes that volume so the next start reloads it.
+# The password is a local-only development value; the port binds to loopback.
+services:
+  db:
+    image: docker.io/library/postgres:18
+    environment:
+      POSTGRES_USER: atlas
+      POSTGRES_PASSWORD: atlas
+      POSTGRES_DB: sgss_atlas
+    volumes:
+      - ${SGSS_SEED:?set SGSS_SEED to the demo-data SQL file}:/docker-entrypoint-initdb.d/seed.sql:ro
+      - atlas-db:/var/lib/postgresql
+    # The init-time server listens only on its socket, so a TCP probe waits
+    # until the seed has loaded.
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "atlas", "-d", "sgss_atlas"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+  atlas:
+    build: .
+    environment:
+      DATABASE_URL: postgres://atlas:atlas@db:5432/sgss_atlas
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  atlas-db:

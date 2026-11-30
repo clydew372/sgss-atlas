@@ -4,6 +4,9 @@ User-visible changes, newest first. Commit messages hold the detailed evidence.
 
 ## 2026-11
 
+* **Deployment:** a `Dockerfile` builds one container serving the API and
+  the browser app, and `compose.yaml` runs it beside PostgreSQL loaded with
+  the demo-data file. [Deployment](docs/deployment.md) covers Render.
 * **Overworld map:** only what the game's camera can show from somewhere the
   player can stand is drawn. Torn map edges and backfaces past the playable
   areas are background, and the map is cropped to 22528 × 6016 from

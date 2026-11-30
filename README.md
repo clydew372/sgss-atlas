@@ -54,6 +54,18 @@ for Sacred Gold, so a few zones show encounters and Storm Silver is reported
 as unpublished. Real datasets come from `sgss-data`; see
 [Development](docs/development.md#import-a-dataset).
 
+## Run it with the real data
+
+The demo-data SQL file submitted with the project holds both hacks' published
+datasets. With Docker as the only requirement, run:
+
+```sh
+SGSS_SEED=/path/to/demo-data.sql docker compose up --build
+```
+
+Then open <http://127.0.0.1:8080>. [Deployment](docs/deployment.md) also covers
+loading the file with the local toolchain and hosting Atlas on Render.
+
 ## Common tasks
 
 Every task runs through Bun, so the commands are the same on every platform.
@@ -85,15 +97,17 @@ Every task runs through Bun, so the commands are the same on every platform.
    defect classes.
 8. [Performance](docs/performance.md) lists the budgets, measurements and how
    to rerun them.
-9. [Map and sprite assets](docs/assets.md) explains how to rebuild and verify
-   the committed assets.
-10. [Lint policy](docs/lint-policy.md) records the checker settings and every
+9. [Deployment](docs/deployment.md) covers the container, demo data and
+   Render.
+10. [Map and sprite assets](docs/assets.md) explains how to rebuild and verify
+    the committed assets.
+11. [Lint policy](docs/lint-policy.md) records the checker settings and every
     suppression.
-11. [Decisions](docs/decisions.md) records the binding trade-offs and their
+12. [Decisions](docs/decisions.md) records the binding trade-offs and their
     reasons.
-12. [Contributing](CONTRIBUTING.md) covers the workflow, commit messages and
+13. [Contributing](CONTRIBUTING.md) covers the workflow, commit messages and
     the code and docs style.
-13. [Changelog](CHANGELOG.md) lists user-visible changes.
+14. [Changelog](CHANGELOG.md) lists user-visible changes.
 
 ## Data and assets
 

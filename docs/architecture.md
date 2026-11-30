@@ -41,6 +41,7 @@ RNG, competitive or walkthrough tools are out of scope.
 | `vendor/sgss-data` | Rust | Copy of the producer's dataset crate: model, parser and attester. |
 | `tools/overworld-map` | Python | Offline map renderer. It's the only code that reads ROMs. |
 | `scripts/` | TypeScript | Benchmarks, asset checks, the link checker and the vendoring script. |
+| `Dockerfile`, `compose.yaml` | Container | One image serving API and browser app; PostgreSQL beside it. See [Deployment](deployment.md). |
 
 ## Data flow
 
