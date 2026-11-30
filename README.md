@@ -115,4 +115,11 @@ Atlas never ships ROM images or raw ROM models, textures or sprites. The
 committed map tiles are rendered images, and the menu sprites come from
 Bulbagarden Archives. Both carry manifests with their sources and checksums.
 The VT323 display font is under the SIL Open Font License
-(`public/fonts/OFL.txt`).
+(`public/fonts/OFL.txt`). The map is drawn with Leaflet, the browser app uses
+React, and the server uses axum, Tokio and SQLx.
+
+## AI assistance
+
+Atlas is a one-person project (see [d20](docs/decisions.md#testing-and-process)).
+Its author used AI coding assistants (Anthropic Claude) to help write code,
+tests and documentation, and reviewed and approved every commit.
